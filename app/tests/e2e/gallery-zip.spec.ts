@@ -1,13 +1,27 @@
 import { expect, test } from "@playwright/test";
-import { planGalleryZip, writeGalleryZip, galleryZipVersion, ZIP_TARGET_BYTES, ZIP_MAX_FILES } from "../../lib/gallery-zip";
+import { galleryZipBytes, writeGalleryZip, galleryZipVersion, galleryZipEnd } from "../../lib/gallery-zip";
 
-test("volumes preservam a ordem e a totalidade dos originais",()=>{
+test("galerias grandes somam todos os originais sem divisão",()=>{
  const fotos=Array.from({length:178},(_,i)=>({nome:"IMG_"+i+".jpg",bytes:8*1024*1024}));
- const parts=planGalleryZip(fotos);
- expect(parts.flatMap(p=>p.photos)).toEqual(fotos);
- expect(parts.every(p=>p.photos.length<=ZIP_MAX_FILES&&p.bytes!<=ZIP_TARGET_BYTES)).toBeTruthy();
- expect(planGalleryZip([{nome:"a.jpg",bytes:null},{nome:"b.jpg",bytes:1}])).toHaveLength(2);
+ expect(galleryZipBytes(fotos)).toBe(178*8*1024*1024);
+ expect(galleryZipBytes([{nome:"a.jpg",bytes:null},{nome:"b.jpg",bytes:1}])).toBeNull();
  expect(galleryZipVersion("g","principal",fotos)).not.toBe(galleryZipVersion("g","entrega",fotos));
+});
+test("ZIP64 suporta diretório após 4 GiB sem alocar o arquivo inteiro",()=>{
+ const start=5*1024**3,size=200;
+ const [z64,locator,end]=[...galleryZipEnd(70000,start,size)];
+ expect(z64.readUInt32LE(0)).toBe(0x06064b50);
+ expect(z64.readBigUInt64LE(32)).toBe(BigInt(70000));
+ expect(z64.readBigUInt64LE(48)).toBe(BigInt(start));
+ expect(locator.readBigUInt64LE(8)).toBe(BigInt(start+size));
+ expect(end.readUInt32LE(16)).toBe(0xffffffff);
+});
+test("um único arquivo ZIP inclui 178 fotos",async()=>{
+ const entries=Array.from({length:178},(_,i)=>({name:"IMG_"+i+".jpg",open:async()=>new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array([1,2,3]));c.close()}})}));
+ const chunks:Buffer[]=[];
+ for await(const chunk of writeGalleryZip(entries))chunks.push(Buffer.from(chunk));
+ const archive=Buffer.concat(chunks);
+ expect(archive.readUInt16LE(archive.length-12)).toBe(178);
 });
 test("ZIP STORE inclui bytes originais, nomes UTF-8, CRC e diretório central válido",async()=>{
  const a=Buffer.from("123456789"),b=Buffer.from([0,1,2,255]);
@@ -42,7 +56,7 @@ test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel"
  await page.route("**/api/galeria/download-pin",r=>{allowed=true;return r.fulfill({json:{ok:true}})});
  await page.route("**/api/galeria/download?**",async r=>{
    const url=new URL(r.request().url()),format=url.searchParams.get("formato");
-   if(format==="plano")return r.fulfill(allowed?{json:{total:2,volumes:[{numero:1,quantidade:2,bytes:10,nome:"fotura.zip",url:"/api/galeria/download?galeria="+id+"&formato=zip&parte=1"}]}}:{status:401,json:{pinNecessario:true}});
+   if(format==="plano")return r.fulfill(allowed?{json:{total:2,bytes:10,nome:"fotura.zip",url:"/api/galeria/download?galeria="+id+"&formato=zip"}}:{status:401,json:{pinNecessario:true}});
    if(format==="zip"){downloads++;return r.fulfill({status:200,headers:{"Content-Disposition":"attachment; filename=fotura.zip","Content-Type":"application/zip"},body:Buffer.from("PK-test")});}
    individual++;return r.fulfill({status:500});
  });
@@ -52,7 +66,12 @@ test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel"
  await expect(page.getByRole("heading",{name:"PIN para download"})).toBeVisible();
  await page.getByPlaceholder("PIN").fill("4827");
  await page.getByRole("button",{name:"Liberar download"}).click();
- const link=page.getByRole("link",{name:/Baixar ZIP/});
+ const dialog=page.getByRole("dialog",{name:"Baixar todas as fotos"});
+ await expect(dialog).toBeVisible();
+ expect(await dialog.evaluate(el=>getComputedStyle(el).position)).toBe("fixed");
+ await expect(page.locator(".gc-zip-panel")).toHaveCount(0);
+ const link=dialog.getByRole("link",{name:/Baixar ZIP/});
+ await expect(link).toHaveCount(1);
  await expect(link).toBeVisible();
  const pending=page.waitForEvent("download");await link.click();const download=await pending;
  expect(download.suggestedFilename()).toBe("fotura.zip");
