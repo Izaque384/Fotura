@@ -6,7 +6,7 @@ import { temAcessoGaleria } from "../../../../lib/gallery-access";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { uuidValido } from "../../../../lib/validation";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
-import { planGalleryZip, galleryZipVersion, safeZipName, writeGalleryZip, ZIP_MAX_BYTES } from "../../../../lib/gallery-zip";
+import { galleryZipBytes, galleryZipVersion, safeZipName, writeGalleryZip, ZIP_MAX_ENTRY_BYTES } from "../../../../lib/gallery-zip";
 import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
 import { signPrivateMediaUrls } from "../../../../lib/media-storage";
 import { signPrivateMediaUrl } from "../../../../lib/media-storage";
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 
   const supabase = createServiceClient();
   const { data: g } = await supabase.from("galerias")
-    .select("id,user_id,visivel,projeto_id,watermark_ativo,watermark_texto,watermark_opacidade,tem_senha,link_ate,prova,etapa,entrega_publicada_em,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash")
+    .select("id,user_id,titulo,visivel,projeto_id,watermark_ativo,watermark_texto,watermark_opacidade,tem_senha,link_ate,prova,etapa,entrega_publicada_em,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash")
     .eq("id", galeria).maybeSingle();
   if (!g || g.visivel === false) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
   try {if((await galleryWatermark(supabase,g)).active)return NextResponse.json({error:"Downloads ficam disponíveis após a entrega."},{status:403});}catch{return NextResponse.json({error:"Não foi possível verificar a proteção."},{status:503});}
@@ -53,45 +53,47 @@ export async function GET(req: NextRequest) {
     if (!catalogo.length) return NextResponse.json({error:"Não há fotografias para baixar."},{status:404});
     const photos = catalogo.map(f=>({nome:f.nome,bytes:f.bytes===null?null:Number(f.bytes)}));
     try { for(const f of photos) safeZipName(f.nome); } catch {return NextResponse.json({error:"Há um nome de arquivo incompatível com ZIP. Contate o fotógrafo."},{status:422});}
-    const volumes = planGalleryZip(photos);
-    const version = galleryZipVersion(galeria,variante,photos);
-    const nomeBase = "fotura-"+galeria.slice(0,8);
-    const nomeVolume = (i:number) => nomeBase+(volumes.length>1?"-parte-"+(i+1)+"-de-"+volumes.length:"")+".zip";
+    const version=galleryZipVersion(galeria,variante,photos);
+    const bytes=galleryZipBytes(photos);
+    const nomeBase=String(g.titulo||"Fotura").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,90)||"fotura";
+    const nome=nomeBase+".zip";
+    if(photos.some(f=>f.bytes!==null&&f.bytes>ZIP_MAX_ENTRY_BYTES))return NextResponse.json({error:"Uma fotografia excede o limite de tamanho do arquivo individual."},{status:422});
     if(formato==="plano"){
-      return NextResponse.json({total:photos.length,volumes:volumes.map((v,i)=>({
-        numero:i+1,quantidade:v.photos.length,bytes:v.bytes,nome:nomeVolume(i),
-        url:"/api/galeria/download?"+new URLSearchParams({galeria,formato:"zip",parte:String(i+1),versao:version}).toString()
-      }))},{headers:{"Cache-Control":"private, no-store"}});
+      return NextResponse.json({total:photos.length,bytes,nome,url:"/api/galeria/download?"+new URLSearchParams({galeria,formato:"zip",versao:version}).toString()},{headers:{"Cache-Control":"private, no-store"}});
     }
-    const parte=req.nextUrl.searchParams.get("parte")??"";
-    const index=Number(parte)-1;
     if(req.nextUrl.searchParams.get("versao")!==version)return NextResponse.json({error:"As fotos mudaram. Prepare o download novamente."},{status:409});
-    if(!/^\d{1,7}$/.test(parte)||!Number.isSafeInteger(index)||index<0||index>=volumes.length)return NextResponse.json({error:"Parte inválida."},{status:400});
-    const volume=volumes[index];
-    if(volume.bytes!==null&&volume.bytes>ZIP_MAX_BYTES)return NextResponse.json({error:"Um arquivo excede o limite do ZIP. Baixe-o individualmente."},{status:422});
-    let urls:Record<string,string>;
-    try { urls=await signPrivateMediaUrls(supabase,"fotos",volume.photos.map(f=>base+"/"+f.nome),300); }
-    catch { return NextResponse.json({error:"Não foi possível preparar o ZIP."},{status:503}); }
-    if(volume.photos.some(f=>!urls[base+"/"+f.nome]))return NextResponse.json({error:"Uma fotografia original está indisponível."},{status:503});
+    // Sign small batches as they are consumed, so long archives don't depend on stale links.
+    let urls:Record<string,string>={};
+    const batchSize=30;
+    async function originalUrl(index:number){
+      const key=base+"/"+photos[index].nome;
+      if(index%batchSize===0||!urls[key]){
+        const batch=photos.slice(index,index+batchSize).map(f=>base+"/"+f.nome);
+        urls=await signPrivateMediaUrls(supabase,"fotos",batch,600);
+        if(batch.some(k=>!urls[k]))throw new Error("Fotografia original indisponível.");
+      }
+      return urls[key];
+    }
     const abort=new AbortController();
     const cancel=()=>abort.abort();
     if(req.signal.aborted)cancel();else req.signal.addEventListener("abort",cancel,{once:true});
-    const iterator=writeGalleryZip(volume.photos.map(f=>({name:f.nome,open:async()=>{
-      const response=await fetch(urls[base+"/"+f.nome],{cache:"no-store",signal:abort.signal});
+    const iterator=writeGalleryZip(photos.map((f,index)=>({name:f.nome,bytes:f.bytes,open:async()=>{
+      const url=await originalUrl(index);
+      const response=await fetch(url,{cache:"no-store",signal:abort.signal});
       if(!response.ok||!response.body)throw new Error("Fotografia original indisponível.");
       const length=Number(response.headers.get("content-length"));
-      if(length>ZIP_MAX_BYTES){await response.body.cancel();throw new Error("Arquivo excede o limite.");}
+      if(length>ZIP_MAX_ENTRY_BYTES){await response.body.cancel();throw new Error("Arquivo excede o limite.");}
       return response.body;
     }})),abort.signal);
     const cleanup=()=>req.signal.removeEventListener("abort",cancel);
     const stream=new ReadableStream<Uint8Array>({
       async pull(controller){
         try {const next=await iterator.next();if(next.done){cleanup();controller.close();}else controller.enqueue(next.value);}
-        catch {cleanup();abort.abort();console.error("gallery.zip.stream_failed",{galeria,parte:index+1});controller.error(new Error("Não foi possível concluir o ZIP."));}
+        catch {cleanup();abort.abort();console.error("gallery.zip.stream_failed",{galeria});controller.error(new Error("Não foi possível concluir o ZIP."));}
       },
       async cancel(){cleanup();abort.abort();await iterator.return(undefined).catch(()=>{});}
     });
-    return new Response(stream,{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="'+nomeVolume(index)+'"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, noarchive"}});
+    return new Response(stream,{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="'+nome+'"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, noarchive"}});
   }
 
   const tamanho = "original";
