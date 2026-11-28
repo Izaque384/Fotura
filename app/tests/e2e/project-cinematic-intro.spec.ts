@@ -150,7 +150,9 @@ test("terceira cena sem descrição não usa texto genérico", async ({ page }) 
   await expect(tela).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(tela.getByText("SUAS FOTOGRAFIAS")).toBeVisible();
+  await expect(tela.locator(".fci-progress i.current")).toHaveCount(1);
+  await expect(tela.locator(".fci-progress i").nth(2)).toHaveClass("current");
+  await expect(tela.getByText("SUAS FOTOGRAFIAS", { exact: true })).toHaveCount(0);
   await expect(tela.locator(".fci-description")).toHaveCount(0);
   await expect(tela.getByText("Sua história começa aqui.")).toHaveCount(0);
 });
@@ -476,4 +478,22 @@ test("exclusão definitiva limpa vídeos e o limite do plano os contabiliza", ()
   expect(purge).toContain("VIDEO_ABERTURA_BUCKET");
   expect(migracao).toContain("'abertura-videos'");
   expect(migracao).toContain("billing_usage_backend");
+});
+
+
+test("as três cenas não exibem rótulos decorativos da abertura", async ({ page }) => {
+  await page.route("**/api/projeto/publico?**", route => route.fulfill({ json: exemplo }));
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  const tela=page.getByRole("dialog",{name:"Apresentação do projeto"});
+  await expect(tela).toBeVisible();
+  for (let etapa=0; etapa<3; etapa++) {
+    await expect(tela.locator(".fci-progress i").nth(etapa)).toHaveClass("current");
+    await expect(tela.getByText("UMA HISTÓRIA PARA REVIVER",{exact:true})).toHaveCount(0);
+    await expect(tela.getByText("SUAS FOTOGRAFIAS",{exact:true})).toHaveCount(0);
+    if(etapa===0) await expect(tela.getByRole("heading",{name:exemplo.projeto.abertura.frase})).toBeVisible();
+    if(etapa===1) await expect(tela.getByRole("heading",{name:exemplo.projeto.nome})).toBeVisible();
+    if(etapa===2) await expect(tela.getByText(exemplo.projeto.descricao,{exact:true})).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(tela).toHaveCount(0);
 });
