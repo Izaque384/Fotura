@@ -11,7 +11,7 @@ test("ZIP64 suporta diretório após 4 GiB sem alocar o arquivo inteiro",()=>{
  const start=5*1024**3,size=200;
  const [z64,locator,end]=[...galleryZipEnd(70000,start,size)];
  expect(z64.readUInt32LE(0)).toBe(0x06064b50);
- expect(z64.readBigUInt64LE(32)).toBe(70000n);
+ expect(z64.readBigUInt64LE(32)).toBe(BigInt(70000));
  expect(z64.readBigUInt64LE(48)).toBe(BigInt(start));
  expect(locator.readBigUInt64LE(8)).toBe(BigInt(start+size));
  expect(end.readUInt32LE(16)).toBe(0xffffffff);

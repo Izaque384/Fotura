@@ -91,7 +91,7 @@ export async function* writeGalleryZip(entries: ZipEntry[], signal?:AbortSignal)
 /** ZIP64 footer only when the standard central directory fields overflow. */
 export function* galleryZipEnd(count:number,start:number,size:number):Generator<Buffer>{
   if(count>=ZIP16_LIMIT||start>=ZIP32_LIMIT||size>=ZIP32_LIMIT){
-    const z64=Buffer.alloc(56);z64.writeUInt32LE(0x06064b50,0);z64.writeBigUInt64LE(44n,4);
+    const z64=Buffer.alloc(56);z64.writeUInt32LE(0x06064b50,0);z64.writeBigUInt64LE(BigInt(44),4);
     z64.writeUInt16LE(45,12);z64.writeUInt16LE(45,14);
     z64.writeBigUInt64LE(BigInt(count),24);z64.writeBigUInt64LE(BigInt(count),32);
     z64.writeBigUInt64LE(BigInt(size),40);z64.writeBigUInt64LE(BigInt(start),48);yield z64;
