@@ -10,16 +10,19 @@ export async function compositeWatermark(input:Buffer,style:WatermarkStyle,opaci
  let overlay:Buffer;
  if(logo&&style.tipo==="logo"){
   try{
-   const {data,info:li}=await sharp(logo,{limitInputPixels:16_000_000}).rotate().resize({width:Math.max(1,Math.round(w*factor)),height:Math.max(1,Math.round(h*.22)),fit:"inside"}).toColourspace("srgb").ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   const repeated=style.posicao==="repetida";
+   // Use the short photo edge for consistent, large tiles in either orientation.
+   const tileFactor=style.tamanho==="pequeno"?.4:style.tamanho==="grande"?.8:.6;
+   const tileSize=Math.max(1,Math.round(Math.min(w,h)*tileFactor));
+   const {data,info:li}=await sharp(logo,{limitInputPixels:16_000_000}).rotate().resize({width:repeated?tileSize:Math.max(1,Math.round(w*factor)),height:repeated?tileSize:Math.max(1,Math.round(h*.22)),fit:"inside"}).toColourspace("srgb").ensureAlpha().raw().toBuffer({resolveWithObject:true});
    for(let i=3;i<data.length;i+=4)data[i]=Math.round(data[i]*alpha);
    const mark=await sharp(data,{raw:{width:li.width,height:li.height,channels:4}}).png().toBuffer();
+   // Tile the real logo without gutters or margins; libvips clips edge tiles.
+   // Preserve the original aspect ratio and alpha (including transparent artwork).
+   if(repeated)return await sharp(base).composite([{input:mark,tile:true,gravity:"northwest"}]).jpeg({quality:90,mozjpeg:true}).toBuffer();
    const margin=Math.min(24,Math.floor(w*.04),Math.floor(h*.04));
    const positions:{input:Buffer;left:number;top:number}[]=[];
-   if(style.posicao==="repetida"){
-    const dx=Math.max(li.width+margin,Math.round(w*.48)),dy=Math.max(li.height+margin,Math.round(h*.25));
-    for(let y=margin;y+li.height<=h;y+=dy)for(let x=margin;x+li.width<=w;x+=dx)positions.push({input:mark,left:x,top:y});
-   }
-   if(!positions.length)positions.push({input:mark,left:style.posicao==="inferior"?Math.max(0,w-li.width-margin):Math.floor((w-li.width)/2),top:style.posicao==="inferior"?Math.max(0,h-li.height-margin):Math.floor((h-li.height)/2)});
+   positions.push({input:mark,left:style.posicao==="inferior"?Math.max(0,w-li.width-margin):Math.floor((w-li.width)/2),top:style.posicao==="inferior"?Math.max(0,h-li.height-margin):Math.floor((h-li.height)/2)});
    return sharp(base).composite(positions).jpeg({quality:90,mozjpeg:true}).toBuffer();
   }catch{/* Missing or unreadable logo falls back to a text mark, never a clean image. */}
  }

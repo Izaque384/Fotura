@@ -41,3 +41,28 @@ test("provas protegidas não recebem URLs diretas e o preview confere acesso",()
  expect(preview.indexOf("temAcessoGaleria(req,galeriaId)")).toBeLessThan(preview.indexOf("renderWatermarkedPhoto(db"));
  expect(project).toContain("pastaProtegida");
 });
+
+
+test("logo repetida cobre a foto de ponta a ponta sem espaços em todos os tamanhos",async()=>{
+ const logo=await sharp({create:{width:200,height:80,channels:4,background:"#ffffff"}}).png().toBuffer();
+ for(const [width,height] of [[720,1080],[1080,720],[600,600],[120,1080],[1080,120]]){
+  const original=await sharp({create:{width,height,channels:3,background:"#444444"}}).png().toBuffer();
+  for(const tamanho of ["pequeno","medio","grande"] as const){
+   const output=await compositeWatermark(original,{...watermarkDefault,tipo:"logo",posicao:"repetida",tamanho},45,1080,"Alvor",logo);
+   const {data,info}=await sharp(output).raw().toBuffer({resolveWithObject:true});
+   expect([info.width,info.height]).toEqual([width,height]);
+   expect(data.every(value=>value>=145&&value<=160)).toBe(true);
+  }
+ }
+});
+test("logo repetida cresce de acordo com o tamanho selecionado",async()=>{
+ const original=await sharp({create:{width:600,height:600,channels:3,background:"#444444"}}).png().toBuffer();
+ const logo=await sharp({create:{width:200,height:200,channels:4,background:"#00000000"}})
+  .composite([{input:{create:{width:100,height:200,channels:4,background:"#ffffff"}},left:0,top:0}]).png().toBuffer();
+ for(const [tamanho,tileSize] of [["pequeno",240],["medio",360],["grande",480]] as const){
+  const output=await compositeWatermark(original,{...watermarkDefault,tipo:"logo",posicao:"repetida",tamanho},45,600,"Alvor",logo);
+  const {data,info}=await sharp(output).raw().toBuffer({resolveWithObject:true});
+  expect(data[(30*info.width+Math.floor(tileSize*.25))*info.channels]).toBeGreaterThan(140);
+  expect(data[(30*info.width+Math.floor(tileSize*.75))*info.channels]).toBeLessThan(80);
+ }
+});
