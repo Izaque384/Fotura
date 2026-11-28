@@ -26,6 +26,19 @@ async function assertCover(page: Page, heroSelector: string, belowSelector: stri
   const hero = page.locator(heroSelector);
   const next = page.locator(belowSelector);
   await expect(hero.getByText(hint)).toBeVisible();
+  const studio = hero.locator(".pph-studio, .gc-cover-studio");
+  const title = hero.getByRole("heading", { level: 1 });
+  await expect(studio).toHaveText("Estúdio");
+  await expect(studio).toHaveCSS("font-weight", "400");
+  await expect(title).toHaveCSS("font-weight", "400");
+  await expect(title).toHaveCSS("font-family", /Bodoni/i);
+  await expect(studio).toHaveCSS("font-family", /Bodoni/i);
+  const coverBounds = (await hero.boundingBox())!;
+  const studioBounds = (await studio.boundingBox())!;
+  const titleBounds = (await title.boundingBox())!;
+  expect(studioBounds.y - coverBounds.y).toBeLessThan(coverBounds.height * .2);
+  expect(studioBounds.y + studioBounds.height).toBeLessThan(titleBounds.y);
+  expect(Math.abs(studioBounds.x + studioBounds.width / 2 - (coverBounds.x + coverBounds.width / 2))).toBeLessThanOrEqual(2);
   await expect(next).toBeAttached();
   await expect.poll(async () => hero.evaluate(el => {
     const rect = el.getBoundingClientRect();
