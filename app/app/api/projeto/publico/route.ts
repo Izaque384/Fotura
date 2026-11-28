@@ -1,3 +1,4 @@
+import { isProtectedProof, protectedPhotoUrl, readWatermark } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { resolvePublicProjectRef } from "../../../../lib/project-public-ref.server";
@@ -55,13 +56,14 @@ export async function GET(req: NextRequest) {
   const heroEstilo = estiloHeroEfetivo((perfil?.hero_galeria_estilo as string | null) ?? "minimal", plano.recursos.heroPremiumTech);
   const usarFotoCapaPublica = usarHeroEstudio && Boolean(perfil?.hero_foto_capa_ativo) && plano.recursos.heroFotoGaleria;
 
+  const pastaProtegida=(id:string)=>{const g=(pastas??[]).find(g=>String(g.id)===id);return Boolean(g&&isProtectedProof({...g,watermark_ativo:p.watermark_ativo}));};
   let capaUrl: string | null = null;
   if (desbloqueada && !linkExpirado) {
     if (usarFotoCapaPublica && p.capa_galeria_id && p.capa_arquivo) {
       const caminhoCapa = await caminhoCapaAtual(
         supabase, String(p.user_id), String(p.capa_galeria_id), String(p.capa_arquivo)
       );
-      if (caminhoCapa) capaUrl = await signPrivateMediaUrl(supabase, "fotos", caminhoCapa, 60 * 60);
+      if (caminhoCapa && (pastas??[]).some(g=>String(g.id)===String(p.capa_galeria_id))) capaUrl = pastaProtegida(String(p.capa_galeria_id))?protectedPhotoUrl(String(p.capa_galeria_id),String(p.capa_arquivo)):await signPrivateMediaUrl(supabase, "fotos", caminhoCapa, 60 * 60);
     } else if (usarHeroEstudio) {
       capaUrl = heroPresetDataUrl(heroCor, heroEstilo);
     }
@@ -94,13 +96,13 @@ export async function GET(req: NextRequest) {
     const caminhos: string[] = [];
     for (const [galeriaId, { nome, variante }] of arquivosPorGaleria) {
       const base = `${p.user_id}/${galeriaId}${variante === "entrega" ? "/entrega" : ""}`;
-      caminhos.push(`${base}/thumbs/${nome}`);
+      if(!pastaProtegida(galeriaId))caminhos.push(`${base}/thumbs/${nome}`);
     }
     const signed = await signPrivateMediaUrls(supabase, "fotos", caminhos, 60 * 60);
     const mapa = new Map(Object.entries(signed));
     for (const [galeriaId, { nome, variante }] of arquivosPorGaleria) {
       const base = `${p.user_id}/${galeriaId}${variante === "entrega" ? "/entrega" : ""}`;
-      miniaturas.set(galeriaId, mapa.get(`${base}/thumbs/${nome}`) ?? null);
+      miniaturas.set(galeriaId, pastaProtegida(galeriaId)?protectedPhotoUrl(galeriaId,nome):mapa.get(`${base}/thumbs/${nome}`) ?? null);
     }
   }
 
@@ -113,10 +115,11 @@ export async function GET(req: NextRequest) {
     const candidatas = abertura.fotos.filter((foto) => idsVisiveis.has(foto.pastaId));
     if (candidatas.length) {
       const caminhos = candidatas.map((foto) => `${p.user_id}/${foto.pastaId}/thumbs/${foto.arquivo}`);
-      const urls = new Map(Object.entries(await signPrivateMediaUrls(supabase, "fotos", caminhos, 10 * 60)));
+      const livres=caminhos.filter((_,i)=>!pastaProtegida(candidatas[i].pastaId));
+      const urls = new Map(Object.entries(await signPrivateMediaUrls(supabase, "fotos", livres, 10 * 60)));
       for (let i = 0; i < candidatas.length; i++) {
         const foto = candidatas[i];
-        const url = urls.get(caminhos[i]);
+        const url = pastaProtegida(foto.pastaId)?protectedPhotoUrl(foto.pastaId,foto.arquivo):urls.get(caminhos[i]);
         if (url) fotosAbertura.push({ ...foto, url });
       }
     }
@@ -157,8 +160,8 @@ export async function GET(req: NextRequest) {
       downloadCompleto: Boolean(p.download_completo),
       downloadTamanho: "original",
       downloadPinNecessario: Boolean(p.download_pin_hash),
-      watermarkAtivo: false,
-      watermarkTexto: null,
+      watermarkAtivo: Boolean(p.watermark_ativo),
+      watermarkTexto: readWatermark(p.watermark_texto).texto || null,
       watermarkOpacidade: Number(p.watermark_opacidade ?? 22),
       assistenteAtivo: Boolean(p.assistente_ativo),
       abertura: aberturaPublica,

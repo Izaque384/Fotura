@@ -1,3 +1,5 @@
+import { renderWatermarkedPhoto } from "../../../../lib/gallery-watermark-render.server";
+import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { NextRequest } from "next/server";
 import sharp from "sharp";
 import { createServiceClient } from "../../../../lib/supabase-server";
@@ -25,11 +27,11 @@ export async function GET(req: NextRequest) {
  if(!uuidValido(galeriaId)||!arquivo||arquivo.length>300||
     /[\\/\u0000-\u001f\u007f]/.test(arquivo)||arquivo==="."||arquivo===".."||
     (modo!=="grade"&&modo!=="lightbox"))return erro(400);
- if(!await consumirRateLimit(req,"gallery_preview_image",galeriaId,60,180))return erro(429);
+ if(!await consumirRateLimit(req,"gallery_preview_image",galeriaId,60,modo==="grade"?600:180))return erro(429);
 
  const db=createServiceClient();
  const {data:galeria,error:erroGaleria}=await db.from("galerias")
-  .select("id,user_id,visivel,link_ate,tem_senha,etapa,prova,entrega_publicada_em")
+  .select("id,user_id,visivel,link_ate,tem_senha,etapa,prova,entrega_publicada_em,projeto_id,watermark_ativo,watermark_texto,watermark_opacidade")
   .eq("id",galeriaId).maybeSingle();
  if(erroGaleria)return erro(503);
  if(!galeria||galeria.visivel===false)return erro(404);
@@ -37,6 +39,15 @@ export async function GET(req: NextRequest) {
  if(galeria.tem_senha&&!temAcessoGaleria(req,galeriaId))return erro(401);
  try{
   const variante=await variantePublicaDaGaleria(db,galeria);
+  const protection=await galleryWatermark(db,galeria);
+  if(protection.active){
+   const base=String(galeria.user_id)+"/"+galeriaId+(variante==="entrega"?"/entrega":"");
+   const path=base+(modo==="grade"?"/thumbs/":"/")+arquivo;
+   const blob=await downloadPrivateMediaBlob(db,"fotos",path);
+   if(!blob||blob.size<1||blob.size>50*1024*1024)return erro(404);
+   const image=await renderWatermarkedPhoto(db,String(galeria.user_id),Buffer.from(await blob.arrayBuffer()),protection.style,protection.opacity,modo==="grade"?1080:2100);
+   return new Response(new Uint8Array(image),{status:200,headers:{"Content-Type":"image/jpeg","Content-Length":String(image.length),"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, noarchive","X-Content-Type-Options":"nosniff"}});
+  }
   const {data:catalogo,error:erroCatalogo}=await listarCatalogoGaleriaHibrido(db,String(galeria.user_id),galeriaId,variante);
   if(erroCatalogo)return erro(503);
   if(!(catalogo??[]).some(item=>item.nome===arquivo))return erro(404);

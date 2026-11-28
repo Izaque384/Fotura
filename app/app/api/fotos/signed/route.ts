@@ -1,3 +1,5 @@
+import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
+import { protectedPhotoUrl } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { temAcessoGaleria } from "../../../../lib/gallery-access";
@@ -41,7 +43,7 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient();
   const { data: g, error: galleryError } = await supabase
     .from("galerias")
-    .select("id,user_id,capa,visivel,link_ate,tem_senha,etapa,prova,entrega_publicada_em,ordem_fotos,download_ativo,download_tamanho,download_pin_hash")
+    .select("id,user_id,capa,visivel,link_ate,tem_senha,etapa,prova,entrega_publicada_em,ordem_fotos,download_ativo,download_tamanho,download_pin_hash,projeto_id,watermark_ativo,watermark_texto,watermark_opacidade")
     .eq("id", galeria)
     .maybeSingle();
 
@@ -63,7 +65,9 @@ export async function GET(req: NextRequest) {
     return json({ error: "Não foi possível verificar a entrega publicada." }, 503);
   }
   const base = variante === "entrega" ? `${dono}/${galeria}/entrega` : `${dono}/${galeria}`;
-  const originalHabilitado = (etapa === "entrega" || !g.prova) && Boolean(g.download_ativo);
+  let protection;
+  try { protection = await galleryWatermark(supabase,g); } catch { return json({error:"Não foi possível verificar a proteção da galeria."},503); }
+  const originalHabilitado = !protection.active && (etapa === "entrega" || !g.prova || Boolean(g.entrega_publicada_em)) && Boolean(g.download_ativo);
 
   // Uma URL assinada da imagem original também permite salvá-la: manter PIN e
   // permissão de entrega no lightbox, não apenas no endpoint de download.
@@ -155,6 +159,11 @@ export async function GET(req: NextRequest) {
 
   const capaFile = (g.capa as string | null) ?? null;
   const capaNome = capaFile && lista.some((f) => f.name === capaFile) ? capaFile : lista[0]?.name;
+  if(protection.active){
+    const fotos=lista.map(f=>{const url=protectedPhotoUrl(galeria,f.name);return {nome:f.name,url,thumb:url,largura:f.largura,altura:f.altura,bytes:f.bytes,mimeType:f.mimeType};});
+    const capaUrl=usarFotoHero&&capaNome?protectedPhotoUrl(galeria,capaNome):usarHeroEstudio?heroPresetDataUrl(heroCor,heroEstilo):null;
+    return json({fotos,capaUrl,etapa,modo,watermarkProtected:true});
+  }
 
   const assinar = async (entrada: string[]) => {
     const caminhos = [...new Set(entrada)];

@@ -1,3 +1,4 @@
+import { watermarkUpdate, watermarkOpacity } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { publicGalleryRef } from "../../../../lib/gallery-links";
@@ -56,7 +57,7 @@ export async function GET(req: NextRequest) {
   return json({
     galeria: {
       ...g,
-      download_tamanho: "original", watermark_ativo: false, watermark_texto: null,
+      download_tamanho: "original",
       download_pin_configurado: Boolean(g.download_pin_hash),
       download_pin_hash: undefined,
       publicRef: ref,
@@ -109,8 +110,7 @@ export async function PATCH(req: NextRequest) {
       update.download_pin_hash = hashDownloadPin(pin);
     }
   }
-  update.watermark_ativo = false;
-  update.watermark_texto = null;
+  Object.assign(update, watermarkUpdate(body));
   if (typeof body.assistenteAtivo === "boolean") update.assistente_ativo = body.assistenteAtivo;
   if (body.projetoId !== undefined) {
     if (body.projetoId === null || body.projetoId === "") update.projeto_id = null;
@@ -177,8 +177,8 @@ export async function POST(req: NextRequest) {
       downloadIndividual: Boolean(g.download_individual),
       downloadCompleto: Boolean(g.download_completo),
       downloadTamanho: "original",
-      watermarkAtivo: false,
-      watermarkTexto: null,
+      watermarkAtivo: Boolean(g.watermark_ativo),
+      watermarkTexto: g.watermark_texto,
       watermarkOpacidade: Number(g.watermark_opacidade ?? 22),
       assistenteAtivo: Boolean(g.assistente_ativo),
     };
@@ -223,9 +223,8 @@ export async function POST(req: NextRequest) {
       download_individual: c.downloadIndividual !== false,
       download_completo: c.downloadCompleto !== false,
       download_tamanho: "original",
-      watermark_ativo: false,
-      watermark_texto: null,
-      watermark_opacidade: Math.min(70, Math.max(5, Number(c.watermarkOpacidade ?? 22) || 22)),
+      ...watermarkUpdate(c),
+      watermark_opacidade: watermarkOpacity(c.watermarkOpacidade),
       assistente_ativo: c.assistenteAtivo !== false,
     };
     const { error } = await supabase.from("galerias").update(update).eq("id", body.galeria).eq("user_id", user.id);

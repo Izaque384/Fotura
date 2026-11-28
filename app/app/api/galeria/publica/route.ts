@@ -1,3 +1,4 @@
+import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { publicGalleryRef } from "../../../../lib/gallery-links";
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient();
   const { data: g, error: galeriaError } = await supabase
     .from("galerias")
-    .select("id,user_id,slug,titulo,capa,visivel,prova,limite,prazo,link_ate,tem_senha,etapa,entrega_publicada_em,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo")
+    .select("id,user_id,slug,titulo,capa,visivel,prova,limite,prazo,link_ate,tem_senha,etapa,entrega_publicada_em,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,projeto_id")
     .eq("id", galeria)
     .maybeSingle();
 
@@ -96,6 +97,8 @@ export async function GET(req: NextRequest) {
     };
   }
 
+  let protection;
+  try { protection=await galleryWatermark(supabase,g); } catch { return json({error:"Não foi possível verificar a proteção da galeria."},503); }
   return json({
     galeria: {
       titulo: (g.titulo as string) || "Galeria",
@@ -116,9 +119,9 @@ export async function GET(req: NextRequest) {
       downloadCompleto: Boolean(g.download_completo),
       downloadTamanho: "original",
       downloadPinNecessario: Boolean(g.download_pin_hash),
-      watermarkAtivo: false,
-      watermarkTexto: null,
-      watermarkOpacidade: Number(g.watermark_opacidade ?? 22),
+      watermarkAtivo: protection.active,
+      watermarkTexto: protection.style.texto || null,
+      watermarkOpacidade: protection.opacity,
       assistenteAtivo: Boolean(g.assistente_ativo),
       publicRef: publicGalleryRef(String(g.slug || "galeria"), String(g.id)),
     },

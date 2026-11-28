@@ -20,5 +20,5 @@ export function configProjeto(x:unknown):ConfigProjeto|null{
  if(v.download_tamanho!=="web"&&v.download_tamanho!=="original")return null;
  if(!Number.isInteger(v.watermark_opacidade)||Number(v.watermark_opacidade)<5||Number(v.watermark_opacidade)>70)return null;
  if(v.watermark_texto!==null&&(typeof v.watermark_texto!=="string"||(v.watermark_texto as string).length>80))return null;
- return {prova:v.prova as boolean,limite:v.limite as number,download_ativo:v.download_ativo as boolean,download_individual:v.download_individual as boolean,download_completo:v.download_completo as boolean,download_tamanho:"original",watermark_ativo:false,watermark_texto:null,watermark_opacidade:v.watermark_opacidade as number,assistente_ativo:v.assistente_ativo as boolean};
+ return {prova:v.prova as boolean,limite:v.limite as number,download_ativo:v.download_ativo as boolean,download_individual:v.download_individual as boolean,download_completo:v.download_completo as boolean,download_tamanho:"original",watermark_ativo:v.watermark_ativo as boolean,watermark_texto:v.watermark_texto as string|null,watermark_opacidade:v.watermark_opacidade as number,assistente_ativo:v.assistente_ativo as boolean};
 }

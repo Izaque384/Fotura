@@ -27,7 +27,7 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
 
     const supabase = createServiceClient();
     const { data: project, error } = await supabase.from("galeria_projetos")
-      .select("id,user_id,nome,descricao,tem_senha,link_ate,capa_galeria_id,capa_arquivo,og_capa_autorizada")
+      .select("id,user_id,nome,descricao,tem_senha,link_ate,capa_galeria_id,capa_arquivo,og_capa_autorizada,watermark_ativo,prova")
       .eq("id", resolved.id)
       .maybeSingle();
     if (error || !project) return null;
@@ -42,12 +42,12 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
       const arquivoSeguro = arquivo.length <= 255 &&
         !/[\\/\x00-\x1f]/.test(arquivo) && !arquivo.includes("..");
       if (arquivoSeguro) {
-        const { data: galeria } = await supabase.from("galerias").select("id")
+        const { data: galeria } = await supabase.from("galerias").select("id,prova,etapa,entrega_publicada_em")
           .eq("id", String(project.capa_galeria_id))
           .eq("projeto_id", String(project.id))
           .eq("visivel", true)
           .maybeSingle();
-        if (galeria) {
+        if (galeria && !(project.watermark_ativo && galeria.prova && galeria.etapa !== "entrega" && !galeria.entrega_publicada_em)) {
           capaPath = await caminhoCapaAtual(
             supabase, String(project.user_id), String(project.capa_galeria_id), arquivo
           );

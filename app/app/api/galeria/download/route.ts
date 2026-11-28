@@ -1,3 +1,4 @@
+import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { temAcessoDownload } from "../../../../lib/gallery-download-access";
@@ -24,9 +25,10 @@ export async function GET(req: NextRequest) {
 
   const supabase = createServiceClient();
   const { data: g } = await supabase.from("galerias")
-    .select("id,user_id,tem_senha,link_ate,prova,etapa,entrega_publicada_em,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash")
+    .select("id,user_id,visivel,projeto_id,watermark_ativo,watermark_texto,watermark_opacidade,tem_senha,link_ate,prova,etapa,entrega_publicada_em,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash")
     .eq("id", galeria).maybeSingle();
-  if (!g) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
+  if (!g || g.visivel === false) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
+  try {if((await galleryWatermark(supabase,g)).active)return NextResponse.json({error:"Downloads ficam disponíveis após a entrega."},{status:403});}catch{return NextResponse.json({error:"Não foi possível verificar a proteção."},{status:503});}
   if (dataCalendarioExpirada((g.link_ate as string | null) ?? null)) return NextResponse.json({ error: "Link expirado." }, { status: 403 });
   if (g.tem_senha && !temAcessoGaleria(req, galeria)) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
   const etapa = String(g.etapa || (g.prova ? "prova" : "entrega"));

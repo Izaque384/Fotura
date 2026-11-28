@@ -1,3 +1,4 @@
+import { watermarkUpdate } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { publicGalleryRef } from "../../../../lib/gallery-links";
@@ -173,7 +174,7 @@ export async function GET(req: NextRequest) {
   return json({
     projeto: {
       ...p,
-      download_tamanho: "original", watermark_ativo: false, watermark_texto: null,
+      download_tamanho: "original",
       download_pin_configurado: Boolean(p.download_pin_hash),
       download_pin_hash: undefined,
       publicRef: publicProjectRef(String(p.slug || "projeto"), String(p.id)),
@@ -282,9 +283,7 @@ export async function PATCH(req: NextRequest) {
       update.download_pin_hash = hashDownloadPin(pin);
     }
   }
-  // Desativação definitiva da marca d’água nas prévias.
-  update.watermark_ativo = false;
-  update.watermark_texto = null;
+  Object.assign(update, watermarkUpdate(body));
   if (typeof body.assistenteAtivo === "boolean") update.assistente_ativo = body.assistenteAtivo;
   if (typeof body.ogCapaAutorizada === "boolean") update.og_capa_autorizada = body.ogCapaAutorizada;
   if (body.abertura !== undefined) {
