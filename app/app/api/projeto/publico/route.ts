@@ -1,3 +1,4 @@
+import { projectShareVersion } from "../../../../lib/project-share-version";
 import { isProtectedProof, protectedPhotoUrl, readWatermark } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
@@ -144,6 +145,7 @@ export async function GET(req: NextRequest) {
       nome: String(p.nome || "Projeto"),
       descricao: (p.descricao as string | null) ?? null,
       publicRef: resolvido.publicRef,
+      shareVersion: projectShareVersion(p),
       modelo: p.modelo ?? null,
       capaUrl,
       prova: Boolean(p.prova),

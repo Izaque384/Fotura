@@ -52,6 +52,6 @@ export default function ProjectSocialCropEditor(p: Props) {
     <label className="pw-field">Posição horizontal<input type="range" min={0} max={100} step={1} value={p.value.x} disabled={p.disabled||!p.imageUrl} onChange={e=>p.onChange({...p.value,x:Number(e.target.value)})}/></label>
     <label className="pw-field">Posição vertical<input type="range" min={0} max={100} step={1} value={p.value.y} disabled={p.disabled||!p.imageUrl} onChange={e=>p.onChange({...p.value,y:Number(e.target.value)})}/></label>
     <button type="button" disabled={p.disabled} onClick={()=>p.onChange({...DEFAULT_SOCIAL_CROP,foto:p.value.foto})}>Restaurar enquadramento</button>
-    <p className="pw-note">Salve as alterações para atualizar a prévia. O WhatsApp pode manter uma versão anterior no cache.</p>
+    <p className="pw-note">Salve as alterações para atualizar a prévia e gerar automaticamente uma nova versão do link. Copie o novo link para compartilhar. Mensagens antigas podem manter a prévia anterior.</p>
   </div>;
 }

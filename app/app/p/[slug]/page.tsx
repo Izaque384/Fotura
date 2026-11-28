@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
+import { versionProjectShareUrl } from "../../../lib/project-share-url";
 import { GaleriaClienteView } from "../../g/[slug]/page";
 import type { ProjectClientContext } from "../../g/[slug]/gallery-types";
 import PublicProjectHero from "../../components/PublicProjectHero";
@@ -16,6 +17,7 @@ type ProjetoPublico = {
   nome:string;
   descricao:string|null;
   publicRef:string;
+  shareVersion?:string;
   modelo:"ensaio"|"casamento"|"entrega"|null;
   capaUrl:string|null;
   temSenha:boolean;
@@ -105,7 +107,8 @@ export default function ProjetoClientePage(){
     if(!dados||id===pastaAtiva)return;
     if(id)void loadGalleryGrid(id);
     setPastaAtiva(id);
-    const q=new URLSearchParams();
+    const q=new URLSearchParams(window.location.search);
+    q.delete("pasta");
     const galeriaUnica=(dados.projeto.modelo==="ensaio"||dados.projeto.modelo==="entrega")&&dados.pastas.length===1;
     if(id&&!galeriaUnica)q.set("pasta",id);
     window.history.replaceState(window.history.state,"",`/p/${dados.projeto.publicRef}${q.toString()?`?${q.toString()}`:""}`);
@@ -120,7 +123,7 @@ export default function ProjetoClientePage(){
       capaUrl:dados.projeto.capaUrl,
       studioName:dados.perfil.nome,
       heroColor:dados.perfil.cor||"#F0EDF7",
-      publicUrl:typeof window==="undefined"?"":`${window.location.origin}/p/${dados.projeto.publicRef}`,
+      publicUrl:typeof window==="undefined"?"":versionProjectShareUrl(`${window.location.origin}/p/${dados.projeto.publicRef}`,dados.projeto.shareVersion),
       pastas:dados.pastas.map(p=>({id:p.id,titulo:p.titulo})),
       singleGallery:(dados.projeto.modelo==="ensaio"||dados.projeto.modelo==="entrega")&&dados.pastas.length===1,
       pastaAtivaId:pastaAtiva,
