@@ -1,3 +1,4 @@
+import { readSocialCrop, validateSocialCrop } from "../../../../lib/project-social-crop";
 import { watermarkUpdate } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
@@ -179,6 +180,16 @@ export async function GET(req: NextRequest) {
       download_pin_hash: undefined,
       publicRef: publicProjectRef(String(p.slug || "projeto"), String(p.id)),
       capaUrl: capa,
+      ogCapaUrl: await (async () => {
+        const foto = readSocialCrop(p.abertura_config).foto;
+        if (!foto) return null;
+        const pasta = (pastas ?? []).find(g => g.id === foto.pastaId && g.visivel);
+        if (!pasta) return null;
+        try {
+          const variante = await variantePublicaDaGaleria(supabase, pasta);
+          return await signPrivateMediaUrl(supabase, "fotos", `${user.id}/${foto.pastaId}${variante === "entrega" ? "/entrega" : ""}/thumbs/${foto.arquivo}`, 60 * 60);
+        } catch { return null; }
+      })(),
     },
     cliente: clienteR.data ?? null,
     clientes: clientesR.data ?? [],
@@ -225,6 +236,7 @@ type PatchBody = {
   assistenteAtivo?: boolean;
   abertura?: unknown;
   ogCapaAutorizada?: boolean;
+  socialCrop?: unknown;
   capaPastaId?: string | null;
   capaArquivo?: string | null;
   removerCapa?: boolean;
@@ -351,7 +363,28 @@ export async function PATCH(req: NextRequest) {
     const anterior = lerAbertura(p.abertura_config);
     const semVersao = (config: typeof abertura) => JSON.stringify({ ...config, versao: "" });
     if (semVersao(anterior) === semVersao(abertura)) abertura.versao = anterior.versao;
-    update.abertura_config = abertura;
+    update.abertura_config = { ...abertura, socialPreview: readSocialCrop(p.abertura_config) };
+  }
+
+  if (body.socialCrop !== undefined) {
+    const social = validateSocialCrop(body.socialCrop);
+    if (!social) return json({ error: "Enquadramento de compartilhamento inválido." }, 400);
+    const anterior = readSocialCrop(p.abertura_config);
+    if (JSON.stringify(social) !== JSON.stringify(anterior)) {
+      if (social.foto) {
+        const { pastaId, arquivo } = social.foto;
+        const { data: pasta } = await supabase.from("galerias").select("id,etapa,prova,entrega_publicada_em")
+          .eq("id", pastaId).eq("projeto_id", body.projeto).eq("user_id", user.id).eq("visivel", true).maybeSingle();
+        if (!pasta) return json({ error: "Escolha uma fotografia de uma galeria publicada deste projeto." }, 400);
+        try {
+          const variante = await variantePublicaDaGaleria(supabase, pasta);
+          const { data: fotos, error } = await listarCatalogoGaleriaHibrido(supabase, user.id, pastaId, variante);
+          if (error) throw error;
+          if (!fotos?.some(f => f.nome === arquivo)) return json({ error: "A foto de compartilhamento não está mais disponível." }, 404);
+        } catch { return json({ error: "Não foi possível verificar a foto de compartilhamento." }, 503); }
+      }
+      update.abertura_config = { ...(update.abertura_config as object ?? p.abertura_config ?? {}), socialPreview: social };
+    }
   }
 
   if (body.removerCapa) {

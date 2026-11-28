@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const path = withLocalePath(`/p/${preview.publicRef}`, locale);
   const url = `https://foturax.com.br${path}`;
   const imageUrl = preview.capaPath
-    ? `https://foturax.com.br/p/${encodeURIComponent(preview.publicRef)}/share-image`
+    ? `https://foturax.com.br/p/${encodeURIComponent(preview.publicRef)}/share-image?v=${preview.imageVersion}`
     : "https://foturax.com.br/opengraph-image";
   const images = [{ url: imageUrl, width: 1200, height: 630, alt: preview.capaPath ? `Capa do projeto ${preview.nome}` : "Fotura", type: preview.capaPath ? "image/jpeg" : "image/png" }];
 

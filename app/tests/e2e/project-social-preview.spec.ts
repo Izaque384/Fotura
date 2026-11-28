@@ -18,7 +18,7 @@ test("link de projeto publica título, capa e imagem social estável", () => {
 });
 
 test("capa nunca é exposta em projetos protegidos, expirados ou pastas ocultas", () => {
-  expect(resolver).toContain("if ((!protegido || Boolean(project.og_capa_autorizada)) && !expirado && project.capa_galeria_id && project.capa_arquivo)");
+  expect(resolver).toContain("else if ((!protegido || Boolean(project.og_capa_autorizada)) && !expirado && project.capa_galeria_id && project.capa_arquivo)");
   expect(resolver).toContain('.eq("projeto_id", String(project.id))');
   expect(resolver).toContain('.eq("visivel", true)');
   expect(resolver).toContain('!arquivo.includes("..")');

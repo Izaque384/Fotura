@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import sharp from "sharp";
+import { socialCropRect } from "../../../../lib/project-social-crop";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { loadProjectSocialPreview } from "../../../../lib/project-social-preview.server";
 import { downloadPrivateMediaBlob } from "../../../../lib/media-storage";
@@ -28,7 +29,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
     const data = await downloadPrivateMediaBlob(createServiceClient(), "fotos", preview.capaPath);
     if (!data || data.size > 15 * 1024 * 1024) return unavailable();
     const original = Buffer.from(await data.arrayBuffer());
-    const compress = (quality: number) => sharp(original).rotate()
+    const oriented = await sharp(original, { limitInputPixels: 40_000_000 }).rotate().toBuffer({ resolveWithObject: true });
+    const rect = socialCropRect(oriented.info.width, oriented.info.height, preview.crop);
+    const compress = (quality: number) => sharp(oriented.data).extract(rect)
       .resize(1200, 630, { fit: "cover", position: "centre" })
       .jpeg({ quality, mozjpeg: true })
       .toBuffer();

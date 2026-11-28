@@ -10,6 +10,8 @@ import ModalSelecao from "../../../components/ModalSelecao";
 import ProjectShareCenter from "../../ProjectShareCenter";
 import ProjectPhotoManager from "../../ProjectPhotoManager";
 import ProjectCinematicSettings from "../../ProjectCinematicSettings";
+import ProjectSocialCropEditor from "../../ProjectSocialCropEditor";
+import { DEFAULT_SOCIAL_CROP, readSocialCrop, type SocialCrop } from "../../../../lib/project-social-crop";
 import { lerAbertura, type ConfigAbertura } from "../../../../lib/cinematic-intro";
 import ConfirmDialog from "../../../components/ConfirmDialog";
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, DragHandleIcon, ImageIcon, MoreIcon, PlusIcon, GridIcon, FolderIcon, CheckIcon, DownloadIcon, SettingsIcon, ActivityIcon, EyeIcon, LinkIcon, CopyIcon, ShareIcon, ShoppingBagIcon, SparklesIcon, PencilIcon, TrashIcon, ArrowUpIcon, ArrowDownIcon } from "../../../components/FoturaIcons";
@@ -29,7 +31,7 @@ type Projeto={
  id:string;user_id:string;cliente_id:string|null;nome:string;descricao:string|null;slug:string;modelo:ModeloProjeto|null;capa_galeria_id:string|null;capa_arquivo:string|null;capaUrl:string|null;
  prova:boolean;limite:number;prazo:string|null;link_ate:string|null;tem_senha:boolean;venda_extras_ativa:boolean;preco_foto_extra_centavos:number|null;
  download_ativo:boolean;download_individual:boolean;download_completo:boolean;download_tamanho:"original"|"web";download_pin_configurado:boolean;
- watermark_ativo:boolean;watermark_texto:string|null;watermark_opacidade:number;assistente_ativo:boolean;abertura_config?:unknown;og_capa_autorizada:boolean;criado_em:string;atualizado_em:string;publicRef:string;
+ watermark_ativo:boolean;watermark_texto:string|null;watermark_opacidade:number;assistente_ativo:boolean;abertura_config?:unknown;og_capa_autorizada:boolean;ogCapaUrl?:string|null;criado_em:string;atualizado_em:string;publicRef:string;
 };
 type Comercial={planoCodigo:string;assinaturaAtiva:boolean;stripeRecebimentosAtivo:boolean;vendaFotosDisponivel:boolean};
 type Dados={projeto:Projeto;cliente:Cliente|null;clientes:Cliente[];pastas:Pasta[];vendas:Venda[];eventos:Evento[];presets:Preset[];comercial:Comercial};
@@ -76,6 +78,9 @@ export default function ProjetoWorkspacePage(){
  const[watermarkAtivo,setWatermarkAtivo]=useState(false),[watermark,setWatermark]=useState<WatermarkStyle>(watermarkDefault),[watermarkOpacidade,setWatermarkOpacidade]=useState(22);
  const[abertura,setAbertura]=useState<ConfigAbertura>(()=>lerAbertura(null));
  const[ogCapaAutorizada,setOgCapaAutorizada]=useState(false);
+ const[socialCrop,setSocialCrop]=useState<SocialCrop>(()=>({...DEFAULT_SOCIAL_CROP}));
+ const[ogUrl,setOgUrl]=useState<string|null>(null);
+ const[capaSocial,setCapaSocial]=useState(false);
  const tabNavRef=useRef<HTMLElement|null>(null);
  const[tabPill,setTabPill]=useState<{x:number;width:number}|null>(null);
 
@@ -85,7 +90,7 @@ export default function ProjetoWorkspacePage(){
   setVendaExtras(p.venda_extras_ativa);setPrecoExtra(p.preco_foto_extra_centavos?String((p.preco_foto_extra_centavos/100).toFixed(2)).replace(".",","):"");
   setDownloadAtivo(p.download_ativo);setDownloadIndividual(p.download_individual);setDownloadCompleto(p.download_completo);
   setWatermarkAtivo(Boolean(p.watermark_ativo));setWatermark(readWatermark(p.watermark_texto));setWatermarkOpacidade(watermarkOpacity(p.watermark_opacidade));
-  setAssistenteAtivo(p.assistente_ativo);setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));
+  setAssistenteAtivo(p.assistente_ativo);setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));setSocialCrop(readSocialCrop(p.abertura_config));setOgUrl(p.ogCapaUrl??null);
  }
  async function carregar(){
   setCarregando(true);setErro("");
@@ -238,7 +243,7 @@ export default function ProjetoWorkspacePage(){
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
    const body:Record<string,unknown>={
     projeto:id,nome:nome.trim(),descricao:descricao.trim()||null,clienteId:clienteId||null,prova,limite:Math.max(0,parseInt(limite||"0",10)||0),prazo:prazo||null,linkAte:linkAte||null,
-    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,downloadAtivo,downloadIndividual,downloadCompleto,assistenteAtivo,abertura,ogCapaAutorizada,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
+    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,downloadAtivo,downloadIndividual,downloadCompleto,assistenteAtivo,abertura,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
    };
    if(senha.trim())body.senha=senha.trim();
    if(downloadPin.trim())body.downloadPin=downloadPin.trim();
@@ -257,16 +262,17 @@ export default function ProjetoWorkspacePage(){
   try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,downloadPin:null})});if(!r.ok)throw new Error();setAviso("PIN de download removido.");await carregar()}catch{setAviso("Não foi possível remover o PIN.")}finally{setSalvando(false)}
  }
 
- async function abrirCapa(pastaId?:string,individual=false){
-  setCapaIndividual(individual);
+ async function abrirCapa(pastaId?:string,individual=false,social=false){
+  setCapaIndividual(individual);setCapaSocial(social);
   if(!dados?.pastas.length){setAviso("Adicione uma galeria com fotos antes de escolher a capa.");return}
-  const pid=pastaId||dados.projeto.capa_galeria_id||dados.pastas[0].id;setPastaCapa(pid);setModalCapa(true);await carregarFotosCapa(pid);
+  const pid=social?(dados.pastas.find(x=>x.id===socialCrop.foto?.pastaId&&x.visivel)?.id||dados.pastas.find(x=>x.visivel)?.id):pastaId||dados.projeto.capa_galeria_id||dados.pastas[0].id;if(!pid)return;setPastaCapa(pid);setModalCapa(true);await carregarFotosCapa(pid);
  }
  async function carregarFotosCapa(pid:string){
   setPastaCapa(pid);setFotosCapa([]);setCarregandoCapa(true);
   try{const access=await token();const r=await fetch(`/api/projeto/workspace?projeto=${encodeURIComponent(id)}&capaPasta=${encodeURIComponent(pid)}`,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setFotosCapa((d.fotos??[]) as CapaFoto[])}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível carregar as fotos.")}finally{setCarregandoCapa(false)}
  }
  async function definirCapa(foto:CapaFoto){
+  if(capaSocial){setSocialCrop({...DEFAULT_SOCIAL_CROP,foto:{pastaId:pastaCapa,arquivo:foto.nome}});setOgUrl(foto.url);setModalCapa(false);return;}
   if(salvandoCapa)return;setSalvandoCapa(true);
   try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:capaIndividual?"POST":"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(capaIndividual?{acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:foto.nome}:{projeto:id,capaPastaId:pastaCapa,capaArquivo:foto.nome})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível salvar a capa.");setModalCapa(false);setAviso(capaIndividual?"Capa da galeria atualizada.":"Capa do projeto atualizada.");await carregar()}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar a capa.")}finally{setSalvandoCapa(false)}
  }
@@ -479,7 +485,9 @@ export default function ProjetoWorkspacePage(){
     <div className="pw-settings-drawer-main">
     <div className="pw-config-grid" data-active={configSecao}><div className="pw-config-column">
    <div className="pw-config-intro"><ProjectCinematicSettings projeto={id} nome={nome} descricao={descricao} pastas={dados.pastas} value={abertura} onChange={setAbertura} token={token} onVideoBusy={setVideoOcupado} saving={salvando}/></div>
-<div className="pw-config-card pw-config-identity"><span>IDENTIDADE</span><h3>Detalhes do projeto</h3><label className="pw-field">Nome<input value={nome} onChange={e=>setNome(e.target.value)}/></label><label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt=""/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece na prévia do link compartilhado e nas galerias que ainda não têm uma capa própria.</p>
+<div className="pw-config-card pw-config-identity"><span>IDENTIDADE</span><h3>Detalhes do projeto</h3><label className="pw-field">Nome<input value={nome} onChange={e=>setNome(e.target.value)}/></label><label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt=""/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
+    <hr style={{margin:"20px 0",opacity:.2}}/><h3>Prévia de compartilhamento</h3>
+    <ProjectSocialCropEditor value={socialCrop} onChange={setSocialCrop} imageUrl={socialCrop.foto?ogUrl:p.capaUrl} title={nome} description={descricao} choose={()=>void abrirCapa(undefined,false,true)} canChoose={dados.pastas.some(x=>x.visivel)} disabled={salvando} blocked={((p.tem_senha||Boolean(senha.trim()))&&!ogCapaAutorizada)||watermarkAtivo||Boolean(linkAte)}/>
     {(p.tem_senha||Boolean(senha.trim()))?
       <div className="pw-og-permission"><Toggle label="Mostrar capa no compartilhamento, mesmo com senha" value={ogCapaAutorizada} set={setOgCapaAutorizada}/>
       <p className="pw-note">Se ativar, qualquer pessoa que receber o link poderá ver somente a capa na prévia, antes de digitar a senha. Essa imagem também pode ficar salva no cache do WhatsApp depois de você desativar a opção.</p></div>
@@ -525,7 +533,7 @@ export default function ProjetoWorkspacePage(){
  <ConfirmDialog open={Boolean(excluirPasta)} title={excluirPasta?`Excluir “${excluirPasta.titulo}”?`:"Excluir galeria?"} description={excluirPasta?`Esta ação é permanente: ${excluirPasta.qtd} foto${excluirPasta.qtd===1?"":"s"}, seleção, comentários e dados de entrega desta galeria serão excluídos. Se ela estiver sendo usada como origem da capa do Projeto, a capa também será removida.`:""} confirmLabel="Excluir galeria" cancelLabel="Cancelar" danger loading={excluindoPasta} onConfirm={()=>void confirmarExclusaoPasta()} onCancel={()=>{if(!excluindoPasta)setExcluirPasta(null)}}/>
 
  {selecaoModal&&dados.pastas.find(x=>x.id===selecaoModal)?.selecao&&<ModalSelecao uid={p.user_id} galeriaId={selecaoModal} titulo={dados.pastas.find(x=>x.id===selecaoModal)?.titulo||"Galeria"} selecao={dados.pastas.find(x=>x.id===selecaoModal)!.selecao!} onFechar={()=>setSelecaoModal(null)}/>}
- {modalCapa&&<div className="pw-modal pw-project-modal-above-drawer" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!salvandoCapa)setModalCapa(false)}}><div className="pw-modal-card pw-cover-modal" role="dialog" aria-modal="true" aria-label={capaIndividual?"Escolher capa da galeria":"Escolher capa do projeto"} onKeyDown={e=>{if(e.key==="Escape"&&!salvandoCapa){e.stopPropagation();setModalCapa(false)}}}><div className="pw-modal-head"><div><span>{capaIndividual?"CAPA DA GALERIA":"CAPA DO PROJETO"}</span><h2>{capaIndividual?dados.pastas.find(x=>x.id===pastaCapa)?.titulo:"Escolha uma foto de qualquer galeria"}</h2><p>{capaIndividual?"Escolha a foto que representa esta galeria.":"Usada nas galerias que ainda não têm uma capa própria."}</p></div><button type="button" onClick={()=>setModalCapa(false)} disabled={salvandoCapa}><CloseIcon size={18}/></button></div>{capaIndividual&&dados.pastas.find(x=>x.id===pastaCapa)?.capa&&<button className="pw-cover-reset" type="button" disabled={salvandoCapa} onClick={()=>void removerCapaPasta()}>Usar capa do projeto</button>}{!capaIndividual&&<label className="pw-field">Galeria<select value={pastaCapa} onChange={e=>void carregarFotosCapa(e.target.value)}>{dados.pastas.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label>}{carregandoCapa?<div className="pw-empty">Carregando fotos…</div>:fotosCapa.length?<div className="pw-cover-grid">{fotosCapa.map(f=><button type="button" key={f.nome} aria-label={`Usar ${f.nome} como capa`} aria-pressed={capaIndividual?dados.pastas.find(x=>x.id===pastaCapa)?.capa===f.nome:p.capa_arquivo===f.nome&&p.capa_galeria_id===pastaCapa} onClick={()=>void definirCapa(f)} disabled={salvandoCapa}><img src={f.url} alt="" loading="lazy"/><span>{f.nome}</span></button>)}</div>:<div className="pw-empty">Esta galeria ainda não tem fotos.</div>}</div></div>}
+ {modalCapa&&<div className="pw-modal pw-project-modal-above-drawer" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!salvandoCapa)setModalCapa(false)}}><div className="pw-modal-card pw-cover-modal" role="dialog" aria-modal="true" aria-label={capaSocial?"Escolher foto de compartilhamento":capaIndividual?"Escolher capa da galeria":"Escolher capa do projeto"} onKeyDown={e=>{if(e.key==="Escape"&&!salvandoCapa){e.stopPropagation();setModalCapa(false)}}}><div className="pw-modal-head"><div><span>{capaSocial?"PRÉVIA DE COMPARTILHAMENTO":capaIndividual?"CAPA DA GALERIA":"CAPA DO PROJETO"}</span><h2>{capaSocial?"Escolha uma foto para o link":capaIndividual?dados.pastas.find(x=>x.id===pastaCapa)?.titulo:"Escolha uma foto de qualquer galeria"}</h2><p>{capaSocial?"A foto será usada somente na prévia após salvar as configurações.":capaIndividual?"Escolha a foto que representa esta galeria.":"Usada nas galerias que ainda não têm uma capa própria."}</p></div><button type="button" onClick={()=>setModalCapa(false)} disabled={salvandoCapa}><CloseIcon size={18}/></button></div>{capaIndividual&&dados.pastas.find(x=>x.id===pastaCapa)?.capa&&<button className="pw-cover-reset" type="button" disabled={salvandoCapa} onClick={()=>void removerCapaPasta()}>Usar capa do projeto</button>}{!capaIndividual&&<label className="pw-field">Galeria<select value={pastaCapa} onChange={e=>void carregarFotosCapa(e.target.value)}>{dados.pastas.filter(x=>!capaSocial||x.visivel).map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label>}{carregandoCapa?<div className="pw-empty">Carregando fotos…</div>:fotosCapa.length?<div className="pw-cover-grid">{fotosCapa.map(f=><button type="button" key={f.nome} aria-label={`Usar ${f.nome} como capa`} aria-pressed={capaSocial?socialCrop.foto?.pastaId===pastaCapa&&socialCrop.foto?.arquivo===f.nome:capaIndividual?dados.pastas.find(x=>x.id===pastaCapa)?.capa===f.nome:p.capa_arquivo===f.nome&&p.capa_galeria_id===pastaCapa} onClick={()=>void definirCapa(f)} disabled={salvandoCapa}><img src={f.url} alt="" loading="lazy"/><span>{f.nome}</span></button>)}</div>:<div className="pw-empty">Esta galeria ainda não tem fotos.</div>}</div></div>}
  </div>
 }
 
