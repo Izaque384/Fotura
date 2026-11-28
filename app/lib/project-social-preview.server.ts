@@ -1,4 +1,7 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import { readSocialCrop, type SocialCrop } from "./project-social-crop";
+import { variantePublicaDaGaleria } from "./public-gallery-media-variant";
 import { createServiceClient } from "./supabase-server";
 import { resolvePublicProjectRef } from "./project-public-ref.server";
 import { dataCalendarioExpirada } from "./date-only";
@@ -12,6 +15,8 @@ export type ProjectSocialPreview = {
   protegido: boolean;
   expirado: boolean;
   capaPath: string | null;
+  crop: SocialCrop;
+  imageVersion: string;
 };
 
 /**
@@ -27,7 +32,7 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
 
     const supabase = createServiceClient();
     const { data: project, error } = await supabase.from("galeria_projetos")
-      .select("id,user_id,nome,descricao,tem_senha,link_ate,capa_galeria_id,capa_arquivo,og_capa_autorizada,watermark_ativo,prova")
+      .select("id,user_id,nome,descricao,tem_senha,link_ate,capa_galeria_id,capa_arquivo,og_capa_autorizada,watermark_ativo,prova,abertura_config")
       .eq("id", resolved.id)
       .maybeSingle();
     if (error || !project) return null;
@@ -35,8 +40,19 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
     const protegido = Boolean(project.tem_senha);
     const expirado = dataCalendarioExpirada(project.link_ate as string | null);
     let capaPath: string | null = null;
+    const crop = readSocialCrop(project.abertura_config);
 
-    if ((!protegido || Boolean(project.og_capa_autorizada)) && !expirado && project.capa_galeria_id && project.capa_arquivo) {
+    if (crop.foto && (!protegido || Boolean(project.og_capa_autorizada)) && !expirado) {
+      const { pastaId, arquivo } = crop.foto;
+      const { data: galeria } = await supabase.from("galerias").select("id,prova,etapa,entrega_publicada_em")
+        .eq("id", pastaId).eq("projeto_id", String(project.id)).eq("user_id", String(project.user_id)).eq("visivel", true).maybeSingle();
+      if (galeria) {
+        const variante = await variantePublicaDaGaleria(supabase, galeria);
+        if (!(project.watermark_ativo && (project.prova || galeria.prova) && variante === "principal")) {
+          capaPath = `${project.user_id}/${pastaId}${variante === "entrega" ? "/entrega" : ""}/thumbs/${arquivo}`;
+        }
+      }
+    } else if ((!protegido || Boolean(project.og_capa_autorizada)) && !expirado && project.capa_galeria_id && project.capa_arquivo) {
       const arquivo = String(project.capa_arquivo);
       // Disallow directory traversal / arbitrary storage objects.
       const arquivoSeguro = arquivo.length <= 255 &&
@@ -63,6 +79,8 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
       protegido,
       expirado,
       capaPath,
+      crop,
+      imageVersion: createHash("sha256").update(JSON.stringify([capaPath, crop])).digest("hex").slice(0, 16),
     };
   } catch {
     // A failed metadata lookup must not break access to the client-side gallery.
