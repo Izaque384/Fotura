@@ -1,3 +1,4 @@
+import { projectShareVersion, readShareRevision, nextShareRevision } from "../../../../lib/project-share-version";
 import { readSocialCrop, validateSocialCrop } from "../../../../lib/project-social-crop";
 import { watermarkUpdate } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
@@ -179,6 +180,7 @@ export async function GET(req: NextRequest) {
       download_pin_configurado: Boolean(p.download_pin_hash),
       download_pin_hash: undefined,
       publicRef: publicProjectRef(String(p.slug || "projeto"), String(p.id)),
+      shareVersion: projectShareVersion(p),
       capaUrl: capa,
       ogCapaUrl: await (async () => {
         const foto = readSocialCrop(p.abertura_config).foto;
@@ -363,7 +365,7 @@ export async function PATCH(req: NextRequest) {
     const anterior = lerAbertura(p.abertura_config);
     const semVersao = (config: typeof abertura) => JSON.stringify({ ...config, versao: "" });
     if (semVersao(anterior) === semVersao(abertura)) abertura.versao = anterior.versao;
-    update.abertura_config = { ...abertura, socialPreview: readSocialCrop(p.abertura_config) };
+    update.abertura_config = { ...abertura, socialPreview: readSocialCrop(p.abertura_config), socialPreviewRevision: readShareRevision(p.abertura_config) };
   }
 
   if (body.socialCrop !== undefined) {
@@ -383,7 +385,7 @@ export async function PATCH(req: NextRequest) {
           if (!fotos?.some(f => f.nome === arquivo)) return json({ error: "A foto de compartilhamento não está mais disponível." }, 404);
         } catch { return json({ error: "Não foi possível verificar a foto de compartilhamento." }, 503); }
       }
-      update.abertura_config = { ...(update.abertura_config as object ?? p.abertura_config ?? {}), socialPreview: social };
+      update.abertura_config = { ...(update.abertura_config as object ?? p.abertura_config ?? {}), socialPreview: social, socialPreviewRevision: nextShareRevision(p.abertura_config, social) };
     }
   }
 

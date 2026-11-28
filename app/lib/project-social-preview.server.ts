@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { projectShareVersion } from "./project-share-version";
 import { readSocialCrop, type SocialCrop } from "./project-social-crop";
 import { variantePublicaDaGaleria } from "./public-gallery-media-variant";
 import { createServiceClient } from "./supabase-server";
@@ -17,6 +18,7 @@ export type ProjectSocialPreview = {
   capaPath: string | null;
   crop: SocialCrop;
   imageVersion: string;
+  shareVersion: string;
 };
 
 /**
@@ -71,7 +73,9 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
       }
     }
 
+    const shareVersion = projectShareVersion(project);
     return {
+      shareVersion,
       publicRef: resolved.publicRef,
       userId: String(project.user_id),
       nome: String(project.nome || "Projeto"),
@@ -80,7 +84,7 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
       expirado,
       capaPath,
       crop,
-      imageVersion: createHash("sha256").update(JSON.stringify([capaPath, crop])).digest("hex").slice(0, 16),
+      imageVersion: createHash("sha256").update(JSON.stringify([capaPath, crop, shareVersion])).digest("hex").slice(0, 16),
     };
   } catch {
     // A failed metadata lookup must not break access to the client-side gallery.

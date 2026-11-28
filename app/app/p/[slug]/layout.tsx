@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { createServiceClient } from "../../../lib/supabase-server";
+import { versionProjectShareUrl } from "../../../lib/project-share-url";
 import { loadProjectSocialPreview } from "../../../lib/project-social-preview.server";
 import { normalizeLocale, ogLocale, withLocalePath } from "../../../lib/i18n";
 
@@ -38,7 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         : `Veja o projeto fotográfico ${preview.nome}, compartilhado por ${estudio}.`);
 
   const path = withLocalePath(`/p/${preview.publicRef}`, locale);
-  const url = `https://foturax.com.br${path}`;
+  const canonical = `https://foturax.com.br${path}`;
+  const url = versionProjectShareUrl(canonical, preview.shareVersion);
   const imageUrl = preview.capaPath
     ? `https://foturax.com.br/p/${encodeURIComponent(preview.publicRef)}/share-image?v=${preview.imageVersion}`
     : "https://foturax.com.br/opengraph-image";
@@ -47,7 +49,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: url },
+    alternates: { canonical },
     openGraph: { title, description, url, siteName: "Fotura", locale: ogLocale(locale), type: "website", images },
     twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
     robots: { index: false, follow: false, googleBot: { index: false, follow: false } },

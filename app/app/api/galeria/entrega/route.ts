@@ -1,3 +1,5 @@
+import { projectShareVersion } from "../../../../lib/project-share-version";
+import { versionProjectShareUrl } from "../../../../lib/project-share-url";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { registrarErro } from "../../../../lib/observability";
@@ -61,7 +63,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Não foi possível carregar a seleção da galeria." }, { status: 500 });
   }
 
-  const { data: projeto } = g.projeto_id ? await auth.supabase.from("galeria_projetos").select("id,nome,slug").eq("id", g.projeto_id).eq("user_id", auth.user.id).maybeSingle() : { data: null };
+  const { data: projeto } = g.projeto_id ? await auth.supabase.from("galeria_projetos").select("id,nome,slug,capa_galeria_id,capa_arquivo,abertura_config").eq("id", g.projeto_id).eq("user_id", auth.user.id).maybeSingle() : { data: null };
 
   let finais: string[] = [];
   try { finais = await listarFinais(auth.supabase, auth.user.id, galeria); }
@@ -119,7 +121,7 @@ export async function GET(req: NextRequest) {
       finalizada: Boolean(selecao?.finalizada),
     },
     finais,
-    projeto: projeto ? { id: String(projeto.id), nome: String(projeto.nome || "Projeto"), publicRef: publicProjectRef(String(projeto.slug || "projeto"), String(projeto.id)) } : null,
+    projeto: projeto ? { id: String(projeto.id), nome: String(projeto.nome || "Projeto"), publicRef: publicProjectRef(String(projeto.slug || "projeto"), String(projeto.id)), shareVersion: projectShareVersion(projeto) } : null,
   }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
@@ -251,9 +253,9 @@ export async function POST(req: NextRequest) {
           : {};
         const locale = normalizeLocale(configs.idioma ?? auth.user.user_metadata?.language ?? req.headers.get("x-fotura-locale"));
         const origin = (process.env.NEXT_PUBLIC_SITE_URL || "https://foturax.com.br").replace(/\/$/, "");
-        const { data: projeto } = g.projeto_id ? await auth.supabase.from("galeria_projetos").select("id,nome,slug").eq("id", g.projeto_id).eq("user_id", auth.user.id).maybeSingle() : { data: null };
+        const { data: projeto } = g.projeto_id ? await auth.supabase.from("galeria_projetos").select("id,nome,slug,capa_galeria_id,capa_arquivo,abertura_config").eq("id", g.projeto_id).eq("user_id", auth.user.id).maybeSingle() : { data: null };
         const refProjeto = projeto ? publicProjectRef(String(projeto.slug || "projeto"), String(projeto.id)) : null;
-        const link = origin + withLocalePath(refProjeto ? "/p/" + refProjeto + "?pasta=" + galeria : "/g/" + galeria, locale);
+        const link = origin + withLocalePath(refProjeto && projeto ? versionProjectShareUrl("/p/" + refProjeto + "?pasta=" + galeria, projectShareVersion(projeto)) : "/g/" + galeria, locale);
         const estudio = String(perfil?.nome_estudio || "Fotura").replace(/[&<>'"]/g, "");
         const titulo = String(projeto?.nome || g.titulo || (locale === "en" ? "Your project" : locale === "es" ? "Tu proyecto" : "Seu projeto")).replace(/[&<>'"]/g, "");
         const nome = String(cliente?.nome || (locale === "en" ? "client" : locale === "es" ? "cliente" : "cliente")).replace(/[&<>'"]/g, "");
