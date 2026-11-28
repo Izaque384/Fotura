@@ -19,7 +19,7 @@ const payload = {
   pastas: [],
 };
 
-test("carregamento público é cinematográfico, responsivo e não depende de fotos privadas", async ({ page }) => {
+test("carregamento público é minimalista, responsivo e não depende de fotos privadas", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let releaseResponse: () => void = () => {};
   const heldResponse = new Promise<void>((resolve) => { releaseResponse = resolve; });
@@ -35,10 +35,19 @@ test("carregamento público é cinematográfico, responsivo e não depende de fo
   try {
     await expect(status).toBeVisible();
     await expect(status.getByText("Cada momento merece ser revivido.")).toHaveCount(0);
-    await expect(status.getByText("Preparando suas fotografias...")).toBeVisible();
+    await expect(status.getByText("Preparando suas fotos…")).toBeVisible();
+    await expect(status.getByText("FOTURA", { exact: true })).toBeVisible();
+    await expect(status.locator(".fpl-symbol")).toBeVisible();
+    await expect(status.locator(".fpl-footnote, .fpl-ambient, .fpl-mark-glow, .fpl-rule")).toHaveCount(0);
     await expect(status.locator(".fpl-progress span")).toHaveCount(1);
-    await expect(status).toHaveCSS("background-color", "rgb(13, 14, 25)");
+    await expect(status).toHaveCSS("background-color", "rgb(246, 247, 251)");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(status.locator(".fpl-progress span")).toHaveCSS("animation-name", "none");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(status).toBeVisible();
+    await expect(status.getByText("Preparando suas fotos…")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   } finally {
     // Release only *after* verifying all loading screen details.
     releaseResponse();
