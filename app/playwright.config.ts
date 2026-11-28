@@ -20,6 +20,7 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    { name: "webkit-iphone", testMatch: "**/gallery-zip.spec.ts", use: { ...devices["iPhone 13"], defaultBrowserType:"webkit" } },
   ],
   webServer: {
     command: "npm run dev",
