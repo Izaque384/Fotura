@@ -23,23 +23,28 @@ export default function SelectionGuide({
     if (!open) { setRect(null); return; }
     let raf = 0;
     let active = true;
-    const target = step === 1 ? selectRef.current : photoRef.current;
+    const getTarget = () => step === 1 ? selectRef.current : photoRef.current?.closest<HTMLElement>("article.gc-card") ?? photoRef.current;
+    const target = getTarget();
     if (target) target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
     const measure = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         if (!active) return;
-        const node = step === 1 ? selectRef.current : photoRef.current;
+        const node = getTarget();
         if (!node) { setRect(null); return; }
         const r = node.getBoundingClientRect();
         setRect({
           top: r.top,
           left: r.left,
-          width: step === 1 ? r.width : Math.min(r.width, 230),
-          height: step === 1 ? r.height : Math.min(r.height, 180),
+          width: r.width,
+          height: r.height,
         });
       });
     };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (target) observer?.observe(target);
+    const grid = photoRef.current?.closest(".gc-grid");
+    if (grid) observer?.observe(grid);
     measure();
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
@@ -50,6 +55,7 @@ export default function SelectionGuide({
     return () => {
       active = false;
       cancelAnimationFrame(raf);
+      observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("keydown", exit);
@@ -59,11 +65,12 @@ export default function SelectionGuide({
   if (!open) return null;
   return <div className="gc-tour" role="dialog" aria-modal="true" aria-label="Guia rápido de seleção de fotos" onPointerDown={e => e.stopPropagation()}>
     {rect && <div className="gc-tour-spotlight" style={{
-      top: Math.max(6, rect.top - 6),
-      left: Math.max(6, rect.left - 6),
-      width: rect.width + 12,
-      height: rect.height + 12,
-      borderRadius: step === 1 ? "50%" : "14px",
+      top: step === 1 ? Math.max(6, rect.top - 6) : rect.top,
+      left: step === 1 ? Math.max(6, rect.left - 6) : rect.left,
+      width: step === 1 ? rect.width + 12 : rect.width,
+      height: step === 1 ? rect.height + 12 : rect.height,
+      borderRadius: step === 1 ? "50%" : "0px",
+      transition: step === 2 ? "none" : undefined,
     }} />}
     <div className={"gc-tour-card gc-tour-step-" + step}>
       <div className="gc-tour-progress">
