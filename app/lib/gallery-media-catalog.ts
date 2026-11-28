@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceClient } from "./supabase-server";
 import { isR2ReadEnabled } from "./r2-storage";
+import { batchInFilter } from "./batch-in-filter";
 
 type DB = ReturnType<typeof createServiceClient>;
 type Variante = "principal" | "entrega";
@@ -43,7 +44,7 @@ export async function listarCatalogoGaleriaHibrido(
   try {
     const prefix = userId + "/" + galeriaId + "/" + (variante === "entrega" ? "entrega/" : "");
     const records: Array<{ object_key: string; bytes: number | null; content_type: string | null; created_at: string }> = [];
-    for (let offset = 0; offset < 10000; offset += 500) {
+    for (let offset = 0; ; offset += 500) {
       const { data, error } = await db.from("fotura_media_objects")
         .select("object_key,bytes,content_type,created_at")
         .eq("bucket", "fotos").eq("owner_id", userId)
@@ -62,8 +63,7 @@ export async function listarCatalogoGaleriaHibrido(
         (variante === "entrega" || (nome !== "thumbs" && nome !== "entrega")));
 
     const metadata = new Map<string, { largura: number | null; altura: number | null; thumb_bytes: number | null }>();
-    for (let i = 0; i < novos.length; i += 200) {
-      const nomes = novos.slice(i, i + 200).map((x) => x.nome);
+    for (const nomes of batchInFilter(novos.map((x) => x.nome))) {
       const { data, error } = await db.from("galeria_foto_metadata")
         .select("nome,largura,altura,thumb_bytes")
         .eq("galeria_id", galeriaId).eq("user_id", userId).eq("variante", variante)

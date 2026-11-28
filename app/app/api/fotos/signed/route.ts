@@ -12,6 +12,7 @@ import { ordenarFotos } from "../../../../lib/gallery-photo-order";
 import { signPrivateMediaUrl, signPrivateMediaUrls } from "../../../../lib/media-storage";
 import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
 import { variantePublicaDaGaleria } from "../../../../lib/public-gallery-media-variant";
+import { isR2ReadEnabled } from "../../../../lib/r2-storage";
 
 export const dynamic = "force-dynamic";
 const EXPIRA_SEG = 3600;
@@ -126,6 +127,8 @@ export async function GET(req: NextRequest) {
     })).filter((item:FotoListada)=>Boolean(item.name));
   } else {
     registrarErro("gallery.signed.catalog_fallback", req, catalogoError || new Error("catalog unavailable"), { galeria, variante });
+    // R2 is authoritative; a legacy-only listing can silently hide uploaded photos.
+    if (isR2ReadEnabled()) return json({ error: "Não foi possível listar a galeria." }, 503);
     let offset=0;
     while(true){
       const { data: arquivos, error: listError } = await supabase.storage.from("fotos").list(base, {

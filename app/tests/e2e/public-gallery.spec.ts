@@ -784,3 +784,23 @@ test("masonry mantém todas as colunas ocupadas quando há fotos suficientes", a
   await expect(page.locator(".gc-grid-col")).toHaveCount(4);
   for (let i = 0; i < 4; i++) await expect(page.locator(".gc-grid-col").nth(i).locator(".gc-card")).not.toHaveCount(0);
 });
+
+
+test("falha na assinatura não simula galeria vazia e permite recuperar 178 fotos", async ({ page }) => {
+  let fail = true;
+  const thumb = foto("Prévia");
+  await page.route("**/api/galeria/publica**", r => r.fulfill({json:{
+    galeria:{titulo:"Galeria grande",prova:true,etapa:"prova",limite:0,temSenha:false,desbloqueada:true,linkExpirado:false,downloadAtivo:false,assistenteAtivo:false},
+    perfil:{nome:"Estúdio",logo:null,cor:"#111222"},selecao:null
+  }}));
+  await page.route("**/api/fotos/signed**", r => fail
+    ? r.fulfill({status:503,json:{error:"indisponível"}})
+    : r.fulfill({json:{fotos:Array.from({length:178},(_,i)=>({nome:"foto-"+i+".jpg",url:thumb,thumb,largura:640,altura:480})),capaUrl:null}}));
+  await page.goto("/g/00000000-0000-4000-8000-000000000001");
+  await expect(page.getByText("Não foi possível carregar as fotos.")).toBeVisible();
+  await expect(page.getByText("Esta galeria ainda não tem fotos.")).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button",{name:"Tentar novamente"}).click();
+  await expect(page.getByText("178 fotos")).toBeVisible();
+  await expect(page.locator(".gc-grid-img").first()).toBeVisible();
+});

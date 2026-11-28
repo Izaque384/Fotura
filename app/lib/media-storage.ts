@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "./supabase-server";
+import { batchInFilter } from "./batch-in-filter";
 import { isR2ReadEnabled, r2PhysicalKey, signPrivateR2ReadUrl, type FoturaMediaBucket } from "./r2-storage";
 
 type DatabaseClient = ReturnType<typeof createServiceClient>;
@@ -14,12 +15,16 @@ type MediaBucket = FoturaMediaBucket;
  */
 async function verifiedR2Keys(db: DatabaseClient, bucket: MediaBucket, keys: string[]): Promise<Set<string>> {
   if (!isR2ReadEnabled() || keys.length === 0) return new Set();
-  const { data, error } = await db.from("fotura_media_objects")
-    .select("object_key")
-    .eq("bucket", bucket)
-    .in("object_key", keys);
-  if (error) throw new Error("Falha ao consultar o registro privado de mídias R2.");
-  return new Set((data ?? []).map((item) => String(item.object_key)));
+  const verified = new Set<string>();
+  for (const batch of batchInFilter(keys)) {
+    const { data, error } = await db.from("fotura_media_objects")
+      .select("object_key")
+      .eq("bucket", bucket)
+      .in("object_key", batch);
+    if (error) throw new Error("Falha ao consultar o registro privado de mídias R2.", { cause: error });
+    for (const item of data ?? []) verified.add(String(item.object_key));
+  }
+  return verified;
 }
 
 export async function signPrivateMediaUrl(
