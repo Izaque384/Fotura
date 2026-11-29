@@ -297,7 +297,17 @@ html body .pw-page.mf-shift .pw-project-summary{
   grid-template-columns:minmax(195px,38%) minmax(0,1fr)!important;
   gap:22px!important;
 }
+html body .pw-page.mf-shift .pw-summary-copy{
+  box-sizing:border-box;
+  width:min(100%,360px);
+  justify-self:center;
+  align-self:center;
+  padding-inline:clamp(8px,1.4vw,20px);
+  text-align:left;
+  overflow-wrap:anywhere;
+}
 html body .pw-page.mf-shift .pw-summary-cover{
+  box-sizing:border-box;width:100%;max-width:100%;
   min-width:0;min-height:195px!important;
   aspect-ratio:4/3;
   border-radius:16px!important;
@@ -420,6 +430,10 @@ html body .sales-page.mf-shift .sales-title{font-size:14px!important;font-weight
   }
   html body .pw-page.mf-shift .pw-summary-cover{
     aspect-ratio:16/9;min-height:0!important;max-height:280px;
+  }
+  html body .pw-page.mf-shift .pw-summary-copy{
+    width:100%;
+    padding-inline:0;
   }
 }
 @media(max-width:370px){
