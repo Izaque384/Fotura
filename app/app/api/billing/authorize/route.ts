@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { contextoPlano, podeAdicionarFotos } from "../../../../lib/billing-usage";
 import { obterSuspensaoAdministrativa } from "../../../../lib/account-access";
 import { registrarErro } from "../../../../lib/observability";
+import { reconciliarAssinaturaStripe } from "../../../../lib/billing-reconciliation.server";
 import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { uuidValido } from "../../../../lib/validation";
@@ -47,6 +48,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // Não depender exclusivamente do webhook para reconhecer uma contratação paga.
+    try { await reconciliarAssinaturaStripe(supabase, auth.user.id, false); }
+    catch (error) { registrarErro("billing.reconcile", req, error, { userId: auth.user.id }); }
     const [contexto, suspensao] = await Promise.all([
       contextoPlano(supabase, auth.user.id),
       obterSuspensaoAdministrativa(supabase, auth.user.id),

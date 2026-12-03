@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { planoFotura, type PlanoCodigo } from "../../../../lib/billing-plans";
 import { BASE_PRICING_CURRENCY, defaultPricingCurrencyForCountry, normalizePricingCurrency, pricingCurrencyIsActive } from "../../../../lib/pricing-markets";
 import { registrarErro } from "../../../../lib/observability";
+import { reconciliarAssinaturaStripe } from "../../../../lib/billing-reconciliation.server";
 import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { stripePost, stripePricePorPlano, type StripeCheckoutSession } from "../../../../lib/stripe-billing";
@@ -51,6 +52,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Preço Stripe deste plano e currency não está configurado para este ambiente." }, { status: 503 });
   }
 
+  // Antes de abrir outro checkout, verificar se já existe assinatura na Stripe.
+  try { await reconciliarAssinaturaStripe(supabase, auth.user.id, true); }
+  catch (error) {
+    registrarErro("billing.checkout.reconcile", req, error, { userId: auth.user.id });
+    return NextResponse.json({ error: "Não foi possível conferir sua assinatura atual. Tente novamente em instantes." }, { status: 503 });
+  }
   const { data: assinatura, error: assinaturaError } = await supabase
     .from("assinaturas")
     .select("plano_codigo,status,provedor,provedor_cliente_id,provedor_assinatura_id")
