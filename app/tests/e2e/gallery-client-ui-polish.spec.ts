@@ -201,7 +201,7 @@ test("duplo clique amplia a fotografia e o swipe funciona sem setas no celular",
   await expect(lightbox.locator(".gc-photo-original")).toHaveCSS("transform", /matrix\(2\.5/);
   await expect(lightbox.locator(".gc-swipe-hint")).toHaveCount(0);
   await foto.dblclick();
-  await expect(lightbox.locator(".gc-photo-original")).toHaveCSS("transform", /matrix\(1/);
+  await expect(lightbox.locator(".gc-photo-original")).toHaveCSS("transform", "none");
   await foto.evaluate(el=>{
     const touch=(type:string,x:number)=>{
       const item=new Touch({identifier:1,target:el,clientX:x,clientY:350});
