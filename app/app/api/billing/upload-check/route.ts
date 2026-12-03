@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { registrarErro } from "../../../../lib/observability";
+import { reconciliarAssinaturaStripe } from "../../../../lib/billing-reconciliation.server";
 import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // Não depender exclusivamente do webhook para reconhecer uma contratação paga.
+    try { await reconciliarAssinaturaStripe(supabase, auth.user.id, false); }
+    catch (error) { registrarErro("billing.reconcile", req, error, { userId: auth.user.id }); }
     const { data, error } = await supabase.rpc("status_uso_justo_upload_backend", {
       p_user_id: auth.user.id,
     });

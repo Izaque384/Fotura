@@ -119,8 +119,10 @@ test.describe("contrato de planos e armazenamento", () => {
     expect(checkout).toContain('new Set<PlanoCodigo>(["essencial", "profissional", "studio"])');
     expect(checkout).toContain("stripePricePorPlano");
     expect(stripe).toContain('"Idempotency-Key"');
-    expect(webhook).toContain('subscription.status === "canceled"');
-    expect(webhook).toContain('plano_codigo: "gratis"');
+    const reconciliacao = fs.readFileSync(path.join(process.cwd(),"lib","billing-reconciliation-policy.ts"),"utf8");
+    expect(reconciliacao).toContain('s.status === "canceled"');
+    expect(reconciliacao).toContain('plano_codigo: "gratis"');
+    expect(webhook).toContain("reconciliarAssinaturaStripe");
     expect(webhook).toContain("verificarAssinaturaStripe");
   });
 

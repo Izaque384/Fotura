@@ -3,6 +3,7 @@ import { createServiceClient } from "../../../../lib/supabase-server";
 import { planoEfetivoAssinatura } from "../../../../lib/billing-plans";
 import { obterSuspensaoAdministrativa } from "../../../../lib/account-access";
 import { registrarErro } from "../../../../lib/observability";
+import { reconciliarAssinaturaStripe } from "../../../../lib/billing-reconciliation.server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,9 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    // Não depender exclusivamente do webhook para reconhecer uma contratação paga.
+    try { await reconciliarAssinaturaStripe(supabase, auth.user.id, true); }
+    catch (error) { registrarErro("billing.reconcile", req, error, { userId: auth.user.id }); }
     const [{ data: assinatura, error }, suspensao] = await Promise.all([
       supabase
         .from("assinaturas")

@@ -77,7 +77,7 @@ export default function AssinaturaPage() {
 
   useEffect(() => {
     const retorno = new URLSearchParams(window.location.search).get("checkout");
-    if (retorno === "success") setAviso("Pagamento concluído. A assinatura será atualizada assim que a Stripe confirmar o evento.");
+    if (retorno === "success") setAviso("Retorno da contratação recebido. Estamos conferindo sua assinatura com a Stripe.");
     if (retorno === "cancel") setAviso("Contratação cancelada. Nenhuma alteração foi feita no seu plano.");
   }, []);
 
@@ -89,8 +89,8 @@ export default function AssinaturaPage() {
       if (!session) { router.replace("/login"); return; }
       try {
         const headers = { Authorization: `Bearer ${session.access_token}` };
-        const [rStatus, rUsage, rMarket] = await Promise.all([
-          fetch("/api/billing/status", { headers, cache: "no-store" }),
+        const rStatus = await fetch("/api/billing/status", { headers, cache: "no-store" });
+        const [rUsage, rMarket] = await Promise.all([
           fetch("/api/billing/usage", { headers, cache: "no-store" }),
           fetch("/api/pricing/market", { cache: "no-store" }),
         ]);
@@ -106,6 +106,11 @@ export default function AssinaturaPage() {
         const usageCarregado = u as UsageBilling;
         setStatus(statusCarregado);
         setUsage(usageCarregado);
+        if (new URLSearchParams(window.location.search).get("checkout") === "success") {
+          setAviso(statusCarregado.temAssinatura && ["active", "trialing"].includes(statusCarregado.status)
+            ? "Assinatura confirmada. Seu plano já está disponível."
+            : "Ainda não foi possível confirmar a assinatura. Atualize a página em instantes; não contrate novamente.");
+        }
         const limiteGb = usageCarregado.limites?.armazenamento?.limiteGb ?? null;
         const usoGb = usageCarregado.uso?.armazenamentoGb ?? 0;
         registrarEventoProduto("plan_page_view", {

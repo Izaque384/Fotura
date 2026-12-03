@@ -83,11 +83,12 @@ function adicionar(params: URLSearchParams, chave: string, valor: string | numbe
   params.append(chave, String(valor));
 }
 
-export async function stripeGet<T>(path: string): Promise<T> {
+export async function stripeGet<T>(path: string, timeoutMs?: number): Promise<T> {
   const response = await fetch(`${STRIPE_API}${path}`, {
     method: "GET",
     headers: { Authorization: `Bearer ${stripeSecret()}` },
     cache: "no-store",
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   });
   const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
   if (!response.ok) throw new Error(payload?.error?.message || `Stripe HTTP ${response.status}`);
