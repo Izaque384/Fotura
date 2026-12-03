@@ -54,10 +54,10 @@ export async function GET(req: NextRequest) {
   const path=String(galeria.user_id)+"/"+galeriaId+(variante==="entrega"?"/entrega":"")+"/"+arquivo;
   const blob=await downloadPrivateMediaBlob(db,"fotos",path);
   if(!blob||blob.size<1||blob.size>50*1024*1024)return erro(404);
-  const limite=modo==="grade"?1080:2100;
+  const limite=modo==="grade"?1080:2560;
   const image=await sharp(Buffer.from(await blob.arrayBuffer()),{limitInputPixels:65_000_000})
-   .rotate().resize({width:limite,height:limite,fit:"inside",withoutEnlargement:true})
-   .jpeg({quality:modo==="grade"?90:91,mozjpeg:true,chromaSubsampling:"4:4:4"})
+   .rotate().resize({width:limite,height:limite,fit:"inside",withoutEnlargement:true,kernel:sharp.kernel.lanczos3,fastShrinkOnLoad:false})
+   .jpeg({quality:modo==="grade"?90:95,mozjpeg:true,chromaSubsampling:"4:4:4"})
    .toBuffer();
   return new Response(new Uint8Array(image),{status:200,headers:{
    "Content-Type":"image/jpeg","Content-Length":String(image.length),
