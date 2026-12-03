@@ -114,7 +114,7 @@ export default function AdminAccountsPanel(){
   const selecionada=contas.find(c=>c.id===id);
   const stripe=Boolean(detalhe?.assinatura?.provedor==="stripe"&&detalhe.assinatura.provedor_assinatura_id);
 
-  return <section className="admin-account-section" id="contas" aria-label="Contas do Fotura">
+  return <section id="admin-contas" className="admin-account-section" id="contas" aria-label="Contas do Fotura">
     <div className="admin-section-head">
       <div><div className="admin-section-kicker">GERENCIAMENTO</div><h2>Contas do Fotura</h2>
         <p>Pesquise, filtre e consulte cada conta sem sair da Visão geral.</p></div>

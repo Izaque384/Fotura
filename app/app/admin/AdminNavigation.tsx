@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import AdminNotifications from "./AdminNotifications";
 
 const pages = [
   { href: "/admin", label: "Visão geral" },
@@ -18,7 +19,7 @@ export default function AdminNavigation() {
     <header className="admin-console-header">
       <div className="admin-console-header-inner">
         <div className="admin-console-brand" aria-label="Fotura — área administrativa">
-          <span className="admin-console-brand-mark" aria-hidden="true">F</span>
+          <span className="admin-console-brand-mark" aria-hidden="true"/>
           <span className="admin-console-brand-name">FOTURA <small>ADMIN</small></span>
         </div>
         <nav className="admin-console-nav" aria-label="Navegação administrativa">
@@ -28,7 +29,7 @@ export default function AdminNavigation() {
             return <Link key={href} href={href} className={"admin-console-nav-link" + (active ? " active" : "")} aria-current={active ? "page" : undefined}>{label}</Link>;
           })}
         </nav>
-        <Link href="/dashboard" className="admin-console-return"><span aria-hidden="true">←</span> Voltar ao painel</Link>
+        <div className="admin-console-actions"><AdminNotifications/><Link href="/dashboard" aria-label="Voltar ao painel" className="admin-console-return"><span aria-hidden="true">←</span> <span>Voltar ao painel</span></Link></div>
       </div>
     </header>
   );
