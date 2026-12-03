@@ -92,10 +92,6 @@ export default function AdminPage() {
                 <button className="admin-shortcut" type="button" onClick={() => router.push("/admin/saude")}>Saúde da plataforma</button>
                 <button className="admin-shortcut" type="button" onClick={() => router.push("/admin/feedback")}>Ver feedback</button>
               </div>
-              <div className="admin-summary-grid">
-                <div className="admin-mini-stat"><strong>{resumo.assinantes}</strong><span>Assinaturas remuneradas</span></div>
-                <div className="admin-mini-stat"><strong>{resumo.galerias}</strong><span>Galerias cadastradas</span></div>
-              </div>
             </div>
             <div className="admin-panel">
               <div className="admin-section-kicker">ASSINATURAS</div>

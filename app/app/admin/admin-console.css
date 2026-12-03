@@ -595,3 +595,70 @@ html body .admin-console .admin-account-advanced .admin-account-action-error{
   html body .admin-console .admin-account-detail-rows>div{flex-direction:column;gap:4px}
   html body .admin-console .admin-account-detail-rows span{text-align:left}
 }
+
+/* Console sólido: contraste, hierarquia e superfícies opacas. */
+html body .admin-console{--ac-bg:#151518;--ac-panel:#202024;--ac-text:#fff;--ac-muted:#d0d0d9;--ac-subtle:#b1b1bd;color:#fff;font-family:var(--font-sora),Sora,system-ui,sans-serif;font-size:14px;color-scheme:dark}
+html body .admin-console .admin-console-header{background:#19191d;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body .admin-console .admin-console-header-inner{gap:18px}
+html body .admin-console .admin-console-brand-mark{background:url("/favicon.svg") center/contain no-repeat;border-radius:0}
+html body .admin-console .admin-console-brand-name{font-size:15px}
+html body .admin-console .admin-console-brand-name small{font-size:10px;color:#d1d1dc}
+html body .admin-console .admin-console-nav-link{font-size:13px;font-weight:600;color:#e7e7ed;border-radius:7px;min-height:42px}
+html body .admin-console .admin-console-nav-link.active{background:#302e3e;color:#fff;border-color:#625a8a}
+html body .admin-console .admin-console-actions{display:flex;align-items:center;gap:12px;flex:none;justify-self:end}
+html body .admin-console .admin-console-return{font-size:12px;border-radius:8px}
+html body .admin-console :is(.admin-overview h1,.admin-avisos h1){font-size:clamp(30px,3vw,42px)!important;color:#fff!important}
+html body .admin-console :is(.admin-section-head h2,.admin-avisos h2){font-size:22px!important;color:#fff!important}
+html body .admin-console :is(.admin-overview-description,.admin-section-head p,.admin-panel p,.admin-avisos-editor>p,.admin-avisos-preview>p){font-size:14px!important;color:#d1d1db!important;line-height:1.65}
+html body .admin-console :is(.admin-overview-eyebrow,.admin-section-kicker,.admin-heading-badge){font-size:12px;color:#d2c9ff}
+html body .admin-console :is(.admin-metric,.admin-panel,.admin-mini-stat,.admin-account-row,.admin-avisos-row,.admin-account-detail-section,.admin-account-detail-stats>div,.admin-avisos-preview-card,.admin-account-advanced){background:#202024!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border-radius:10px!important}
+html body .admin-console .admin-metric::before{display:none}
+html body .admin-console .admin-metric .admin-metric-value{font-size:clamp(26px,2.2vw,34px);color:#fff}
+html body .admin-console .admin-metric .admin-metric-label{font-size:13px;color:#e6e6ee;line-height:1.5}
+html body .admin-console .admin-metric .admin-metric-note{font-size:11px;color:#bdbdca}
+html body .admin-console .admin-panel h3{font-size:20px;color:#fff}
+html body .admin-console .admin-split-row{font-size:14px;color:#e2e2eb}
+html body .admin-console .admin-split-row strong{font-size:16px;color:#fff}
+html body .admin-console :is(.admin-shortcut,.admin-filter-btn,.admin-link-button,.admin-account-search,.admin-avisos-primary,.admin-avisos-secondary,.admin-avisos-delete){font-size:13px!important;min-height:42px;border-radius:8px}
+html body .admin-console :is(.admin-account-name,.admin-avisos-row h3){font-size:15px;color:#fff}
+html body .admin-console :is(.admin-account-email,.admin-account-label,.admin-account-count,.admin-account-dates,.admin-mini-stat span,.admin-avisos-row small){font-size:12px!important;color:#d0d0da}
+html body .admin-console .admin-status-pill{font-size:12px}
+html body .admin-console :is(.admin-account-value,.admin-avisos-row p,.admin-account-detail-section dt,.admin-account-detail-section dd,.admin-account-detail-muted,.admin-account-advanced p,.admin-account-advanced label){font-size:14px;color:#e6e6ef}
+html body .admin-console .admin-account-detail-section h3{font-size:17px;color:#fff}
+html body .admin-console .ft-drawer-overlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body .admin-console .ft-drawer-panel{box-shadow:none!important}
+html body .admin-console :is(.ac,.aa,.hs,.af,.pa,.lr,.au) :is(.card,.panel,.hero,.metric,.check,.item,.pa-card,.pa-panel,.pa-kpi,.pa-funnel-step,.pa-event,.aa-card,.cl-card,.pg-card){background:#202024!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:10px!important}
+html body .admin-console :is(.ac,.aa,.hs,.af,.pa,.lr,.au) :is(h2,h3,.title,.subject,.itemTitle,.pa-panel h2,.ch .name,.cl-title,.pg-title,.aa-title){font-size:clamp(16px,1.5vw,21px)!important;color:#fff!important;line-height:1.4!important}
+html body .admin-console :is(.ac,.aa,.hs,.af,.pa,.lr,.au) :is(.sub,.pa-sub,.detail,.note,.lab,.meta,.who,.facts,.muted,.pa-note,.pa-updated,.pa-row,.row,.auditMeta,.pg-note,.cl-note,.aa-note,.metric span,.pa-card span,.pa-kpi span,.pa-funnel-step span,.pa-event span,.field label,.aa-field label){font-size:13px!important;color:#d5d5df!important;line-height:1.6!important}
+html body .admin-console .af .detail p{font-size:14px!important;color:#fff!important;line-height:1.65}
+html body .admin-console :is(.ac,.aa,.hs,.af,.pa,.lr,.au) :is(.table th,.table td,.btn,.back,.details,.save,.aa-btn,.cl-btn,.pg-btn){font-size:13px!important}
+html body .admin-console :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#26262c!important;color:#fff!important;border-color:#50505d!important;box-shadow:none!important;backdrop-filter:none!important;font-size:14px!important;color-scheme:dark}
+html body .admin-console :is(input,textarea)::placeholder{color:#b3b3c0!important;opacity:1!important}
+html body .admin-console select option{background:#26262c;color:#fff}
+html body .admin-console .admin-notifications{position:relative;flex:none}
+html body .admin-console .admin-bell{position:relative;display:grid;place-items:center;width:42px;height:42px;background:#24242a;color:#fff;border:1px solid #41414b;border-radius:9px;cursor:pointer}
+html body .admin-console .admin-bell:hover,html body .admin-console .admin-bell[aria-expanded=true]{background:#363343;border-color:#8274bd}
+html body .admin-console .admin-bell-count{position:absolute;right:-6px;top:-6px;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;background:#ad9cf9;color:#171421;font-size:10px;font-weight:800;border-radius:99px;border:2px solid #19191d}
+html body .admin-console .admin-notification-popover{position:absolute;right:0;top:calc(100% + 12px);width:min(410px,calc(100vw - 32px));background:#202024;border:1px solid #454550;border-radius:12px;box-shadow:0 12px 28px #0004;overflow:hidden;z-index:100}
+html body .admin-console .admin-notification-popover header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border-bottom:1px solid #393941;background:#202024}
+html body .admin-console .admin-notification-popover h2{font-size:18px;color:#fff;line-height:1.3;margin:0}
+html body .admin-console .admin-notification-popover header p{font-size:12px;color:#c6c6d2;margin:5px 0 0}
+html body .admin-console .admin-notification-popover header button,html body .admin-console .admin-notification-error button{font-size:12px;font-weight:600;color:#d2c8ff;background:none;border:0;padding:8px 0;cursor:pointer}
+html body .admin-console .admin-notification-popover header button:disabled{opacity:.45;cursor:default}
+html body .admin-console .admin-notification-list{max-height:min(480px,60vh);overflow-y:auto;overscroll-behavior:contain}
+html body .admin-console .admin-notification-row{display:flex;gap:12px;align-items:flex-start;padding:15px 17px;border-bottom:1px solid #36363d;color:#fff;background:#202024}
+html body .admin-console .admin-notification-row.unread{background:#292832}
+html body .admin-console .admin-notification-row:hover{background:#31303a}
+html body .admin-console .admin-notification-glyph{display:grid;place-items:center;width:35px;height:35px;flex:none;background:#353143;color:#c9bdff;border-radius:8px}
+html body .admin-console .admin-notification-glyph.login{background:#293844;color:#a4d2ff}
+html body .admin-console .admin-notification-glyph.signup{background:#283b33;color:#a8e1bf}
+html body .admin-console .admin-notification-copy{display:grid;gap:5px;min-width:0;flex:1;overflow-wrap:anywhere}
+html body .admin-console .admin-notification-copy strong{font-size:14px;color:#fff;font-weight:650}
+html body .admin-console .admin-notification-copy>span{font-size:12px;color:#e2e2ec;line-height:1.5}
+html body .admin-console .admin-notification-copy time{font-size:11px;color:#b1b1bf}
+html body .admin-console .admin-notification-dot{width:7px;height:7px;background:#baa8ff;border-radius:50%;margin-top:7px;flex:none}
+html body .admin-console .admin-notification-popover footer{padding:12px 16px;color:#bdbdc9;font-size:11px;background:#202024}
+html body .admin-console :is(.admin-notification-empty,.admin-notification-error){padding:15px;color:#d8d8e2;font-size:13px;margin:0}
+@media(max-width:1190px){html body .admin-console .admin-console-header-inner{gap:12px}html body .admin-console .admin-console-nav-link{font-size:12px}}
+@media(max-width:900px){html body .admin-console .admin-console-header-inner{gap:0 10px}html body .admin-console .admin-console-actions{grid-column:2;grid-row:1}html body .admin-console .admin-notification-popover{position:fixed;top:66px;right:16px}}
+@media(max-width:600px){html body .admin-console .admin-console-return{width:42px;height:42px;justify-content:center;padding:0;font-size:20px}html body .admin-console .admin-console-return span:last-child{display:none}html body .admin-console .admin-metric .admin-metric-value{font-size:24px}html body .admin-console .admin-metric .admin-metric-label{font-size:12px}html body .admin-console .admin-account-row{padding:15px 12px}html body .admin-console .admin-account-name{font-size:14px}html body .admin-console .admin-link-button{font-size:12px!important}}
