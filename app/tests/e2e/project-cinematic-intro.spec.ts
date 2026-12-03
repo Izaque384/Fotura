@@ -84,7 +84,7 @@ test("abertura reaparece no link em cada visita, e permite voltar, avançar e pu
   await expect(tela).toBeVisible();
   await expect(page.getByText("Alguns momentos merecem ser revividos.")).toBeVisible();
   await expect(page.locator(".fci-intro h1.fci-title")).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(page.locator(".fci-eyebrow")).toHaveCSS("color", "rgb(246, 244, 255)");
+  await expect(page.locator(".fci-eyebrow")).toHaveCount(0);
   await expect(page.locator(".fci-images img")).toHaveCSS("transition-duration", "2.15s");
   await expect(tela.locator(".fci-progress i")).toHaveCount(3);
   await expect(tela.locator(".fci-bottom")).toBeVisible();
@@ -496,4 +496,18 @@ test("as três cenas não exibem rótulos decorativos da abertura", async ({ pag
     await page.keyboard.press("ArrowRight");
   }
   await expect(tela).toHaveCount(0);
+});
+
+test("abertura não é ignorada por link antigo de pasta única", async ({page})=>{
+  await page.route("**/api/projeto/publico?**",route=>route.fulfill({json:{...exemplo,projeto:{...exemplo.projeto,modelo:"ensaio"}}}));
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c?pasta="+folder);
+  await expect(page.getByRole("dialog",{name:"Apresentação do projeto"})).toBeVisible();
+});
+test("validação e URLs da abertura usam somente o catálogo publicado",()=>{
+  const workspace=fs.readFileSync("app/api/projeto/workspace/route.ts","utf8");
+  const publico=fs.readFileSync("app/api/projeto/publico/route.ts","utf8");
+  expect(workspace).toContain("listarCatalogoGaleriaHibrido(supabase, user.id, pasta.id, variante)");
+  expect(publico).toContain("catalogosPublicos.get(foto.pastaId)?.nomes.has(foto.arquivo)");
+  expect(publico).toContain('variante === "entrega" ? "/entrega" : ""');
+  expect(publico).toContain("fotosAbertura.length > 0 || Boolean(videoUrl)");
 });

@@ -54,11 +54,11 @@ export default function ProjetoClientePage(){
       const galeriaUnica = (payload.projeto.modelo === "ensaio" || payload.projeto.modelo === "entrega") && payload.pastas.length === 1;
       const solicitadaValida = payload.pastas.some(p=>p.id===solicitada);
       const abreIntroducao = Boolean(
-        payload.projeto.abertura?.ativo && payload.projeto.abertura.fotos.length > 0 &&
-        !solicitadaValida && !solicitada && payload.projeto.desbloqueado && !payload.projeto.linkExpirado &&
+        payload.projeto.abertura?.ativo && (payload.projeto.abertura.fotos.length > 0 || Boolean(payload.projeto.abertura.videoUrl)) &&
+        (galeriaUnica || (!solicitadaValida && !solicitada)) && payload.projeto.desbloqueado && !payload.projeto.linkExpirado &&
         payload.pastas.length > 0
       );
-      const ativa = solicitadaValida ? solicitada! : galeriaUnica && !abreIntroducao ? payload.pastas[0].id : "";
+      const ativa = abreIntroducao ? "" : solicitadaValida ? solicitada! : galeriaUnica ? payload.pastas[0].id : "";
       setPastaAtiva(ativa);
       // Projetos de galeria única abrem as fotos diretamente; a introdução
       // cinematográfica, quando ativa, continua aparecendo primeiro.
@@ -74,7 +74,7 @@ export default function ProjetoClientePage(){
   useEffect(()=>{void carregar()},[routeRef]);
 
   useEffect(()=>{
-    if(!dados)return;
+    if(!dados || introAberta)return;
     if(!pastaAtiva){
       const primeira=dados.pastas[0]?.id;
       if(primeira)void loadGalleryGrid(primeira);
@@ -89,7 +89,7 @@ export default function ProjetoClientePage(){
       window.cancelAnimationFrame(frame);
       scrollPastas.current.set(pastaAtiva,window.scrollY);
     };
-  },[dados,pastaAtiva]);
+  },[dados,pastaAtiva,introAberta]);
 
   async function entrar(){
     if(!dados||!senha.trim()||validando)return;

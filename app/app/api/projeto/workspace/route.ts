@@ -348,17 +348,25 @@ export async function PATCH(req: NextRequest) {
     }
     if (abertura.ativo && abertura.fotos.length) {
       const ids = [...new Set(abertura.fotos.map((foto) => foto.pastaId))];
-      const { data: permitidas, error: pastasErro } = await supabase.from("galerias").select("id")
+      const { data: permitidas, error: pastasErro } = await supabase.from("galerias").select("id,etapa,prova,entrega_publicada_em")
         .eq("projeto_id", body.projeto).eq("user_id", user.id).eq("visivel", true).in("id", ids);
       if (pastasErro || (permitidas ?? []).length !== ids.length) {
         return json({ error: "As fotos da abertura devem pertencer a galerias publicadas deste projeto." }, 400);
       }
-      const verificacoes = await Promise.all(abertura.fotos.map(async (foto) => {
-        const { data, error } = await listarCatalogoGaleriaHibrido(supabase, user.id, foto.pastaId, "principal");
-        return !error && Boolean(data?.some((item) => item.nome === foto.arquivo));
-      }));
-      if (verificacoes.some((existe) => !existe)) {
-        return json({ error: "Uma das fotografias da abertura não está mais disponível." }, 400);
+      // Validar o mesmo catálogo que o seletor usa, inclusive a entrega final.
+      try {
+        const catalogos = new Map(await Promise.all((permitidas ?? []).map(async (pasta) => {
+          const variante = await variantePublicaDaGaleria(supabase, pasta);
+          const { data, error } = await listarCatalogoGaleriaHibrido(supabase, user.id, pasta.id, variante);
+          if (error || !data) throw error || new Error("Catálogo indisponível");
+          return [String(pasta.id), new Set(data.map(item => item.nome))] as const;
+        })));
+        if (abertura.fotos.some(foto => !catalogos.get(foto.pastaId)?.has(foto.arquivo))) {
+          return json({ error: "Uma das fotografias da abertura não pertence mais à entrega publicada. Selecione novamente as fotos de reserva." }, 400);
+        }
+      } catch (error) {
+        registrarErro("project.workspace.opening_catalog", req, error, { projeto: body.projeto });
+        return json({ error: "Não foi possível conferir as fotografias da abertura. Tente novamente." }, 503);
       }
     }
     // Alterações em outras configurações não devem reapresentar a abertura aos clientes.
