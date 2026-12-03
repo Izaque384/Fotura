@@ -71,8 +71,9 @@ export async function GET(req: NextRequest) {
   }
 
   const miniaturas = new Map<string, string | null>();
+  const catalogosPublicos = new Map<string, { variante: "principal" | "entrega"; nomes: Set<string> }>();
+  const arquivosPorGaleria = new Map<string, { nome: string; variante: "principal" | "entrega" }>();
   if (desbloqueada && !linkExpirado && (pastas?.length ?? 0) > 0) {
-    const arquivosPorGaleria = new Map<string, { nome: string; variante: "principal" | "entrega" }>();
     try {
       await Promise.all((pastas ?? []).map(async (galeria) => {
         const galeriaId = String(galeria.id);
@@ -86,6 +87,7 @@ export async function GET(req: NextRequest) {
         );
         if (erroCatalogo) throw erroCatalogo;
         const nomes = (catalogo ?? []).map(foto => String(foto.nome || "")).filter(Boolean);
+        catalogosPublicos.set(galeriaId, { variante, nomes: new Set(nomes) });
         const capaAntiga = typeof galeria.capa === "string" ? galeria.capa : "";
         const nome = capaAntiga && nomes.includes(capaAntiga) ? capaAntiga : nomes[0];
         if (nome) arquivosPorGaleria.set(galeriaId, { nome, variante });
@@ -112,10 +114,12 @@ export async function GET(req: NextRequest) {
   const abertura = lerAbertura(p.abertura_config);
   const fotosAbertura: FotoAberturaPublica[] = [];
   if (abertura.ativo && desbloqueada && !linkExpirado) {
-    const idsVisiveis = new Set((pastas ?? []).map((g) => String(g.id)));
-    const candidatas = abertura.fotos.filter((foto) => idsVisiveis.has(foto.pastaId));
+    const candidatas = abertura.fotos.filter(foto => catalogosPublicos.get(foto.pastaId)?.nomes.has(foto.arquivo));
     if (candidatas.length) {
-      const caminhos = candidatas.map((foto) => `${p.user_id}/${foto.pastaId}/thumbs/${foto.arquivo}`);
+      const caminhos = candidatas.map((foto) => {
+        const variante = catalogosPublicos.get(foto.pastaId)!.variante;
+        return `${p.user_id}/${foto.pastaId}${variante === "entrega" ? "/entrega" : ""}/thumbs/${foto.arquivo}`;
+      });
       const livres=caminhos.filter((_,i)=>!pastaProtegida(candidatas[i].pastaId));
       const urls = new Map(Object.entries(await signPrivateMediaUrls(supabase, "fotos", livres, 10 * 60)));
       for (let i = 0; i < candidatas.length; i++) {
@@ -130,10 +134,19 @@ export async function GET(req: NextRequest) {
       caminhoVideoValido(abertura.video) && abertura.video.startsWith(`${p.user_id}/${p.id}/`)) {
     videoUrl = await signPrivateMediaUrl(supabase, VIDEO_ABERTURA_BUCKET, abertura.video, 10 * 60);
   }
+  // Se a entrega foi substituída, usar uma miniatura da publicação atual
+  // como reserva do vídeo; nunca voltar à prova privada.
+  if (videoUrl && fotosAbertura.length === 0) {
+    for (const pasta of pastas ?? []) {
+      const id = String(pasta.id);
+      const url = miniaturas.get(id);
+      const foto = arquivosPorGaleria.get(id);
+      if (url && foto) { fotosAbertura.push({ pastaId: id, arquivo: foto.nome, url }); break; }
+    }
+  }
   const aberturaPublica = {
     ...abertura,
-    // As fotos continuam disponíveis como fallback para vídeo bloqueado ou lento.
-    ativo: abertura.ativo && desbloqueada && !linkExpirado && fotosAbertura.length > 0,
+    ativo: abertura.ativo && desbloqueada && !linkExpirado && (fotosAbertura.length > 0 || Boolean(videoUrl)),
     video: null, // Nunca expor o caminho interno do armazenamento.
     fotos: fotosAbertura,
     videoUrl,
