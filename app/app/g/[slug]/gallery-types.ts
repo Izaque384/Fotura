@@ -33,4 +33,5 @@ export type GallerySignedPayload={
   etapa?:string;
   modo?:string;
   watermarkProtected?:boolean;
+  entregaPublicadaEm?:string|null;
 };

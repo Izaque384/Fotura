@@ -163,7 +163,7 @@ export async function GET(req: NextRequest) {
   if(protection.active){
     const fotos=lista.map(f=>{const url=protectedPhotoUrl(galeria,f.name);return {nome:f.name,url,thumb:url,largura:f.largura,altura:f.altura,bytes:f.bytes,thumbBytes:f.thumbBytes,mimeType:f.mimeType};});
     const capaUrl=usarFotoHero&&capaNome?protectedPhotoUrl(galeria,capaNome):usarHeroEstudio?heroPresetDataUrl(heroCor,heroEstilo):null;
-    return json({fotos,capaUrl,etapa,modo,watermarkProtected:true});
+    return json({fotos,capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true});
   }
 
   const assinar = async (entrada: string[]) => {
@@ -229,5 +229,5 @@ export async function GET(req: NextRequest) {
     : usarHeroEstudio
       ? heroPresetDataUrl(heroCor, heroEstilo)
       : null;
-  return json({ fotos, capaUrl, etapa, modo, watermarkProtected: false });
+  return json({ fotos, capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false });
 }
