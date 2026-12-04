@@ -181,10 +181,11 @@ test("miniaturas novas e previews retina respeitam a privacidade das galerias", 
   const preview=fs.readFileSync("app/api/fotos/preview/route.ts","utf8");
   const galeria=fs.readFileSync("app/g/[slug]/page.tsx","utf8");
   const thumb=fs.readFileSync("lib/client-image.ts","utf8");
-  expect(thumb).toContain("maxLado=1600");
-  expect(thumb).toContain("qualidade=.9");
-  expect(galeria).toContain('src={f.thumb||f.url||urlPreviewGaleria(slug,f.nome,"grade")}');
-  expect(preview).toContain("listarCatalogoGaleriaHibrido(db");
+  expect(thumb).toContain("maxLado=1200");
+  expect(thumb).toContain("qualidade=.86");
+  expect(galeria).toContain('src={fonteGrade(f,slug,qualidadeMobile,i)}');
+  expect(preview).toContain("variantePublicaDaGaleria(db,galeria)");
+  expect(preview).toContain('downloadPrivateMediaBlob(db,"fotos",base+"/thumbs/"+arquivo)');
   expect(preview).toContain("temAcessoGaleria(req,galeriaId)");
   expect(preview).toContain("dataCalendarioExpirada(galeria.link_ate");
   expect(preview).toContain('downloadPrivateMediaBlob(db,"fotos",path)');
@@ -278,3 +279,10 @@ test("zoom por pinça funciona com dois pontos de toque",async ({page})=>{
   });
   await expect(page.locator(".gc-photo-original")).toHaveCSS("transform", /matrix\(2\.4/);
 });
+
+ test("zoom usa toda a tela em vez de recortar a fotografia no quadro inicial",async({page})=>{
+ await page.setViewportSize({width:390,height:844});await abrirGaleria(page);await page.locator(".gc-grid-img").first().click();
+ const quadro=page.locator(".gc-lightbox .gc-photo"),img=page.locator(".gc-photo-original");await expect(img).toBeVisible();const antes=(await img.boundingBox())!;
+ await quadro.dblclick();await expect(quadro).toHaveClass(/zoomed/);await expect(quadro).toHaveCSS("overflow","visible");const depois=(await img.boundingBox())!;expect(depois.width).toBeGreaterThan(antes.width*2);expect(depois.height).toBeGreaterThan(antes.height*2);
+ await quadro.dblclick();await expect(quadro).not.toHaveClass(/zoomed/);await expect(img).toHaveCSS("transform","none");
+ });

@@ -814,9 +814,9 @@ test("lightbox mobile usa prévia HD do original grande e recupera original ao a
  await page.route("**/api/fotos/preview?**",r=>{if(new URL(r.request().url()).searchParams.get("modo")==="lightbox")previews++;else grades++;return r.fulfill({contentType:"image/svg+xml",body:decodeURIComponent(jpg("HD").split(",")[1])})});
  await page.goto("/g/00000000-0000-4000-8000-000000000024");
  await page.locator(".gc-grid-img").first().click();
- await expect(page.locator(".gc-photo-original")).toHaveAttribute("src",/modo=lightbox/);
+ await expect(page.locator(".gc-photo-original")).toHaveAttribute("src",/Thumb/);
  await expect(page.locator(".gc-photo-original")).toHaveCSS("transform","none");
- expect(previews).toBeGreaterThan(0);expect(original).toBe(0);expect(grades).toBe(0);
+ expect(previews).toBe(0);expect(original).toBe(0);expect(grades).toBe(0);
  await page.locator(".gc-photo").dblclick();
  await expect(page.locator(".gc-photo-original")).toHaveAttribute("src",/Original/);
  expect(original).toBeGreaterThan(0);

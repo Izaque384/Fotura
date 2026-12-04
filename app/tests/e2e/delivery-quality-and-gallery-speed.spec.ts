@@ -39,7 +39,7 @@ test("navegação usa thumbs progressivas sem baixar originais automaticamente",
 
 test("grade usa miniaturas prontas e zoom não rebaixa a resolução da foto aberta",()=>{
  const viewer=read("app/g/[slug]/page.tsx");
- expect(viewer).toContain('src={f.thumb||f.url||urlPreviewGaleria(slug,f.nome,"grade")}');
+ expect(viewer).toContain('src={fonteGrade(f,slug,qualidadeMobile,i)}');
  expect(viewer).not.toContain('qualidadeMobile?urlPreviewGaleria(slug,f.nome,"grade")');
  expect(viewer).toContain("originalSolicitado!==photoKey");
  expect(viewer).toContain("setOriginalSolicitado(photoKey)");

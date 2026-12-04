@@ -5,6 +5,7 @@ export type Foto={
   largura?:number;
   altura?:number;
   bytes?:number;
+  thumbBytes?:number;
   mimeType?:string|null;
 };
 

@@ -23,3 +23,10 @@ export function batchInFilter(values: readonly string[]): string[][] {
   if (batch.length) batches.push(batch);
   return batches;
 }
+
+/** Preserve the bounded URL filter, but do not serialize independent network round trips. */
+export async function mapMediaBatches<T,U>(batches:readonly T[],run:(batch:T)=>Promise<U>):Promise<U[]>{
+ const results:U[]=[];let cursor=0;
+ await Promise.all(Array.from({length:Math.min(4,batches.length)},async()=>{for(;;){const i=cursor++;if(i>=batches.length)return;results[i]=await run(batches[i]);}}));
+ return results;
+}
