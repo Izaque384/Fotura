@@ -197,6 +197,7 @@ const messages: Record<string, Pair> = {
   "Navegação do fotógrafo": { en: "Photographer navigation", es: "Navegación del fotógrafo" },
   "Fechar menu": { en: "Close menu", es: "Cerrar menú" },
   "Administração": { en: "Administration", es: "Administración" },
+  "Notificações não lidas": { en: "unread notifications", es: "notificaciones no leídas" },
   "Sair": { en: "Sign out", es: "Salir" },
   "Abrir perfil": { en: "Open profile", es: "Abrir perfil" },
   "Fotógrafo": { en: "Photographer", es: "Fotógrafo" },

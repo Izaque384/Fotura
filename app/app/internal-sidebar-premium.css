@@ -107,3 +107,8 @@ html body .mf-top-user-info{max-width:180px}
 @media(prefers-reduced-motion:reduce){
   html body .mf-side .mf-item,html body .mf-top-user{transition:none!important}
 }
+
+/* Contador administrativo: mesmo total do sino, sem mudar o restante do menu. */
+html body .mf-side .mf-admin .mf-tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .mf-side .mf-admin .mf-ic{flex-shrink:0}
+html body .mf-side .mf-admin .mf-admin-badge{flex:none;margin-left:auto;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;background:#ad9cf9;color:#171421;font-size:11px;font-weight:800;box-shadow:none;line-height:1;font-variant-numeric:tabular-nums}

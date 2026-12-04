@@ -40,6 +40,7 @@ export default function MenuFotografo() {
   const [logo, setLogo] = useState<string | null>(null);
   const [selecoesNaoLidas, setSelecoesNaoLidas] = useState(0);
   const [admin, setAdmin] = useState(false);
+  const [adminNaoLidas, setAdminNaoLidas] = useState(0);
   const [drawer, setDrawer] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [dragProgress, setDragProgress] = useState<number | null>(null);
@@ -109,6 +110,56 @@ export default function MenuFotografo() {
     })();
     return () => { ativo = false; };
   }, [supabase, uid]);
+
+  useEffect(() => {
+    setAdminNaoLidas(0);
+    if (!admin || !uid) return;
+    let ativo = true;
+    let ocupado = false;
+    const controller = new AbortController();
+    async function atualizarAdminNaoLidas() {
+      if (!ativo || ocupado || document.visibilityState !== "visible") return;
+      ocupado = true;
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!ativo) return;
+        if (!data.session || data.session.user.id !== uid) {
+          setAdminNaoLidas(0);
+          setAdmin(false);
+          return;
+        }
+        const resposta = await fetch("/api/admin/notificacoes?modo=contador", {
+          headers: { Authorization: `Bearer ${data.session.access_token}` },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!ativo) return;
+        if (resposta.status === 401 || resposta.status === 403) {
+          setAdminNaoLidas(0);
+          setAdmin(false);
+          return;
+        }
+        if (!resposta.ok) return;
+        const body = await resposta.json() as { unread?: number };
+        if (ativo && typeof body.unread === "number" && Number.isSafeInteger(body.unread) && body.unread >= 0) {
+          setAdminNaoLidas(body.unread);
+        }
+      } catch { /* Keep the last confirmed count during transient failures. */ }
+      finally { ocupado = false; }
+    }
+    void atualizarAdminNaoLidas();
+    const intervalo = window.setInterval(() => void atualizarAdminNaoLidas(), 30_000);
+    const atualizar = () => void atualizarAdminNaoLidas();
+    document.addEventListener("visibilitychange", atualizar);
+    window.addEventListener("focus", atualizar);
+    return () => {
+      ativo = false;
+      controller.abort();
+      window.clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", atualizar);
+      window.removeEventListener("focus", atualizar);
+    };
+  }, [supabase, uid, admin, pathname]);
 
   useEffect(() => {
     if (!uid) return;
@@ -304,7 +355,7 @@ export default function MenuFotografo() {
       <button type="button" className="mf-drawer-close" aria-label={t("Fechar menu")} onClick={() => setDrawer(false)}><Icone tipo="fechar"/></button>
       <button className="mf-brand" onClick={() => router.push(withLocalePath("/dashboard", locale))} aria-label={t("Ir para o painel")}><svg aria-hidden="true" className="mf-brand-ic" viewBox="0 0 115 101"><defs><linearGradient id="g"><stop stopColor="var(--ft-brand-blue)"/><stop offset="1" stopColor="var(--ft-brand-purple)"/></linearGradient></defs><path fill="url(#g)" d="M65 6 8 55c-8 10 5 18 19 12l35-32c3-3 7-4 11-4h17c10-1 19-13 19-19 0-4-3-6-7-6H65Zm6 40L29 83c-7 11 5 15 17 11l39-34c8-8 3-15-4-14H71Z"/></svg><span className="mf-brand-tx">FOTURA</span></button>
       <nav className="mf-nav">{itensPrincipais.map((item) => { const ativo = item.exato ? appPathname === item.rota : appPathname === item.rota || appPathname.startsWith(item.rota + "/"); const badge=item.tipo==="projetos"?selecoesNaoLidas:0; return <button key={item.rota} className={"mf-item" + (ativo ? " ativo" : "")} onClick={() => void navegar(item)} aria-current={ativo ? "page" : undefined} aria-label={badge?`${item.label}, ${badge} nova${badge===1?"":"s"}`:item.label} title={item.label}><span className="mf-ic"><Icone tipo={item.tipo}/></span><span className="mf-tx">{item.label}</span>{badge>0&&<span className="mf-badge" aria-hidden="true">{badge>9?"9+":badge}</span>}</button>; })}</nav><nav className="mf-nav mf-nav-secondary" aria-label={t("Conta e suporte")}>{itensSecundarios.map((item) => { const ativo = item.exato ? appPathname === item.rota : appPathname === item.rota || appPathname.startsWith(item.rota + "/"); return <button key={item.rota} className={"mf-item" + (ativo ? " ativo" : "")} onClick={() => void navegar(item)} aria-current={ativo ? "page" : undefined} aria-label={item.label} title={item.label}><span className="mf-ic"><Icone tipo={item.tipo}/></span><span className="mf-tx">{item.label}</span></button>; })}</nav>
-      <div className="mf-bottom">{admin&&<button className="mf-item mf-admin" title={t("Administração")} onClick={()=>router.push("/admin")}><span className="mf-ic"><Icone tipo="admin"/></span><span className="mf-tx">{t("Administração")}</span></button>}<button className="mf-sair" onClick={sair} aria-label={t("Sair")}><span className="mf-ic"><Icone tipo="sair"/></span><span className="mf-tx">{t("Sair")}</span></button></div>
+      <div className="mf-bottom">{admin&&<button className="mf-item mf-admin" title={t("Administração")} aria-label={adminNaoLidas>0?`${t("Administração")}, ${adminNaoLidas} ${t("Notificações não lidas")}`:t("Administração")} onClick={()=>router.push("/admin")}><span className="mf-ic"><Icone tipo="admin"/></span><span className="mf-tx">{t("Administração")}</span>{adminNaoLidas>0&&<span className="mf-badge mf-admin-badge" aria-hidden="true">{adminNaoLidas>99?"99+":adminNaoLidas}</span>}</button>}<button className="mf-sair" onClick={sair} aria-label={t("Sair")}><span className="mf-ic"><Icone tipo="sair"/></span><span className="mf-tx">{t("Sair")}</span></button></div>
     </aside>
     <AvisosFotura uid={uid}/>
     <button className={"mf-top-user"+(perfilAtivo?" ativo":"")} title={t("Abrir perfil")} onClick={()=>router.push(withLocalePath("/perfil", locale))} aria-current={perfilAtivo?"page":undefined}><div className="mf-top-avatar" aria-hidden="true">{logo?<img src={logo} alt=""/>:inicial}</div><div className="mf-top-user-info"><div className="mf-top-greeting">{t("Olá")}, {saudacao}</div><div className="mf-top-role">{t("Fotógrafo")}</div></div></button>
