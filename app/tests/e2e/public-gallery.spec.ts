@@ -807,17 +807,27 @@ test("falha na assinatura não simula galeria vazia e permite recuperar 178 foto
 
 test("lightbox mobile usa prévia HD do original grande e recupera original ao ampliar",async({page})=>{
  await page.setViewportSize({width:390,height:844});
- let original=0;let previews=0;
+ let original=0;let previews=0;let grades=0;
  const jpg=(label:string)=>"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1067"><rect width="1600" height="1067" fill="gray"/><text x="20" y="30">'+label+'</text></svg>');
  await page.route("**/api/galeria/publica?**",r=>r.fulfill({json:{galeria:{titulo:"Entrega",prova:false,etapa:"entrega",desbloqueada:true,linkExpirado:false,downloadAtivo:true,downloadIndividual:true,downloadPinNecessario:false,watermarkAtivo:false,assistenteAtivo:false},perfil:{nome:"Estúdio"},selecao:null}}));
  await page.route("**/api/fotos/signed?**",r=>{if(new URL(r.request().url()).searchParams.has("arquivo")){original++;return r.fulfill({json:{url:jpg("Original")}})}return r.fulfill({json:{fotos:[{nome:"foto.jpg",url:jpg("Thumb"),thumb:jpg("Thumb"),largura:5294,altura:3529}],capaUrl:null}})});
- await page.route("**/api/fotos/preview?**",r=>{if(new URL(r.request().url()).searchParams.get("modo")==="lightbox")previews++;return r.fulfill({contentType:"image/svg+xml",body:decodeURIComponent(jpg("HD").split(",")[1])})});
+ await page.route("**/api/fotos/preview?**",r=>{if(new URL(r.request().url()).searchParams.get("modo")==="lightbox")previews++;else grades++;return r.fulfill({contentType:"image/svg+xml",body:decodeURIComponent(jpg("HD").split(",")[1])})});
  await page.goto("/g/00000000-0000-4000-8000-000000000024");
  await page.locator(".gc-grid-img").first().click();
  await expect(page.locator(".gc-photo-original")).toHaveAttribute("src",/modo=lightbox/);
  await expect(page.locator(".gc-photo-original")).toHaveCSS("transform","none");
- expect(previews).toBeGreaterThan(0);expect(original).toBe(0);
+ expect(previews).toBeGreaterThan(0);expect(original).toBe(0);expect(grades).toBe(0);
  await page.locator(".gc-photo").dblclick();
  await expect(page.locator(".gc-photo-original")).toHaveAttribute("src",/Original/);
  expect(original).toBeGreaterThan(0);
+ const before={original,previews};
+ const imagem=await page.locator(".gc-photo-original").elementHandle();
+ await page.locator(".gc-photo").dblclick();
+ await expect(page.locator(".gc-photo-original")).toHaveCSS("transform","none");
+ await expect(page.locator(".gc-photo-original")).toHaveAttribute("src",/Original/);
+ await expect(page.locator(".gc-photo-original-pending")).toHaveCount(0);
+ expect(await imagem!.evaluate(el=>el.isConnected)).toBe(true);
+ await page.locator(".gc-photo").dblclick();
+ await expect(page.locator(".gc-photo-original")).toHaveCSS("transform",/matrix\(2\.5/);
+ expect({original,previews}).toEqual(before);
 });

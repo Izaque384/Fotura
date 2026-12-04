@@ -183,7 +183,7 @@ test("miniaturas novas e previews retina respeitam a privacidade das galerias", 
   const thumb=fs.readFileSync("lib/client-image.ts","utf8");
   expect(thumb).toContain("maxLado=1600");
   expect(thumb).toContain("qualidade=.9");
-  expect(galeria).toContain('qualidadeMobile?urlPreviewGaleria(slug,f.nome,"grade")');
+  expect(galeria).toContain('src={f.thumb||f.url||urlPreviewGaleria(slug,f.nome,"grade")}');
   expect(preview).toContain("listarCatalogoGaleriaHibrido(db");
   expect(preview).toContain("temAcessoGaleria(req,galeriaId)");
   expect(preview).toContain("dataCalendarioExpirada(galeria.link_ate");

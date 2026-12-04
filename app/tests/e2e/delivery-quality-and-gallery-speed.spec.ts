@@ -36,3 +36,12 @@ test("navegação usa thumbs progressivas sem baixar originais automaticamente",
  expect(viewer).toContain('aria-label={statusDownloadAtivo===');
  expect(viewer).toContain('"Baixar foto original"');
 });
+
+test("grade usa miniaturas prontas e zoom não rebaixa a resolução da foto aberta",()=>{
+ const viewer=read("app/g/[slug]/page.tsx");
+ expect(viewer).toContain('src={f.thumb||f.url||urlPreviewGaleria(slug,f.nome,"grade")}');
+ expect(viewer).not.toContain('qualidadeMobile?urlPreviewGaleria(slug,f.nome,"grade")');
+ expect(viewer).toContain("originalSolicitado!==photoKey");
+ expect(viewer).toContain("setOriginalSolicitado(photoKey)");
+ expect(viewer).toContain("lightboxSources.map");
+});
