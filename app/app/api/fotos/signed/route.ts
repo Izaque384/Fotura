@@ -117,15 +117,16 @@ export async function GET(req: NextRequest) {
   const heroCor = (perfil?.cor_hero as string | null) ?? "#0b0b1a";
   const usarFotoHero = usarHeroEstudio && Boolean(perfil?.hero_foto_capa_ativo) && plano.recursos.heroFotoGaleria;
 
-  type FotoListada={name:string;largura?:number;altura?:number;bytes?:number;mimeType?:string|null;criadoEm?:string|null};
+  type FotoListada={name:string;largura?:number;altura?:number;bytes?:number;thumbBytes?:number;mimeType?:string|null;criadoEm?:string|null};
   let lista:FotoListada[]=[];
   const { data: catalogo, error: catalogoError } = await listarCatalogoGaleriaHibrido(supabase, dono, galeria, variante);
   if (!catalogoError && Array.isArray(catalogo)) {
-    lista = catalogo.map((item: {nome?:unknown;largura?:unknown;altura?:unknown;bytes?:unknown;mime_type?:unknown;criado_em?:unknown}) => ({
+    lista = catalogo.map((item: {nome?:unknown;largura?:unknown;altura?:unknown;bytes?:unknown;thumb_bytes?:unknown;mime_type?:unknown;criado_em?:unknown}) => ({
       name: String(item.nome || ""),
       largura: typeof item.largura === "number" ? item.largura : undefined,
       altura: typeof item.altura === "number" ? item.altura : undefined,
       bytes: typeof item.bytes === "number" ? item.bytes : undefined,
+      thumbBytes: typeof item.thumb_bytes === "number" ? item.thumb_bytes : undefined,
       mimeType: typeof item.mime_type === "string" ? item.mime_type : null,
       criadoEm: typeof item.criado_em === "string" ? item.criado_em : null,
     })).filter((item:FotoListada)=>Boolean(item.name));
@@ -160,9 +161,9 @@ export async function GET(req: NextRequest) {
   const capaFile = (g.capa as string | null) ?? null;
   const capaNome = capaFile && lista.some((f) => f.name === capaFile) ? capaFile : lista[0]?.name;
   if(protection.active){
-    const fotos=lista.map(f=>{const url=protectedPhotoUrl(galeria,f.name);return {nome:f.name,url,thumb:url,largura:f.largura,altura:f.altura,bytes:f.bytes,mimeType:f.mimeType};});
+    const fotos=lista.map(f=>{const url=protectedPhotoUrl(galeria,f.name);return {nome:f.name,url,thumb:url,largura:f.largura,altura:f.altura,bytes:f.bytes,thumbBytes:f.thumbBytes,mimeType:f.mimeType};});
     const capaUrl=usarFotoHero&&capaNome?protectedPhotoUrl(galeria,capaNome):usarHeroEstudio?heroPresetDataUrl(heroCor,heroEstilo):null;
-    return json({fotos,capaUrl,etapa,modo,watermarkProtected:true});
+    return json({fotos,capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true});
   }
 
   const assinar = async (entrada: string[]) => {
@@ -228,5 +229,5 @@ export async function GET(req: NextRequest) {
     : usarHeroEstudio
       ? heroPresetDataUrl(heroCor, heroEstilo)
       : null;
-  return json({ fotos, capaUrl, etapa, modo, watermarkProtected: false });
+  return json({ fotos, capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false });
 }

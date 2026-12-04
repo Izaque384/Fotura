@@ -5,6 +5,7 @@ export type Foto={
   largura?:number;
   altura?:number;
   bytes?:number;
+  thumbBytes?:number;
   mimeType?:string|null;
 };
 
@@ -32,4 +33,5 @@ export type GallerySignedPayload={
   etapa?:string;
   modo?:string;
   watermarkProtected?:boolean;
+  entregaPublicadaEm?:string|null;
 };

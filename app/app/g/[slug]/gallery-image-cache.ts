@@ -3,7 +3,7 @@ import type { GallerySignedPayload } from "./gallery-types";
 type CacheEntry={expiresAt:number;payload:GallerySignedPayload};
 const gradeCache=new Map<string,CacheEntry>();
 const gradePending=new Map<string,Promise<{status:number;ok:boolean;payload:GallerySignedPayload|null}>>();
-const TTL_MS=44*60*1000;
+const TTL_MS=2*60*1000;
 
 export function getCachedGalleryGrid(galeria:string){
   const entry=gradeCache.get(galeria);

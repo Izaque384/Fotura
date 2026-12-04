@@ -7,7 +7,6 @@ import { temAcessoGaleria } from "../../../../lib/gallery-access";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
 import { uuidValido } from "../../../../lib/validation";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
-import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
 import { variantePublicaDaGaleria } from "../../../../lib/public-gallery-media-variant";
 import { downloadPrivateMediaBlob } from "../../../../lib/media-storage";
 
@@ -38,8 +37,7 @@ export async function GET(req: NextRequest) {
  if(dataCalendarioExpirada(galeria.link_ate as string|null))return erro(403);
  if(galeria.tem_senha&&!temAcessoGaleria(req,galeriaId))return erro(401);
  try{
-  const variante=await variantePublicaDaGaleria(db,galeria);
-  const protection=await galleryWatermark(db,galeria);
+  const [variante,protection]=await Promise.all([variantePublicaDaGaleria(db,galeria),galleryWatermark(db,galeria)]);
   if(protection.active){
    const base=String(galeria.user_id)+"/"+galeriaId+(variante==="entrega"?"/entrega":"");
    const path=base+(modo==="grade"?"/thumbs/":"/")+arquivo;
@@ -48,20 +46,24 @@ export async function GET(req: NextRequest) {
    const image=await renderWatermarkedPhoto(db,String(galeria.user_id),Buffer.from(await blob.arrayBuffer()),protection.style,protection.opacity,modo==="grade"?1080:2100);
    return new Response(new Uint8Array(image),{status:200,headers:{"Content-Type":"image/jpeg","Content-Length":String(image.length),"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, noarchive","X-Content-Type-Options":"nosniff"}});
   }
-  const {data:catalogo,error:erroCatalogo}=await listarCatalogoGaleriaHibrido(db,String(galeria.user_id),galeriaId,variante);
-  if(erroCatalogo)return erro(503);
-  if(!(catalogo??[]).some(item=>item.nome===arquivo))return erro(404);
-  const path=String(galeria.user_id)+"/"+galeriaId+(variante==="entrega"?"/entrega":"")+"/"+arquivo;
-  const blob=await downloadPrivateMediaBlob(db,"fotos",path);
+  // The validated filename is a single segment under the authorized, published
+  // gallery path. The private media registry verifies the exact object; never
+  // enumerate the entire gallery for each preview request.
+  const base=String(galeria.user_id)+"/"+galeriaId+(variante==="entrega"?"/entrega":"");
+  const path=base+"/"+arquivo;
+  const thumb=modo==="grade"?await downloadPrivateMediaBlob(db,"fotos",base+"/thumbs/"+arquivo):null;
+  const blob=thumb??await downloadPrivateMediaBlob(db,"fotos",path);
   if(!blob||blob.size<1||blob.size>50*1024*1024)return erro(404);
-  const limite=modo==="grade"?1080:2560;
-  const image=await sharp(Buffer.from(await blob.arrayBuffer()),{limitInputPixels:65_000_000})
-   .rotate().resize({width:limite,height:limite,fit:"inside",withoutEnlargement:true,kernel:sharp.kernel.lanczos3,fastShrinkOnLoad:false})
-   .jpeg({quality:modo==="grade"?90:95,mozjpeg:true,chromaSubsampling:"4:4:4"})
-   .toBuffer();
+  const limite=modo==="grade"?960:2560;
+  const pipeline=sharp(Buffer.from(await blob.arrayBuffer()),{limitInputPixels:65_000_000})
+   .rotate().resize({width:limite,height:limite,fit:"inside",withoutEnlargement:true,kernel:sharp.kernel.lanczos3,fastShrinkOnLoad:modo==="grade"});
+  const image=await (modo==="grade"?pipeline.webp({quality:88,effort:2}):pipeline.jpeg({quality:95,chromaSubsampling:"4:4:4"})).toBuffer();
+  // Never cache password-protected or proof previews. Public delivery URLs
+  // already have a signed lifetime; keep derivatives private and short-lived.
+  const cache=!galeria.tem_senha&&!galeria.prova&&!galeria.link_ate&&galeria.etapa==="entrega"?"private, max-age=120, must-revalidate":"private, no-store";
   return new Response(new Uint8Array(image),{status:200,headers:{
-   "Content-Type":"image/jpeg","Content-Length":String(image.length),
-   "Cache-Control":"private, no-store","X-Robots-Tag":"noindex, noarchive",
+   "Content-Type":modo==="grade"?"image/webp":"image/jpeg","Content-Length":String(image.length),
+   "Cache-Control":cache,"X-Robots-Tag":"noindex, noarchive",
    "X-Content-Type-Options":"nosniff"
   }});
  }catch{return erro(503)}

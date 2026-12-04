@@ -8,8 +8,8 @@ export type ThumbnailWithMetadata={
 
 export function gerarMiniaturaComMetadata(
   arquivo:File,
-  maxLado=1600,
-  qualidade=.9,
+  maxLado=1200,
+  qualidade=.86,
 ):Promise<ThumbnailWithMetadata|null>{
   return new Promise(resolve=>{
     const img=new Image();

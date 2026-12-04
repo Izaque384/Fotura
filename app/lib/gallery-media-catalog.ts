@@ -1,7 +1,7 @@
 import "server-only";
 import { createServiceClient } from "./supabase-server";
 import { isR2ReadEnabled } from "./r2-storage";
-import { batchInFilter } from "./batch-in-filter";
+import { batchInFilter, mapMediaBatches } from "./batch-in-filter";
 
 type DB = ReturnType<typeof createServiceClient>;
 type Variante = "principal" | "entrega";
@@ -63,14 +63,15 @@ export async function listarCatalogoGaleriaHibrido(
         (variante === "entrega" || (nome !== "thumbs" && nome !== "entrega")));
 
     const metadata = new Map<string, { largura: number | null; altura: number | null; thumb_bytes: number | null }>();
-    for (const nomes of batchInFilter(novos.map((x) => x.nome))) {
+    const metadados = await mapMediaBatches(batchInFilter(novos.map((x) => x.nome)), async nomes => {
       const { data, error } = await db.from("galeria_foto_metadata")
         .select("nome,largura,altura,thumb_bytes")
         .eq("galeria_id", galeriaId).eq("user_id", userId).eq("variante", variante)
         .in("nome", nomes);
       if (error) throw error;
-      for (const item of data ?? []) metadata.set(String(item.nome), item);
-    }
+      return data ?? [];
+    });
+    for(const lote of metadados)for(const item of lote)metadata.set(String(item.nome),item);
 
     // Preserva informações e ordenação originais em arquivos já presentes nos
     // dois provedores. Nenhum objeto existente é alterado.
