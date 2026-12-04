@@ -828,6 +828,6 @@ test("lightbox mobile usa prévia HD do original grande e recupera original ao a
  await expect(page.locator(".gc-photo-original-pending")).toHaveCount(0);
  expect(await imagem!.evaluate(el=>el.isConnected)).toBe(true);
  await page.locator(".gc-photo").dblclick();
- await expect(page.locator(".gc-photo-original")).toHaveCSS("transform",/matrix\\(2\\.5/);
+ await expect(page.locator(".gc-photo-original")).toHaveCSS("transform",/matrix\(2\.5/);
  expect({original,previews}).toEqual(before);
 });
