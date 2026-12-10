@@ -176,6 +176,7 @@
    Keep all notice controls and text above the decorative image. */
 .fotura-anuncio-dialog{
   width:min(820px,100%);
+  background:#fff;
   --aviso-foto:url("/media/aviso-login-fotura.webp");
 }
 .fotura-anuncio-dialog::before{
@@ -190,13 +191,13 @@
 }
 .fotura-anuncio-dialog > *{position:relative;z-index:1}
 .fotura-anuncio-top{
-  background:linear-gradient(90deg,rgba(255,255,255,.98) 0%,rgba(255,255,255,.96) 43%,rgba(255,255,255,.12) 72%,transparent 100%);
+  background:transparent;
   border-bottom-color:transparent;
 }
 .fotura-anuncio-close{background:rgba(255,255,255,.92)}
 .fotura-anuncio-content{background:transparent;min-height:0;padding-right:43%}
 .fotura-anuncio-bottom{
-  background:linear-gradient(90deg,rgba(250,249,255,.97) 0%,rgba(250,249,255,.94) 44%,rgba(250,249,255,.20) 73%,transparent 100%);
+  background:transparent;
   border-top-color:transparent;
 }
 @media(min-width:641px) and (min-height:521px){
@@ -210,7 +211,7 @@
   }
   .fotura-anuncio-top{background:transparent}
   .fotura-anuncio-content{padding:164px 22px 26px}
-  .fotura-anuncio-bottom{background:rgba(250,249,255,.96)}
+  .fotura-anuncio-bottom{background:transparent}
 }
 @media(max-height:520px) and (max-width:640px){
   .fotura-anuncio-content{padding:18px 22px 22px}
@@ -219,5 +220,5 @@
     background-image:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.92) 40%,rgba(255,255,255,.85) 100%),var(--aviso-foto);
     background-position:center,center;
   }
-  .fotura-anuncio-top,.fotura-anuncio-bottom{background:rgba(255,255,255,.6)}
+  .fotura-anuncio-top,.fotura-anuncio-bottom{background:transparent}
 }
