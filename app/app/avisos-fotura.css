@@ -177,7 +177,7 @@
 .fotura-anuncio-dialog{
   width:min(820px,100%);
   background:#fff;
-  --aviso-foto:url("/media/aviso-login-fotura.webp");
+  --aviso-foto:url("/media/aviso-login-fotura-hd.jpg");
 }
 .fotura-anuncio-dialog::before{
   content:"";position:absolute;inset:0 0 0 auto;width:54%;
