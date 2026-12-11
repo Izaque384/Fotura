@@ -135,22 +135,6 @@ export default function PerfilPage() {
           throw new Error(verified.error || "Não foi possível confirmar o logotipo.");
         }
         url = verified.logoUrl;
-      } else if (destination.provider === "supabase") {
-        // Existing upload flow remains unchanged until final R2 cutover.
-        const ext = arquivo.type === "image/png" ? "png" :
-          arquivo.type === "image/webp" ? "webp" : "jpg";
-        const { data: userData } = await supabase.auth.getUser();
-        if (!userData.user) throw new Error("Sessão expirada.");
-        const caminho = userData.user.id + "/logo-" + Date.now() + "." + ext;
-        const { error: uploadError } = await supabase.storage.from("marca")
-          .upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
-        if (uploadError) throw new Error("Não foi possível enviar a logo.");
-        const { data } = supabase.storage.from("marca").getPublicUrl(caminho);
-        url = data.publicUrl;
-        const { error: profileError } = await supabase.from("perfis").upsert({
-          id: userData.user.id, logo_url: url, atualizado_em: new Date().toISOString(),
-        });
-        if (profileError) throw new Error("O arquivo foi enviado, mas não foi possível atualizar o perfil.");
       } else {
         // Never fall back to Supabase when the provider selection is invalid.
         throw new Error("Destino de armazenamento inválido. Nada foi enviado.");

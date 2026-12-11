@@ -455,21 +455,6 @@ export default function ClientesPage() {
               throw new Error(verified.error || "Não foi possível confirmar o avatar R2.");
             }
             uploadedPath = reserved.path;
-          } else if (provider.provider === "supabase") {
-            // Legacy mode uses the original browser-to-Supabase upload, not a
-            // 4.5 MB-limited Vercel Function. Never run this branch in R2 mode.
-            if (!uid) throw new Error("Sessão expirada.");
-            uploadedPath = uid + "/" + salvo.id + "/" + crypto.randomUUID() + ".webp";
-            const { error: uploadError } = await supabase.storage.from("client-avatars")
-              .upload(uploadedPath, blob, { contentType: "image/webp", upsert: false });
-            if (uploadError) throw uploadError;
-            const { error: updateError } = await supabase.from("clientes")
-              .update({ avatar_path: uploadedPath })
-              .eq("id", salvo.id).eq("user_id", uid);
-            if (updateError) {
-              await supabase.storage.from("client-avatars").remove([uploadedPath]);
-              throw updateError;
-            }
           } else {
             throw new Error("Destino de armazenamento inválido.");
           }
