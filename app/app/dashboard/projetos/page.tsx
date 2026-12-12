@@ -3,6 +3,8 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useStudioDialog } from "../../components/useStudioDialog";
+import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 import InternalMetricIcon from "../../components/InternalMetricIcon";
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, FolderIcon as FolderModelIcon, ImageIcon } from "../../components/FoturaIcons";
@@ -13,6 +15,7 @@ type Projeto={id:string;modelo:ModeloProjeto|null;prova:boolean;nome:string;desc
 type Pasta={id:string;titulo:string;projeto_id:string|null;cliente_id:string|null;etapa:string;criado_em:string};
 type Cliente={id:string;nome:string;avatar_path:string|null};
 type Filtro="todos"|"sem_pastas"|"modelo_selecao"|"modelo_entrega"|"modelo_pastas"|"aguardando"|"selecao"|"preparando"|"entregue";
+const opcoesFiltro = [["todos","Todos"],["aguardando","Aguardando cliente"],["selecao","Seleção concluída"],["preparando","Preparando entrega"],["entregue","Entregues"],["modelo_selecao","Seleção de fotos"],["modelo_entrega","Entrega direta"],["modelo_pastas","Projeto com galerias"]] as [Filtro,string][];
 type FluxoProjeto="selecao"|"direta";
 type EstruturaProjeto="unico"|"galerias";
 function statusProjeto(ps:Pasta[],prova:boolean,modelo?:ModeloProjeto|null):{filtro:Filtro;rotulo:string;proxima:string}{
@@ -36,6 +39,7 @@ export default function ProjetosPage(){
  const[aviso,setAviso]=useState(""),[avisoErro,setAvisoErro]=useState(false),[modalAberto,setModalAberto]=useState(false),[nome,setNome]=useState(""),[descricao,setDescricao]=useState(""),[clienteId,setClienteId]=useState(""),[criando,setCriando]=useState(false);
 
  useEffect(()=>{const fora=(e:PointerEvent)=>{const a=e.target;if(!(a instanceof Element)||!a.closest(".filter-wrap"))setFiltroAberto(false)};const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape")setFiltroAberto(false)};document.addEventListener("pointerdown",fora);window.addEventListener("keydown",tecla);return()=>{document.removeEventListener("pointerdown",fora);window.removeEventListener("keydown",tecla)}},[]);
+ const createDialog = useStudioDialog<HTMLFormElement>(modalAberto);
  useEffect(()=>{if(!modalAberto)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!criando)setModalAberto(false)};window.addEventListener("keydown",tecla);return()=>{window.removeEventListener("keydown",tecla);document.body.style.overflow=old}},[modalAberto,criando]);
  useEffect(()=>{if(new URLSearchParams(window.location.search).get("novo")==="1")setModalAberto(true)},[]);
 
@@ -83,16 +87,22 @@ export default function ProjetosPage(){
  const totalPastas=pastas.length,comPastas=projetos.filter(p=>pastas.some(g=>g.projeto_id===p.id)).length;
  const visiveis=useMemo(()=>{const termo=busca.trim().toLocaleLowerCase("pt-BR");return projetos.filter(p=>{const ps=pastas.filter(g=>g.projeto_id===p.id),okFiltro=filtro==="todos"||(filtro==="modelo_selecao"&&p.prova)||(filtro==="modelo_entrega"&&!p.prova)||(filtro==="modelo_pastas"&&p.modelo==="casamento")||filtro===statusProjeto(ps,p.prova,p.modelo).filtro,okBusca=!termo||p.nome.toLocaleLowerCase("pt-BR").includes(termo)||(p.descricao??"").toLocaleLowerCase("pt-BR").includes(termo)||clienteNome(p.cliente_id).toLocaleLowerCase("pt-BR").includes(termo)||ps.some(g=>g.titulo.toLocaleLowerCase("pt-BR").includes(termo));return okFiltro&&okBusca})},[busca,filtro,pastas,projetos,clientes]);
 
- return <div className="dash mf-shift projects-page"><MenuFotografo/><style>{css}</style><main className="dash-body">
-  <header className="top"><div><div className="ey">PROJETOS</div><h1 className="h1">Seus trabalhos em um só lugar</h1><p className="sub">Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente.</p></div><button className="btn" onClick={abrirModal}>+ Novo projeto</button></header>
+ return <div className="dash mf-shift projects-page" data-studio="projects"><MenuFotografo/><style>{css}</style><main className="dash-body">
+  <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><button className="btn" onClick={abrirModal}>+ Novo projeto</button></StudioHeader>
   <section className="stats"><div className="stat"><InternalMetricIcon name="projects"/><strong>{projetos.length}</strong><span>Projetos</span></div><div className="stat"><InternalMetricIcon name="folders"/><strong>{comPastas}</strong><span>Projetos com galerias</span></div><div className="stat"><InternalMetricIcon name="photos"/><strong>{totalPastas}</strong><span>Galerias criadas</span></div></section>
-  <div className="toolbar"><label className="search-box"><SearchIcon/><input className="search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/></label><div className="filter-wrap"><button type="button" className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>Filtrar por <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{([["todos","Todos"],["aguardando","Aguardando cliente"],["selecao","Seleção concluída"],["preparando","Preparando entrega"],["entregue","Entregues"],["modelo_selecao","Seleção de fotos"],["modelo_entrega","Entrega direta"],["modelo_pastas","Projeto com galerias"]] as [Filtro,string][]).map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div></div>
+  <div className="toolbar"><label className="search-box"><SearchIcon/><input className="search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/></label><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div></div>
   {aviso&&<div className={"notice"+(avisoErro?" err":"")}><span>{aviso}</span>{avisoErro&&<button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button>}</div>}
-  <section className="panel list-panel">{carregando?<div className="empty">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div className="project-list project-grid">{visiveis.map(p=>{
+  {(busca.trim() || filtro !== "todos") && (
+        <div className="studio-filter-state">
+          <span role="status">{visiveis.length} {visiveis.length === 1 ? "resultado" : "resultados"}</span>
+          <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>
+        </div>
+      )}
+      <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div className="project-list project-grid">{visiveis.map(p=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
    return <Link className="project-card" href={`/dashboard/projetos/${p.id}`} aria-label={`Abrir projeto ${p.nome}`} key={p.id}>
      <div className="project-main">
-       <div className="project-cover">{p.capaUrl?<img src={p.capaUrl} alt="" loading="lazy" decoding="async"/>:<FolderIcon/>}</div>
+       <div className="project-cover">{p.capaUrl?<img src={p.capaUrl} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.hidden=true}}/>:null}<FolderIcon/></div>
        <div className="project-copy">
          <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span><span className={"project-stage "+estado.filtro}>{estado.rotulo}</span></div>
          <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span><span>Atualizado {dataCurta(p.atualizado_em)}</span></div>
@@ -103,7 +113,7 @@ export default function ProjetosPage(){
  </main>
 
  {modalAberto&&<div className="modal" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)fecharModal()}}>
-   <form className="panel create-panel" onSubmit={criar} aria-labelledby="create-project-title">
+   <form ref={createDialog} role="dialog" aria-modal="true" className="panel create-panel" onSubmit={criar} aria-labelledby="create-project-title">
      <div className="modal-head">
        <div className="modal-heading">
          <span>NOVO PROJETO</span>
@@ -114,7 +124,7 @@ export default function ProjetosPage(){
      </div>
      <div className="create-body">
        <div className="create-fields-row">
-         <label className="field">Nome do projeto<input autoFocus value={nome} onChange={e=>setNome(e.target.value)} placeholder="Ex.: Ensaio de família" required maxLength={120}/></label>
+         <label className="field">Nome do projeto<input data-initial-focus value={nome} onChange={e=>setNome(e.target.value)} placeholder="Ex.: Ensaio de família" required maxLength={120}/></label>
          <label className="field">Cliente <small>opcional</small><select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
        </div>
        <fieldset className="project-model-field">

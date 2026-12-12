@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 import InternalMetricIcon from "../../components/InternalMetricIcon";
 import FoturaDrawer from "../../components/FoturaDrawer";
@@ -25,6 +26,7 @@ type Venda = {
 };
 
 type Filtro = "todas"|"pago"|"pendente";
+const opcoesFiltro = [["todas","Todas"],["pago","Pagas"],["pendente","Pendentes"]] as [Filtro,string][];
 
 function dinheiro(centavos:number){
   return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format((centavos||0)/100);
@@ -102,7 +104,7 @@ export default function VendasPage(){
   const termo=busca.trim().toLocaleLowerCase("pt-BR");
   const lista=vendas.filter(v=>(filtro==="todas"||v.status===filtro)&&(!termo||(titulos[v.galeria]||"Galeria").toLocaleLowerCase("pt-BR").includes(termo)));
 
-  return <main className="sales-page mf-shift">
+  return <main className="sales-page mf-shift" data-studio="sales">
     <MenuFotografo/>
     <style>{`
       .sales-page{min-height:100vh;box-sizing:border-box;padding:54px 5vw 84px calc(236px + 5vw);background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text)}
@@ -118,7 +120,7 @@ export default function VendasPage(){
       @media(max-width:390px){.sales-stats{grid-template-columns:1fr}.sales-actions{grid-template-columns:1fr}}
     `}</style>
     <div className="sales-wrap">
-      <header className="sales-header"><div className="sales-ey">VENDAS</div><div className="sales-title-row"><h1 className="sales-h1">Fotos extras vendidas</h1><div className="sales-info-wrap"><button type="button" className={"sales-info-btn"+(infoAberta?" open":"")} aria-label="Informações sobre vendas" aria-expanded={infoAberta} onClick={()=>setInfoAberta(v=>!v)}>!</button>{infoAberta&&<div className="sales-info-pop" role="note"><strong>Depois do pagamento, o Fotura fecha o ciclo automaticamente.</strong><p>A compra confirmada finaliza a seleção do cliente, registra as fotos adicionais e deixa a galeria pronta para você seguir para a entrega.</p></div>}</div></div><p className="sales-sub">Acompanhe compras adicionais feitas pelos clientes diretamente nas galerias.</p></header>
+      <StudioHeader title="Vendas" description="Acompanhe as compras de fotos extras nas galerias." info={<div className="sales-info-wrap"><button type="button" className={"sales-info-btn"+(infoAberta?" open":"")} aria-label="Informações sobre vendas" aria-expanded={infoAberta} onClick={()=>setInfoAberta(v=>!v)} onKeyDown={e=>{if(e.key==="Escape")setInfoAberta(false)}}>i</button>{infoAberta&&<div className="sales-info-pop" role="note"><strong>Depois do pagamento, o Fotura fecha o ciclo automaticamente.</strong><p>A compra confirmada finaliza a seleção do cliente, registra as fotos adicionais e deixa a galeria pronta para você seguir para a entrega.</p></div>}</div>} />
       <section className="sales-stats">
         <div className="sales-stat"><InternalMetricIcon name="revenue"/><strong>{dinheiro(receita)}</strong><span>Volume bruto pago</span></div>
         <div className="sales-stat"><InternalMetricIcon name="sales"/><strong>{pagas.length}</strong><span>Vendas confirmadas</span></div>
@@ -128,14 +130,20 @@ export default function VendasPage(){
       <div className="sales-toolbar">
         <div className="sales-toolbar-left">
           <label className="sales-search-box"><SearchIcon/><input className="sales-search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por galeria" aria-label="Buscar vendas por galeria"/></label>
-          <div className="filter-wrap"><button type="button" className={"filter-trigger"+(filtroAberto?" open":"")} aria-haspopup="menu" aria-expanded={filtroAberto} onClick={()=>setFiltroAberto(v=>!v)}>Filtrar por <span className="filter-chevron"><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu" role="menu">{([["todas","Todas"],["pago","Pagas"],["pendente","Pendentes"]] as [Filtro,string][]).map(([valor,rotulo])=><button type="button" role="menuitem" key={valor} className={"filter-option"+(filtro===valor?" on":"")} onClick={()=>{setFiltro(valor);setFiltroAberto(false)}}><span>{rotulo}</span>{filtro===valor&&<span className="filter-check"><CheckIcon size={14}/></span>}</button>)}</div>}</div>
+          <div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" className={"filter-trigger"+(filtroAberto?" open":"")} aria-haspopup="menu" aria-expanded={filtroAberto} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todas" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span className="filter-chevron"><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu" role="menu">{opcoesFiltro.map(([valor,rotulo])=><button type="button" role="menuitem" key={valor} className={"filter-option"+(filtro===valor?" on":"")} onClick={()=>{setFiltro(valor);setFiltroAberto(false)}}><span>{rotulo}</span>{filtro===valor&&<span className="filter-check"><CheckIcon size={14}/></span>}</button>)}</div>}</div>
         </div>
         <div className="sales-note">Valores brutos; taxas e repasses finais são administrados pela Stripe.</div>
       </div>
-      {erro&&<div className="sales-error">{erro}</div>}
+      {(busca.trim() || filtro !== "todas") && (
+        <div className="studio-filter-state">
+          <span role="status">{lista.length} {lista.length === 1 ? "resultado" : "resultados"}</span>
+          <button type="button" onClick={() => { setBusca(""); setFiltro("todas"); }}>Limpar filtros</button>
+        </div>
+      )}
+      {erro&&<div className="sales-error" role="alert">{erro}</div>}
       <section className="sales-card">
         <div className="sales-head"><span>Galeria</span><span>Extras</span><span>Valor</span><span>Status</span><span>Data</span><span>Ações</span></div>
-        {carregando?<div className="sales-empty">Carregando vendas…</div>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><article className="sales-row" key={v.id}>
+        {carregando?<div className="sales-empty" role="status">Carregando vendas…</div>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><article className="sales-row" key={v.id}>
           <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{v.qtd_incluidas} incluídas · {dinheiro(v.valor_unitario_centavos)} por extra</div><div className="sales-state">{descricaoStatus(v)}</div></div>
           <div className="sales-small">{v.qtd_extras} foto{v.qtd_extras===1?"":"s"}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>

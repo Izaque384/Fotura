@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import { desinscreverPush, definirPreferenciaPush, inscreverPush, notificacoesPushAtivadas } from "../../lib/push-client";
+import StudioHeader from "../components/StudioHeader";
 import MenuFotografo from "../MenuFotografo";
 import ConfirmDialog from "../components/ConfirmDialog";
 import LanguageSwitcher from "../components/LanguageSwitcher";
@@ -160,9 +161,9 @@ export default function ConfiguracoesPage() {
 
   const statusPush = permissao === "unsupported" ? "Não suportadas neste navegador" : permissao === "denied" ? "Bloqueadas pelo navegador" : pushAtivo ? "Ativas neste navegador" : "Desativadas neste navegador";
 
-  if (carregando) return <div className="cfg-loading">Carregando configurações…<style>{`.cfg-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
+  if (carregando) return <div className="cfg-loading" role="status">Carregando configurações…<style>{`.cfg-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
 
-  return <main className="cfg mf-shift">
+  return <main className="cfg mf-shift" data-studio="settings">
     <MenuFotografo/>
     <style>{`
       .cfg{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text);box-sizing:border-box}
@@ -189,13 +190,16 @@ export default function ConfiguracoesPage() {
     `}</style>
 
     <div className="cfg-body">
-      <header className="cfg-head">
-        <div className="ey">CONFIGURAÇÕES</div>
-        <h1 className="h1">Conta e preferências</h1>
-        <p className="sub">Gerencie sua conta, notificações, integrações e segurança em um só lugar.</p>
-      </header>
+      <StudioHeader title="Conta e preferências" description="Gerencie seu acesso, suas notificações e seus dados." />
 
-      <div className="section-label">Conta</div>
+      <div className="studio-settings">
+        <nav aria-label="Seções de configurações">
+          <a href="#conta">Conta</a>
+          <a href="#preferencias">Preferências e integrações</a>
+          <a href="#seguranca">Segurança e conta</a>
+        </nav>
+        <div>
+      <h2 id="conta" className="section-label">Conta</h2>
       <section className="account-card">
         <div className="account-main">
           <div className="avatar" aria-hidden="true">{avatarConta?<img src={avatarConta} alt=""/>:(email||"F")[0].toUpperCase()}</div>
@@ -208,7 +212,7 @@ export default function ConfiguracoesPage() {
         <button className="btn" onClick={()=>router.push("/perfil")}>Abrir perfil</button>
       </section>
 
-      <div className="section-label">Preferências e integrações</div>
+      <h2 id="preferencias" className="section-label">Preferências e integrações</h2>
       <div className="grid">
         <section className="setting-card">
           <div className="setting-top">
@@ -241,7 +245,7 @@ export default function ConfiguracoesPage() {
 
       </div>
 
-      <div className="section-label">Segurança e conta</div>
+      <h2 id="seguranca" className="section-label">Segurança e conta</h2>
       <div className="grid">
         <section className="setting-card">
           <div className="setting-top">
@@ -295,6 +299,8 @@ export default function ConfiguracoesPage() {
         </section>
       </div>
 
+        </div>
+      </div>
       {mensagem&&<div role={erro?"alert":"status"} className={"notice"+(erro?" err":"")}>{mensagem}</div>}
     </div>
 

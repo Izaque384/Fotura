@@ -1,6 +1,6 @@
 # Fotura · Área do fotógrafo
 
-Proposta em avaliação no painel. O piloto usa a marca atual e os componentes do Fotura. As orientações para as demais rotas dependem de aprovação. O site público, as galerias de clientes e as telas administrativas da plataforma ficam fora deste padrão.
+O painel aprovado orienta as telas internas do fotógrafo. A implementação em revisão na branch redesign-interno usa a marca atual e os componentes do Fotura. O site público, as galerias de clientes e as telas administrativas da plataforma ficam fora deste padrão.
 
 ## O que vem primeiro
 
@@ -42,15 +42,25 @@ Sora em toda a interface. Título de página de 28 a 38 px, peso 640. Seções d
 - **Carregamento e falha** — anunciar andamento com role=status. Distinguir lista vazia, erro de leitura e falha de capa. Preservar os dados disponíveis e oferecer nova tentativa. Anunciar erros com role=alert.
 - **Acessibilidade** — verificar contraste de 4,5:1 no texto normal e 3:1 em controles e texto grande. Usar foco visível, navegação por teclado, ordem de leitura coerente e texto além das cores. Testar zoom de 200%. Respeitar prefers-reduced-motion. Restringir a ampliação discreta de capa a dispositivos com hover.
 
-## Auditoria de código e sequência proposta
+## Aplicação nas páginas internas
 
-| Área | Observação e próxima intervenção |
+O cabeçalho compartilhado fica em `app/app/components/StudioHeader.tsx`. Usar um título curto, uma linha de contexto, informação opcional e uma ação de criação. As páginas internas migradas declaram `data-studio` na raiz junto de `mf-shift`. O arquivo `app/app/studio.css` usa esse limite para evitar que nomes de classes comuns afetem o restante do site. O painel inicial mantém a folha própria.
+
+| Área | Padrão |
 | --- | --- |
-| Projetos e galerias | Galerias e Seleções redirecionam para Projetos. Preservar a grade e alinhar busca, filtros e criação ao cabeçalho do piloto |
-| Projeto, fotos, upload e entrega | Manter fotos antes dos detalhes. Separar ações de seleção, publicação e compartilhamento. Conferir barra de ações no celular durante upload |
-| Clientes e vendas | A ficha ftc-drawer e a gaveta de venda usam estruturas distintas. Unificar espaçamento, foco e ações, preservando os filtros e estados de pagamento |
-| Atividade e avisos | Alinhar o cabeçalho e o histórico ao sino. Distinguir eventos lidos e não lidos por texto |
-| Perfil, configurações e planos | Aproximar os padrões de profile-head, cfg-head e bill-top. Preservar aparência, opções de marca, limites e fluxo de assinatura |
-| Onboarding e ajuda | Reutilizar a hierarquia das páginas e os estados de orientação. Manter a origem no retorno da ajuda |
+| Projetos | Grade com três capas acima de 1230 px, duas até 1230 px e uma até 640 px. Manter o cartão inteiro clicável. Galerias e Seleções continuam a direcionar para Projetos |
+| Projeto | Abas e resumo numérico antes das galerias. As ações de compartilhar ficam no topo. Próximo passo, link e informações detalhadas vêm após as galerias |
+| Organização de fotos | Seleção com marca, contagem e aria-pressed. Ações no rodapé do diálogo. Em telas estreitas, duas colunas e rodapé no fluxo para não cobrir as fotos |
+| Envio e entrega | Área de seleção de arquivos com instrução de arraste no desktop. Ações de cada etapa podem mudar de linha sem invadir a etapa vizinha |
+| Clientes | Diretório com linhas separadas, contato e contagem de trabalhos. A ficha mantém as ações de edição e histórico |
+| Vendas | Cabeçalho e registros com a mesma grade. Até 1230 px, cada venda reúne identificação, valor, status, data e ações em bloco próprio |
+| Atividade | Busca, filtros com estado selecionado e acesso por teclado aos eventos navegáveis |
+| Perfil e configurações | Marca e aparência com prévia ao lado no desktop. Nas preferências, atalhos por seção e separação das ações de conta |
+| Planos | Assinatura e consumo antes da comparação entre planos. Preservar valores, disponibilidade e estados de cobrança |
+| Primeiros passos e ajuda | Progresso e próximas tarefas no onboarding. Perguntas frequentes e formulário de contato na ajuda |
 
-Antes de ampliar o padrão, revisar o painel com o responsável. Depois, validar cada fluxo com dados representativos, estados vazios e falhas em desktop, tablet e celular. Comparar capturas e confirmar que páginas públicas permanecem intactas.
+Em Projetos, Clientes, Vendas e Atividade, mostrar contagem de resultados e a opção de limpar a consulta quando houver termo ou filtro ativo. No diálogo de criação de projeto e no gerenciador de fotos, usar `useStudioDialog` para conter a tabulação e devolver o foco quando o elemento de origem continuar montado.
+
+## Verificação
+
+Revisar em 320, 390, 768, 1024, 1280 e 1440 px. Conferir controles dentro das listas, além da largura do documento. Validar que uma linha de venda não esconde as ações e que as etapas de entrega não se sobrepõem. O teste `app/tests/e2e/studio-layout.spec.ts` cobre a grade de projetos, a venda em tela estreita e o isolamento dos estilos. Antes de publicar, repetir os fluxos autenticados com dados de teste, inclusive as integrações externas.

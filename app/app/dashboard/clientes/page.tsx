@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase-client";
+import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 import InternalMetricIcon from "../../components/InternalMetricIcon";
 import FoturaDrawer from "../../components/FoturaDrawer";
@@ -557,14 +558,10 @@ export default function ClientesPage() {
   }, [projetosDoSelecionado, galeriasDoSelecionado, selecoes]);
 
   return (
-    <main className="dash mf-shift ftc-page">
+    <main className="dash mf-shift ftc-page" data-studio="clients">
       <MenuFotografo />
       <div className="ftc-shell">
-        <header className="ftc-head">
-          <div className="ftc-kicker">CLIENTES</div>
-          <h1 className="ftc-title">Sua base de clientes</h1>
-          <p className="ftc-description">Pessoas, contatos e trabalhos reunidos em um só lugar.</p>
-        </header>
+        <StudioHeader title="Clientes" description="Contatos e trabalhos do seu estúdio."><button type="button" className="ftc-primary" onClick={abrirNovo}>+ Novo cliente</button></StudioHeader>
         <section className="ftc-stats" aria-label="Resumo dos clientes">
           <div className="ftc-stat"><InternalMetricIcon name="clients"/><b>{clientes.length}</b><span>Clientes cadastrados</span></div>
           <div className="ftc-stat"><InternalMetricIcon name="folders"/><b>{comProjetos}</b><span>Com projetos ou galerias</span></div>
@@ -573,7 +570,7 @@ export default function ClientesPage() {
         <div className="ftc-toolbar">
           <label className="ftc-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></svg>
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail, telefone ou etiqueta" aria-label="Buscar clientes" />
+            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar clientes" title="Buscar por nome, e-mail, telefone ou etiqueta" aria-label="Buscar clientes" />
           </label>
           <select className="ftc-select" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)} aria-label="Filtrar clientes">
             <option value="todos">Todos os clientes</option>
@@ -582,10 +579,16 @@ export default function ClientesPage() {
             <option value="aguardando">Aguardando seleção</option>
             <option value="entregues">Com entregas</option>
           </select>
-          <button type="button" className="ftc-primary" onClick={abrirNovo}>+ Novo cliente</button>
+
         </div>
-        {aviso && <div role={avisoErro ? "alert" : "status"} className={avisoErro ? "ftc-alert" : "ftc-notice"}>{aviso}</div>}
-        {carregando ? <div className="ftc-empty">Carregando seus clientes…</div> :
+        {(busca.trim() || filtro !== "todos") && (
+        <div className="studio-filter-state">
+          <span role="status">{filtrados.length} {filtrados.length === 1 ? "resultado" : "resultados"}</span>
+          <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>
+        </div>
+      )}
+      {aviso && <div role={avisoErro ? "alert" : "status"} className={avisoErro ? "ftc-alert" : "ftc-notice"}>{aviso}</div>}
+        {carregando ? <div className="ftc-empty" role="status">Carregando seus clientes…</div> :
           filtrados.length === 0 ?
             <div className="ftc-empty">
               <strong>{clientes.length ? "Nenhum cliente corresponde à busca." : "Sua base de clientes começa aqui."}</strong>

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import StudioHeader from "../components/StudioHeader";
 import MenuFotografo from "../MenuFotografo";
 import { createClient } from "../../lib/supabase-client";
 
@@ -224,7 +225,7 @@ export default function AjudaPage() {
     }
   }
 
-  return <main className="help mf-shift">
+  return <main className="help mf-shift" data-studio="help">
     <MenuFotografo />
     <style>{`
       .help{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text);padding-top:46px;padding-right:5vw;padding-bottom:80px;box-sizing:border-box;font-family:Sora,sans-serif}
@@ -245,11 +246,7 @@ export default function AjudaPage() {
     `}</style>
 
     <div className="help-wrap">
-      <header className="help-head">
-        <div className="ey">AJUDA E FEEDBACK</div>
-        <h1 className="h1">Como podemos ajudar?</h1>
-        <p className="sub">Encontre respostas rápidas, reporte um problema ou compartilhe uma ideia para melhorar o Fotura.</p>
-      </header>
+      <StudioHeader title="Ajuda e feedback" description="Encontre respostas ou envie uma mensagem à equipe do Fotura." />
 
       <div className="layout">
         <section className="card faq-card">

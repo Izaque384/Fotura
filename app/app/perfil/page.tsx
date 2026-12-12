@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
+import StudioHeader from "../components/StudioHeader";
 import MenuFotografo from "../MenuFotografo";
 import { heroPresetDataUrl } from "../../lib/gallery-hero";
 import "./studio-profile.css";
@@ -209,9 +210,9 @@ export default function PerfilPage() {
     );
   }
 
-  if (carregando) return <div className="profile-loading">Carregando perfil…<style>{`.profile-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
+  if (carregando) return <div className="profile-loading" role="status">Carregando perfil…<style>{`.profile-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
 
-  return <main className="profile mf-shift">
+  return <main className="profile mf-shift" data-studio="profile">
     <MenuFotografo/>
     <style>{`
       .profile{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text)}
@@ -235,11 +236,7 @@ export default function PerfilPage() {
     `}</style>
 
     <div className="profile-body">
-      <header className="profile-head">
-        <div className="ey">PERSONALIZAÇÃO</div>
-        <h1 className="h1">Sua identidade, em cada entrega.</h1>
-        <p className="sub">Personalize como sua marca aparece nas galerias que seus clientes recebem.</p>
-      </header>
+      <StudioHeader title="Perfil do estúdio" description="Personalize como sua marca aparece nas galerias." />
 
       <div className="layout">
         <div className="profile-editor-stack">
