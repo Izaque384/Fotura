@@ -11,18 +11,18 @@ const layout = readFileSync("app/layout.tsx", "utf8");
 test.describe("Painel real com elementos aprovados da prévia", () => {
   test("preserva estrutura e funcionalidades reais sem importar dados ilustrativos", () => {
     expect(dashboard).toContain('className="dash mf-shift ft-overview-premium"');
-    expect(dashboard).toContain("<MenuFotografo/>");
-    expect(dashboard).toContain("<StorageUsageIndicator/>");
-    expect(dashboard).toContain("<DashboardActionCenter/>");
+    expect(dashboard).toContain("<MenuFotografo />");
+    expect(dashboard).toContain("<StorageUsageIndicator />");
+    expect(dashboard).toContain("<DashboardActionCenter />");
     expect(dashboard).toContain("calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos)");
     expect(dashboard).toContain("setVisaoGraficos(\"pastas\")");
     expect(dashboard).toContain('aria-expanded={sinoAberto}');
     expect(dashboard).toContain("onClick={abrirSino}");
     expect(dashboard).toContain("onClick={marcarNotificacoesComoLidas}");
-    expect(dashboard).toContain("onClick={()=>router.push(\"/dashboard/projetos?novo=1\")}");
-    expect(dashboard).toContain("p.capaUrl?<img");
-    expect(dashboard).toContain("g.capaUrl?<img");
-    expect(dashboard).toContain("onClick={()=>router.push(`/dashboard/projetos/${p.id}`)}");
+    expect(dashboard).toContain("onClick={() => router.push(\"/dashboard/projetos?novo=1\")}");
+    expect(dashboard).toContain("p.capaUrl ? <img");
+    expect(dashboard).toContain("g.capaUrl ? <img");
+    expect(dashboard).toContain("onClick={() => router.push(`/dashboard/projetos/${p.id}`)}");
     expect(dashboard).not.toContain("Estúdio Aurora");
     expect(dashboard).not.toContain("Dados ilustrativos");
     expect(dashboard).not.toContain("Seu trabalho, em números.");
@@ -61,38 +61,20 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     expect(overviewCss).toContain("prefers-reduced-motion:reduce");
   });
 
-  test("acabamento da prévia aplica-se a cartões, sininho e menu, sem mudar dados", async ({ page }) => {
-    await page.setContent(`<!doctype html><html><head><style>
-      .mf-side{position:fixed;left:0;top:0;width:236px;padding:16px;background:white}
-      .mf-item{border:1px solid transparent;padding:10px}
-      .mf-top-user{border:0;padding:10px}
-      .dash-body{margin-left:236px;padding:30px}
-      .card{border-radius:16px;background:#f4eff9;border:1px solid #ddd;padding:12px}
-      .bell{border:1px solid #ddd}
-      ${sidebarCss}
-      ${overviewCss}
-    </style></head><body style="margin:0"><div class="dash mf-shift ft-overview-premium">
-      <aside class="mf-side"><button class="mf-brand"><span class="mf-brand-tx">FOTURA</span></button>
-        <nav class="mf-nav"><button class="mf-item ativo">Painel</button><button class="mf-item">Projetos</button></nav>
-      </aside>
-      <button class="mf-top-user"><div class="mf-top-avatar"></div><div class="mf-top-user-info"><div class="mf-top-greeting">Olá, Estúdio</div><div class="mf-top-role">Fotógrafo</div></div></button>
-      <main class="dash-body">
-        <button class="storage-usage"><span class="storage-usage__head">ARMAZENAMENTO</span><span class="storage-usage__meta"><strong>1,46 GB</strong></span></button>
-        <button class="bell" aria-label="Atividade recente"><svg viewBox="0 0 24 24"><path d="M1 1"/></svg></button>
-        <div class="overview-section"><div class="overview-eyebrow">PANORAMA DO ESTÚDIO</div>
-          <section class="charts"><article class="card"><span class="card-eyebrow">01 / EVOLUÇÃO</span><div class="card-t">Total de projetos</div></article></section>
-        </div>
-        <section class="daily-section"><span class="overview-eyebrow">NO DIA A DIA</span><div class="lists"><article class="card"><div class="list-row"><img class="list-cover" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Capa"></div></article></div></section>
-      </main>
-    </div></body></html>`);
+  test("cabeçalho e capas do painel conservam os controles acessíveis", async ({ page }) => {
+    await page.setContent(`<style>${sidebarCss}${overviewCss}</style>
+      <div class="dash mf-shift ft-overview-premium">
+        <aside class="mf-side"></aside><button class="mf-top-user">Perfil</button>
+        <main class="ft-studio">
+          <div class="studio-tools"><button class="storage-usage">Plano</button><button class="bell">Atividade</button></div>
+          <div class="list-cover"><img alt=""></div>
+        </main>
+      </div>`);
     await expect(page.locator(".mf-side")).toHaveCSS("background-color", "rgb(23, 23, 29)");
-    await expect(page.locator(".mf-top-user")).toHaveCSS("border-top-left-radius", "18px");
-    await expect(page.locator(".charts .card")).toHaveCSS("border-top-left-radius", "23px");
-    await expect(page.locator(".list-cover")).toHaveCSS("object-fit", "cover");
+    await expect(page.locator(".mf-top-user")).toHaveCSS("width", "47px");
+    await expect(page.locator(".list-cover img")).toHaveCSS("object-fit", "cover");
     await expect(page.locator(".list-cover")).toHaveCSS("border-top-left-radius", "10px");
     await expect(page.locator(".bell")).toHaveCSS("width", "47px");
     await expect(page.locator(".storage-usage")).toHaveCSS("border-top-left-radius", "13px");
-    await expect(page.getByText("PANORAMA DO ESTÚDIO")).toBeVisible();
-    await expect(page.getByText("NO DIA A DIA")).toBeVisible();
   });
 });

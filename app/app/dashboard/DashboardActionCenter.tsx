@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
-import { diasAteDataCalendario } from "../../lib/date-only";
 import { registrarEventoProduto } from "../../lib/product-analytics";
 
 type Acao = {
@@ -131,7 +130,7 @@ export default function DashboardActionCenter() {
           proximas.push({
             id: "selecoes-finalizadas",
             titulo: `Preparar ${finalizadas.length} entrega${finalizadas.length === 1 ? "" : "s"}`,
-            descricao: `${finalizadas.length} seleção${finalizadas.length === 1 ? "" : "ões"} concluída${finalizadas.length === 1 ? "" : "s"} aguardando os arquivos finais.`,
+            descricao: `${finalizadas.length} ${finalizadas.length === 1 ? "seleção" : "seleções"} concluída${finalizadas.length === 1 ? "" : "s"} aguardando os arquivos finais.`,
             botao: finalizadas.length === 1 ? "Abrir projetos" : "Ver projetos",
             rota: "/dashboard/projetos",
             tom: "purple",
@@ -230,28 +229,25 @@ export default function DashboardActionCenter() {
   const mostrarUpgrade = plano === "gratis" && storagePercent !== null && storagePercent >= 50;
 
   return (
-    <section className="action-center" aria-label="Próximas ações">
-      <div className="action-center-head">
-        <div>
-          <div className="action-center-eyebrow">PRÓXIMAS AÇÕES</div>
-          <h2>O que você precisa fazer</h2>
-        </div>
-        {!carregando && <span>{acoes.length ? `${acoes.length} ação${acoes.length === 1 ? "" : "ões"} pendente${acoes.length === 1 ? "" : "s"}` : "Tudo em dia"}</span>}
+    <section className="studio-actions" aria-label="Próximas ações">
+      <div className="studio-heading">
+        <h2>Próximas ações</h2>
+        {!carregando && <span>{acoes.length}</span>}
       </div>
 
       {carregando ? (
-        <div className="action-center-loading">Organizando suas ações pendentes…</div>
+        <div className="studio-actions-loading" role="status">Organizando suas ações pendentes…</div>
       ) : (
         <>
-          <div className="action-center-grid">
+          <div className="studio-actions-grid">
             {acoes.length === 0 ? (
-              <div className="action-center-clear">
+              <div className="studio-actions-clear">
                 <strong>Nenhuma pendência importante agora.</strong>
                 <span>Seus projetos, seleções e vendas estão sem ações urgentes.</span>
               </div>
             ) : acoes.map((acao) => (
-              <article className={`action-item ${acao.tom}`} key={acao.id}>
-                <div className="action-item-copy">
+              <article className={`studio-task ${acao.tom}`} key={acao.id}>
+                <div className="studio-task-copy">
                   <strong>{acao.titulo}</strong>
                   <p>{acao.descricao}</p>
                 </div>
@@ -261,7 +257,7 @@ export default function DashboardActionCenter() {
           </div>
 
           {mostrarUpgrade && (
-            <div className="upgrade-context">
+            <div className="studio-upgrade">
               <div>
                 <span>PLANO GRÁTIS</span>
                 <strong>Seu armazenamento está em {storagePercent}%.</strong>
@@ -273,26 +269,6 @@ export default function DashboardActionCenter() {
         </>
       )}
 
-      <style>{`
-        .action-center{margin:0 0 18px;padding:20px 22px;border:1px solid #DCD6EE;border-radius:16px;background:#FAF8FD;box-shadow:0 8px 24px rgba(65,52,111,.045)}
-        .action-center-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:14px}
-        .action-center-eyebrow{font-size:9px;letter-spacing:1.45px;font-weight:800;color:#7062B5}
-        .action-center h2{margin:5px 0 0;font-size:18px;letter-spacing:-.25px;color:#252A41}
-        .action-center-head>span{font-size:10px;font-weight:700;color:#7A7D92}
-        .action-center-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-        .action-item{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 15px;border:1px solid #E0DBEA;border-radius:13px;background:#F7F4FB}
-        .action-item.purple{border-left:3px solid #8069D8}.action-item.blue{border-left:3px solid #489EEA}.action-item.amber{border-left:3px solid #D4A43F}.action-item.green{border-left:3px solid #58A879}
-        .action-item-copy{min-width:0}.action-item strong{display:block;color:#2A2F46;font-size:12px;line-height:1.35}.action-item p{margin:4px 0 0;color:#777A90;font-size:9.5px;line-height:1.45}
-        .action-item button,.upgrade-context button{flex:none;border:1px solid #CEC6E1;border-radius:9px;background:#FEFDFE;color:#515772;padding:9px 10px;font:750 9.5px inherit;cursor:pointer;white-space:nowrap}
-        .action-item button:hover,.upgrade-context button:hover{border-color:#AFA3D2;background:#F0EBF8}
-        .action-center-clear{grid-column:1/-1;padding:17px;border:1px dashed #D8D1E7;border-radius:12px;text-align:center}.action-center-clear strong{display:block;color:#3A4058;font-size:12px}.action-center-clear span{display:block;margin-top:5px;color:#818399;font-size:10px}
-        .action-center-loading{padding:22px;text-align:center;color:#818399;font-size:10px}
-        .upgrade-context{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:11px;padding:14px 15px;border:1px solid #D5CBEA;border-radius:13px;background:linear-gradient(90deg,#F0ECFA,#EEF5FC)}
-        .upgrade-context span{display:block;color:#6859B2;font-size:8px;font-weight:850;letter-spacing:1.2px}.upgrade-context strong{display:block;margin-top:4px;color:#292E45;font-size:12px}.upgrade-context p{margin:4px 0 0;color:#73778D;font-size:9.5px;line-height:1.45}
-        .upgrade-context button{background:linear-gradient(90deg,#1196FC,#5D0DFA);border:0;color:#fff;padding:10px 13px}
-        @media(max-width:850px){.action-center-grid{grid-template-columns:1fr}}
-        @media(max-width:640px){.action-center{padding:14px;margin-bottom:14px;border-radius:13px}.action-center-head{align-items:flex-start}.action-center h2{font-size:16px!important}.action-center-head>span{font-size:9px}.action-item{align-items:flex-start;flex-direction:column;padding:13px}.action-item button{width:100%;min-height:42px}.action-item strong{font-size:11px}.action-item p{font-size:9.5px!important}.upgrade-context{align-items:flex-start;flex-direction:column}.upgrade-context button{width:100%;min-height:44px}}
-      `}</style>
     </section>
   );
 }

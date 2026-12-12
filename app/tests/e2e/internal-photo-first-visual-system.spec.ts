@@ -153,17 +153,24 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
     await expect.poll(deslocamento).toBe(0);
   });
 
-  test("quatro cartões do dashboard recebem gradientes cromáticos distintos",async({page})=>{
-    await page.setContent(`<style>${premiumCss}</style>
+  test("painel prioriza capas e recoloca ações abaixo delas no celular",async({page})=>{
+    await page.setContent(documentWithStyles(`
       <main class="dash mf-shift ft-overview-premium">
-        <section class="charts"><div class="card">Evolução</div><div class="card">Distribuição</div></section>
-        <section class="lists"><div class="card">Seleções</div><div class="card">Recentes</div></section>
-      </main>`);
-    const cards=page.locator(".charts>.card, .lists>.card");
-    await expect(cards).toHaveCount(4);
-    const fundos=await cards.evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
-    expect(fundos.every(fundo=>fundo.includes("linear-gradient"))).toBe(true);
-    expect(new Set(fundos).size).toBe(4);
+        <div class="ft-studio"><div class="studio-grid">
+          <div class="studio-projects"><span class="studio-photo"></span><span class="studio-photo"></span></div>
+          <aside class="studio-side">Próximas ações</aside>
+          <section class="overview-section">Panorama</section>
+        </div></div>
+      </main>`,premiumCss));
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({width,height:900});
+      const cover=await page.locator(".studio-photo").first().boundingBox();
+      const side=await page.locator(".studio-side").boundingBox();
+      expect(cover!.width).toBeGreaterThan(120);
+      if(width===1440) expect(side!.x).toBeGreaterThan(cover!.x+cover!.width);
+      else expect(side!.y).toBeGreaterThan(cover!.y+cover!.height);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
   });
 
   test("layout responsivo do novo painel informativo preserva conteúdo",async({page})=>{
