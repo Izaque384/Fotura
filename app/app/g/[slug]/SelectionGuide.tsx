@@ -79,7 +79,7 @@ export default function SelectionGuide({
       </div>
       <h2>{step === 1 ? "Escolha suas fotos favoritas" : "Amplie e comente"}</h2>
       <p>{step === 1
-        ? "Toque na bolinha de cada foto que deseja selecionar. Quando terminar, use “Finalizar seleção”."
+        ? "Toque no coração de cada foto que deseja selecionar. Quando terminar, use “Revisar seleção”."
         : "Toque na foto para vê-la ampliada e, se quiser, deixe um comentário para o fotógrafo."}</p>
       <div className="gc-tour-actions">
         <button type="button" className="gc-tour-skip" onClick={onClose}>Pular</button>

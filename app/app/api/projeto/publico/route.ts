@@ -1,3 +1,4 @@
+import { readEvent } from "../../../../lib/project-event";
 import { projectShareVersion } from "../../../../lib/project-share-version";
 import { isProtectedProof, protectedPhotoUrl, readWatermark } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
@@ -160,6 +161,8 @@ export async function GET(req: NextRequest) {
       publicRef: resolvido.publicRef,
       shareVersion: projectShareVersion(p),
       modelo: p.modelo ?? null,
+      evento: desbloqueada && !linkExpirado ? readEvent(p.abertura_config) : null,
+      heroEstilo: usarHeroEstudio ? heroEstilo : null,
       capaUrl,
       prova: Boolean(p.prova),
       limite: Number(p.limite ?? 0),

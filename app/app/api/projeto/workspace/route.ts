@@ -1,3 +1,4 @@
+import { readEvent, validateEvent } from "../../../../lib/project-event";
 import { projectShareVersion, readShareRevision, nextShareRevision } from "../../../../lib/project-share-version";
 import { readSocialCrop, validateSocialCrop } from "../../../../lib/project-social-crop";
 import { watermarkUpdate } from "../../../../lib/gallery-watermark-config";
@@ -236,6 +237,7 @@ type PatchBody = {
   watermarkTexto?: string | null;
   watermarkOpacidade?: number;
   assistenteAtivo?: boolean;
+  evento?: unknown;
   abertura?: unknown;
   ogCapaAutorizada?: boolean;
   socialCrop?: unknown;
@@ -373,7 +375,13 @@ export async function PATCH(req: NextRequest) {
     const anterior = lerAbertura(p.abertura_config);
     const semVersao = (config: typeof abertura) => JSON.stringify({ ...config, versao: "" });
     if (semVersao(anterior) === semVersao(abertura)) abertura.versao = anterior.versao;
-    update.abertura_config = { ...abertura, socialPreview: readSocialCrop(p.abertura_config), socialPreviewRevision: readShareRevision(p.abertura_config) };
+    update.abertura_config = { ...abertura, evento: readEvent(p.abertura_config), socialPreview: readSocialCrop(p.abertura_config), socialPreviewRevision: readShareRevision(p.abertura_config) };
+  }
+
+  if (body.evento !== undefined) {
+    const evento = validateEvent(body.evento);
+    if (!evento) return json({ error: "Confira a data e o tipo do evento." }, 400);
+    update.abertura_config = { ...(update.abertura_config as object ?? p.abertura_config ?? {}), evento };
   }
 
   if (body.socialCrop !== undefined) {

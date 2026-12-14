@@ -9,7 +9,7 @@ export type Foto={
   mimeType?:string|null;
 };
 
-export type Perfil={nome:string|null;logo:string|null;cor:string|null};
+export type Perfil={heroAtivo?:boolean;heroEstilo?:import("../../../lib/gallery-hero").GalleryHeroStyle;nome:string|null;logo:string|null;cor:string|null};
 export type Selecao={fotos:string[];finalizada:boolean;comentarios:Record<string,string>};
 
 export type Meta={
@@ -22,6 +22,7 @@ export type Meta={
 };
 
 export type ProjectClientContext={
+  evento?:import("../../../lib/project-event").ProjectEvent|null;heroEstilo?:import("../../../lib/gallery-hero").GalleryHeroStyle|null;
   id:string;nome:string;descricao:string|null;capaUrl:string|null;studioName:string|null;
   heroColor:string;publicUrl:string;pastas:Array<{id:string;titulo:string}>;
   pastaAtivaId:string;singleGallery?:boolean;onFolderChange:(id:string)=>void;

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import StudioHeader from "../components/StudioHeader";
 import MenuFotografo from "../MenuFotografo";
+import PublicProjectHero from "../components/PublicProjectHero";
 import { heroPresetDataUrl } from "../../lib/gallery-hero";
 import "./studio-profile.css";
 
@@ -24,6 +25,7 @@ export default function PerfilPage() {
   const [nomeEstudio, setNomeEstudio] = useState("");
   const [corHero, setCorHero] = useState("#0b0b1a");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [previewEstilo,setPreviewEstilo]=useState(false);
   const [heroAtivo, setHeroAtivo] = useState(false);
   const [heroEstilo, setHeroEstilo] = useState<HeroEstilo>("minimal");
   const [heroEstiloSalvo, setHeroEstiloSalvo] = useState<HeroEstilo>("minimal");
@@ -171,6 +173,7 @@ export default function PerfilPage() {
     if (!podeHeroEstudio) return;
     setErro(false);
     setHeroEstilo(estilo);
+    setPreviewEstilo(true);
     if ((estilo === "premium" || estilo === "tech") && !podePremiumTech) {
       setMensagem(`Você está visualizando o estilo ${estilo === "premium" ? "Editorial" : "Moderno"}. Para utilizá-lo, escolha o plano Profissional ou Studio.`);
       return;
@@ -277,24 +280,24 @@ export default function PerfilPage() {
           <div className="panel-head"><div><h2 className="panel-title">Apresentação das galerias</h2><p className="panel-desc">Defina a aparência que seu cliente verá ao abrir um projeto.</p></div><span className="panel-badge">02 · Galerias</span></div>
           <div className="hero-section">
             <div className="hero-header">
-              <div><div className="hero-title">Personalizar a abertura</div><div className="hero-copy">Ative para destacar seu logotipo e o nome do projeto.</div></div>
+              <div><div className="hero-title">Personalizar a abertura</div><div className="hero-copy">Ative para escolher o fundo e o alinhamento da capa.</div></div>
               <label className="switch" aria-label="Ativar apresentação personalizada">
-                <input type="checkbox" checked={heroAtivo} disabled={!podeHeroEstudio} onChange={e=>setHeroAtivo(e.target.checked)}/>
+                <input type="checkbox" checked={heroAtivo} disabled={!podeHeroEstudio} onChange={e=>{setHeroAtivo(e.target.checked);setPreviewEstilo(false)}}/>
                 <span className="switch-track"/>
               </label>
             </div>
 
-            <div className="profile-style-heading"><strong>Estilo da abertura</strong><span>Escolha para visualizar</span></div>
+            <div className="profile-style-heading"><strong>Composição da capa</strong><span>Escolha para visualizar</span></div>
             <div className="styles" role="group" aria-label="Estilo da apresentação das galerias">
-              <button type="button" aria-pressed={heroEstilo==="minimal"} className={"style-btn"+(heroEstilo==="minimal"?" on":"")} disabled={!podeHeroEstudio} onClick={()=>escolherEstilo("minimal")}><span className="style-visual visual-classic" aria-hidden="true"><i/><b/><em/></span><span className="style-copy"><strong>Clássico</strong><small>Simples e discreto</small></span><span className="style-indicator" aria-hidden="true">{heroEstilo==="minimal"?"✓":""}</span></button>
-              <button type="button" aria-pressed={heroEstilo==="premium"} className={"style-btn"+(heroEstilo==="premium"?" on":"")+(!podePremiumTech?" locked":"")} disabled={!podeHeroEstudio} onClick={()=>escolherEstilo("premium")}><span className="style-visual visual-editorial" aria-hidden="true"><i/><b/><em/></span><span className="style-copy"><strong>Editorial</strong><small>Elegante e expressivo</small></span><span className="style-indicator" aria-hidden="true">{heroEstilo==="premium"?"✓":""}</span>{!podePremiumTech&&<span className="pro-tag">Só prévia</span>}</button>
-              <button type="button" aria-pressed={heroEstilo==="tech"} className={"style-btn"+(heroEstilo==="tech"?" on":"")+(!podePremiumTech?" locked":"")} disabled={!podeHeroEstudio} onClick={()=>escolherEstilo("tech")}><span className="style-visual visual-modern" aria-hidden="true"><i/><b/><em/></span><span className="style-copy"><strong>Moderno</strong><small>Marcante e atual</small></span><span className="style-indicator" aria-hidden="true">{heroEstilo==="tech"?"✓":""}</span>{!podePremiumTech&&<span className="pro-tag">Só prévia</span>}</button>
+              <button type="button" aria-pressed={heroEstilo==="minimal"} className={"style-btn"+(heroEstilo==="minimal"?" on":"")} disabled={!podeHeroEstudio} onClick={()=>escolherEstilo("minimal")}><span className="style-visual visual-classic" aria-hidden="true"><i/><b/><em/></span><span className="style-copy"><strong>Clássico</strong><small>Título centralizado</small></span><span className="style-indicator" aria-hidden="true">{heroEstilo==="minimal"?"✓":""}</span></button>
+              <button type="button" aria-pressed={heroEstilo==="premium"} className={"style-btn"+(heroEstilo==="premium"?" on":"")+(!podePremiumTech?" locked":"")} disabled={!podeHeroEstudio} onClick={()=>escolherEstilo("premium")}><span className="style-visual visual-editorial" aria-hidden="true"><i/><b/><em/></span><span className="style-copy"><strong>Editorial</strong><small>Título à esquerda</small></span><span className="style-indicator" aria-hidden="true">{heroEstilo==="premium"?"✓":""}</span>{!podePremiumTech&&<span className="pro-tag">Só prévia</span>}</button>
+              <button type="button" aria-pressed={heroEstilo==="tech"} className={"style-btn"+(heroEstilo==="tech"?" on":"")+(!podePremiumTech?" locked":"")} disabled={!podeHeroEstudio} onClick={()=>escolherEstilo("tech")}><span className="style-visual visual-modern" aria-hidden="true"><i/><b/><em/></span><span className="style-copy"><strong>Moderno</strong><small>Título à direita</small></span><span className="style-indicator" aria-hidden="true">{heroEstilo==="tech"?"✓":""}</span>{!podePremiumTech&&<span className="pro-tag">Só prévia</span>}</button>
             </div>
 
             <div className="plan-note">Plano {planoNome}. {podePremiumTech?"Os três estilos estão disponíveis.":podeHeroEstudio?"Editorial e Moderno podem ser vistos na prévia, mas exigem Profissional ou Studio para aplicar.":"A apresentação personalizada começa no plano Essencial."}</div>
 
             <div className="photo-feature">
-              <div><strong>Usar a foto de capa do projeto como fundo</strong><p>{podeFotoHero?"Cada projeto pode exibir sua foto atrás do nome e do logotipo do estúdio.":"Disponível nos planos Profissional e Studio. A foto é escolhida nas configurações do projeto."}</p></div>
+              <div><strong>Usar a foto de capa do projeto como fundo</strong><p>{podeFotoHero?"O nome do estúdio aparece no topo. O logotipo acompanha a grade de fotos.":"Disponível nos planos Profissional e Studio. A foto é escolhida nas configurações do projeto."}</p></div>
               <label className="switch" aria-label="Usar a foto de capa do projeto como fundo">
                 <input type="checkbox" checked={podeFotoHero&&heroFotoCapaAtivo} disabled={!podeFotoHero||!podeHeroEstudio} onChange={e=>setHeroFotoCapaAtivo(e.target.checked)}/>
                 <span className="switch-track"/>
@@ -315,22 +318,15 @@ export default function PerfilPage() {
           <div className="sample">
             <div ref={previewViewportRef} className="hero-preview-viewport" style={{height:HERO_PREVIEW_HEIGHT*previewScale}}>
               <div className="hero-preview-stage gc-hero" style={{backgroundColor:corHero,transform:`scale(${previewScale})`}}>
-                <div className="gc-hero-bg ready" style={{backgroundImage:`url("${heroPresetDataUrl(corHero,heroEstilo)}")`}}/>
-                <div className="gc-hero-wrap">
-                  <div className="gc-brand gc-brand-hero">
-                    {logoUrl?<img src={logoUrl} alt={nomeEstudio||"Fotura"}/>:<span style={{color:"#fff"}}>{nomeEstudio||"Fotura"}</span>}
-                  </div>
-                  <div className="gc-info">
-                    <div style={{color:"#fff",opacity:.72}}>{nomeEstudio||"PROJETO"}</div>
-                    <h1 style={{color:"#fff"}}>Nome do projeto</h1>
-                  </div>
-                </div>
+                <PublicProjectHero preview color={corHero} title="Marina & Rafael" studioName={nomeEstudio||"Seu estúdio"} description={null}
+                  event={{tipo:"Casamento",data:"2026-09-12"}} variant={heroAtivo||previewEstilo?heroEstilo:null}
+                  imageUrl={!heroAtivo&&!previewEstilo?null:podeFotoHero&&heroFotoCapaAtivo?"/hero/casamento-por-do-sol.webp":heroPresetDataUrl(corHero,heroEstilo)}/>
               </div>
             </div>
           </div>
 
-          <div className="preview-metadata"><div><span>Estilo</span><strong>{heroEstilo==="minimal"?"Clássico":heroEstilo==="premium"?"Editorial":"Moderno"}</strong></div><div><span>Apresentação</span><strong>{heroAtivo?"Ativada":"Desativada"}</strong></div></div>
-          <div className="preview-note">{podeFotoHero&&heroFotoCapaAtivo?"Quando houver foto de capa no projeto, ela será usada como fundo. Aqui você visualiza o estilo com sua cor.":"A prévia acompanha suas escolhas. Clique em Salvar alterações para aplicá-las aos projetos."}</div>
+          <div className="preview-metadata"><div><span>Estilo</span><strong>{!heroAtivo&&!previewEstilo?"Padrão":heroEstilo==="minimal"?"Clássico":heroEstilo==="premium"?"Editorial":"Moderno"}</strong></div><div><span>Apresentação</span><strong>{heroAtivo?"Ativada":"Desativada"}</strong></div></div>
+          <div className="preview-note">{previewEstilo&&!heroAtivo?"Apenas uma prévia. Ative a personalização para usar esta composição.":podeFotoHero&&heroFotoCapaAtivo?"A foto é ilustrativa. Cada projeto usa a própria capa, se disponível.":"Defina o tipo e a data do evento nas configurações de cada projeto."}</div>
         </aside>
       </div>
     </div>

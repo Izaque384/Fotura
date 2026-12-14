@@ -1,5 +1,6 @@
 "use client";
 
+import { readEvent } from "../../../../lib/project-event";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { readWatermark, encodeWatermark, watermarkOpacity, watermarkDefault, type WatermarkStyle } from "../../../../lib/gallery-watermark-config";
 import { useParams, useRouter } from "next/navigation";
@@ -79,6 +80,7 @@ export default function ProjetoWorkspacePage(){
  const[watermarkAtivo,setWatermarkAtivo]=useState(false),[watermark,setWatermark]=useState<WatermarkStyle>(watermarkDefault),[watermarkOpacidade,setWatermarkOpacidade]=useState(22);
  const[abertura,setAbertura]=useState<ConfigAbertura>(()=>lerAbertura(null));
  const[ogCapaAutorizada,setOgCapaAutorizada]=useState(false);
+ const[evento,setEvento]=useState(()=>readEvent(null));
  const[socialCrop,setSocialCrop]=useState<SocialCrop>(()=>({...DEFAULT_SOCIAL_CROP}));
  const[ogUrl,setOgUrl]=useState<string|null>(null);
  const[capaSocial,setCapaSocial]=useState(false);
@@ -91,7 +93,7 @@ export default function ProjetoWorkspacePage(){
   setVendaExtras(p.venda_extras_ativa);setPrecoExtra(p.preco_foto_extra_centavos?String((p.preco_foto_extra_centavos/100).toFixed(2)).replace(".",","):"");
   setDownloadAtivo(p.download_ativo);setDownloadIndividual(p.download_individual);setDownloadCompleto(p.download_completo);
   setWatermarkAtivo(Boolean(p.watermark_ativo));setWatermark(readWatermark(p.watermark_texto));setWatermarkOpacidade(watermarkOpacity(p.watermark_opacidade));
-  setAssistenteAtivo(p.assistente_ativo);setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));setSocialCrop(readSocialCrop(p.abertura_config));setOgUrl(p.ogCapaUrl??null);
+  setAssistenteAtivo(p.assistente_ativo);setEvento(readEvent(p.abertura_config));setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));setSocialCrop(readSocialCrop(p.abertura_config));setOgUrl(p.ogCapaUrl??null);
  }
  async function carregar(){
   setCarregando(true);setErro("");
@@ -244,7 +246,7 @@ export default function ProjetoWorkspacePage(){
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
    const body:Record<string,unknown>={
     projeto:id,nome:nome.trim(),descricao:descricao.trim()||null,clienteId:clienteId||null,prova,limite:Math.max(0,parseInt(limite||"0",10)||0),prazo:prazo||null,linkAte:linkAte||null,
-    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,downloadAtivo,downloadIndividual,downloadCompleto,assistenteAtivo,abertura,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
+    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,downloadAtivo,downloadIndividual,downloadCompleto,assistenteAtivo,abertura,evento,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
    };
    if(senha.trim())body.senha=senha.trim();
    if(downloadPin.trim())body.downloadPin=downloadPin.trim();
@@ -486,7 +488,11 @@ export default function ProjetoWorkspacePage(){
     <div className="pw-settings-drawer-main">
     <div className="pw-config-grid" data-active={configSecao}><div className="pw-config-column">
    <div className="pw-config-intro"><ProjectCinematicSettings projeto={id} nome={nome} descricao={descricao} pastas={dados.pastas} value={abertura} onChange={setAbertura} token={token} onVideoBusy={setVideoOcupado} saving={salvando}/></div>
-<div className="pw-config-card pw-config-identity"><span>IDENTIDADE</span><h3>Detalhes do projeto</h3><label className="pw-field">Nome<input value={nome} onChange={e=>setNome(e.target.value)}/></label><label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt=""/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
+<div className="pw-config-card pw-config-identity"><span>IDENTIDADE</span><h3>Detalhes do projeto</h3><label className="pw-field">Nome<input value={nome} onChange={e=>setNome(e.target.value)}/></label>
+<label className="pw-field">Tipo do evento (opcional)<input maxLength={80} placeholder="Ex. Casamento" value={evento.tipo} onChange={e=>setEvento({...evento,tipo:e.target.value})}/></label>
+<label className="pw-field">Data do evento (opcional)<input type="date" min="0001-01-01" max="9999-12-31" value={evento.data} onChange={e=>setEvento({...evento,data:e.target.value})}/></label>
+<p className="pw-note">A capa mostra apenas os dados preenchidos, acima do nome do projeto.</p>
+<label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt=""/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
     <hr style={{margin:"20px 0",opacity:.2}}/><h3>Prévia de compartilhamento</h3>
     <ProjectSocialCropEditor value={socialCrop} onChange={setSocialCrop} imageUrl={socialCrop.foto?ogUrl:p.capaUrl} title={nome} description={descricao} choose={()=>void abrirCapa(undefined,false,true)} canChoose={dados.pastas.some(x=>x.visivel)} disabled={salvando} blocked={((p.tem_senha||Boolean(senha.trim()))&&!ogCapaAutorizada)||watermarkAtivo||Boolean(linkAte)}/>
     {(p.tem_senha||Boolean(senha.trim()))?

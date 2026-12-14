@@ -46,8 +46,8 @@ test("galeria mantém espaçamento original e lightbox com controles e download"
   await abrirGaleria(page);
   const primeiraFoto = page.locator(".gc-grid-img").first();
   await expect(primeiraFoto).toBeVisible();
-  await expect(primeiraFoto).not.toHaveAttribute("role", "button");
-  await expect(primeiraFoto).not.toHaveAttribute("tabindex", "0");
+  await expect(primeiraFoto).toHaveAttribute("role", "button");
+  await expect(primeiraFoto).toHaveAttribute("tabindex", "0");
   const grade=await page.locator(".gc-grid").evaluate(el => ({
     gap:getComputedStyle(el).gap,
     padding:getComputedStyle(el).padding,
@@ -57,8 +57,8 @@ test("galeria mantém espaçamento original e lightbox com controles e download"
   await primeiraFoto.click();
   const lightbox = page.getByRole("dialog", { name: "Foto 1 de 2" });
   await expect(lightbox).toBeVisible();
-  await expect(lightbox.getByText("SUA GALERIA")).toBeVisible();
-  await expect(lightbox.getByText("01")).toBeVisible();
+  await expect(lightbox.getByText("Galeria de teste",{exact:true})).toBeVisible();
+  await expect(lightbox.getByText("Foto 01",{exact:true})).toBeVisible();
   await expect(lightbox.getByRole("button", { name: "Baixar foto original" })).toBeVisible();
   await lightbox.getByRole("button", { name: "Próxima foto" }).click();
   await expect(page.getByRole("dialog", { name: "Foto 2 de 2" })).toBeVisible();
@@ -72,24 +72,18 @@ test("lightbox mobile evita controles sobrepostos e respeita largura da tela", a
   await page.locator(".gc-grid-img").first().click();
   const lightbox=page.getByRole("dialog",{name:"Foto 1 de 2"});
   await expect(lightbox).toBeVisible();
-  await expect(lightbox.getByText("Deslize para os lados para ver mais fotos")).toBeVisible();
-  await expect(lightbox.locator(".gc-nav.prev")).toBeHidden();
-  await expect(lightbox.locator(".gc-nav.next")).toBeHidden();
+  await expect(lightbox.getByRole("button",{name:"Próxima foto"})).toBeVisible();
+  await expect(lightbox.getByRole("button",{name:"Foto anterior"})).toBeVisible();
   const result=await lightbox.evaluate(el=>{
     const rect=(selector:string)=>el.querySelector(selector)!.getBoundingClientRect();
-    const meta=rect(".gc-lightbox-meta"),download=rect(".gc-lightbox-download"),
-      close=rect(".gc-close"),photo=rect(".gc-photo");
-    return {width:innerWidth,metaRight:meta.right,downloadLeft:download.left,
-      downloadRight:download.right,closeLeft:close.left,closeRight:close.right,
-      photoLeft:photo.left,photoRight:photo.right,downloadWidth:download.width,closeWidth:close.width};
+    const title=rect("strong"),download=rect("[data-state]"),close=rect('[aria-label="Fechar foto"]'),photo=rect(".gc-photo");
+    return {width:innerWidth,titleRight:title.right,downloadTop:download.top,photoBottom:photo.bottom,closeLeft:close.left,closeRight:close.right,photoLeft:photo.left,photoRight:photo.right};
   });
-  expect(result.metaRight).toBeLessThan(result.downloadLeft);
-  expect(result.downloadRight).toBeLessThan(result.closeLeft);
+  expect(result.titleRight).toBeLessThan(result.closeLeft);
+  expect(result.downloadTop).toBeGreaterThanOrEqual(result.photoBottom);
   expect(result.closeRight).toBeLessThanOrEqual(result.width);
   expect(result.photoLeft).toBeGreaterThanOrEqual(0);
   expect(result.photoRight).toBeLessThanOrEqual(result.width);
-  expect(result.downloadWidth).toBeLessThanOrEqual(38);
-  expect(result.closeWidth).toBeLessThanOrEqual(38);
 });
 
 test("transições do lightbox preservam navegação e descarga de originais", async ({ page }) => {
@@ -167,7 +161,7 @@ test("lightbox preserva dimensões na espera, no erro e após carregar a fotogra
   await page.setViewportSize({width:390,height:844});
   await expect.poll(async()=>foto.evaluate(el=>(el as HTMLElement).offsetWidth)).toBeLessThanOrEqual(390);
   const mobile=await tamanho();
-  expect(mobile.width).toBeLessThanOrEqual(370);
+  expect(mobile.width).toBe(390);
   expect(mobile.height).toBeLessThanOrEqual(670);
   await foto.evaluate(el=>el.classList.add("pending"));
   expect(await tamanho()).toEqual(mobile);
@@ -192,12 +186,12 @@ test("miniaturas novas e previews retina respeitam a privacidade das galerias", 
   expect(preview).toContain("withoutEnlargement:true");
 });
 
-test("duplo clique amplia a fotografia e o swipe funciona sem setas no celular", async ({ page }) => {
+test("duplo clique amplia a fotografia e o swipe funciona com setas no celular", async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await abrirGaleria(page);
   await page.locator(".gc-grid-img").first().click();
   const lightbox=page.locator(".gc-lightbox"),foto=lightbox.locator(".gc-photo");
-  await expect(lightbox.locator(".gc-swipe-hint")).toBeVisible();
+  await expect(lightbox.getByRole("button",{name:"Ver foto 01"})).toHaveAttribute("aria-current","true");
   await foto.dblclick();
   await expect(lightbox.locator(".gc-photo-original")).toHaveCSS("transform", /matrix\(2\.5/);
   await expect(lightbox.locator(".gc-swipe-hint")).toHaveCount(0);
@@ -214,30 +208,30 @@ test("duplo clique amplia a fotografia e o swipe funciona sem setas no celular",
   await expect(page.getByRole("dialog",{name:"Foto 2 de 2"})).toBeVisible();
 });
 
-test("controles menores mantêm formato quadrado no celular",async ({page})=>{
+test("controles mantêm área de toque acessível no celular",async ({page})=>{
   await page.setViewportSize({width:390,height:844});
   await abrirGaleria(page);
   await page.locator(".gc-grid-img").first().click();
   const lightbox=page.locator(".gc-lightbox");
-  for(const selector of [".gc-close",".gc-lightbox-download"]){
+  for(const selector of ['[aria-label="Fechar foto"]','[data-state]']){
     const box=await lightbox.locator(selector).evaluate(el=>{
       const rect=el.getBoundingClientRect();
       return {width:rect.width,height:rect.height,radius:getComputedStyle(el).borderRadius};
     });
-    expect(box).toEqual({width:38,height:38,radius:"11px"});
+    expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
   }
   await page.setViewportSize({width:320,height:640});
-  for(const selector of [".gc-close",".gc-lightbox-download"]){
+  for(const selector of ['[aria-label="Fechar foto"]','[data-state]']){
     const box=await lightbox.locator(selector).evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
-    expect(box).toEqual({width:35,height:35});
+    expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
   }
 });
-test("toque nas laterais navega sem setas, com imagem ou fundo",async ({page})=>{
+test("toque nas laterais navega com setas, com imagem ou fundo",async ({page})=>{
   await page.setViewportSize({width:390,height:844});
   await abrirGaleria(page);
   await page.locator(".gc-grid-img").first().click();
-  await expect(page.locator(".gc-nav.prev")).toBeHidden();
-  await expect(page.locator(".gc-nav.next")).toBeHidden();
+  await expect(page.getByRole("button",{name:"Foto anterior"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Próxima foto"})).toBeVisible();
   await page.mouse.click(375,420);
   await expect(page.getByRole("dialog",{name:"Foto 2 de 2"})).toBeVisible();
   await page.mouse.click(15,420);
@@ -254,7 +248,7 @@ test("download mostra progresso e confirmação ao iniciar transferência",async
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({url:"/api/fotura-e2e-original-download"})});
   });
   await page.locator(".gc-grid-img").first().click();
-  const button=page.locator(".gc-lightbox-download");
+  const button=page.locator(".gc-lightbox [data-state]");
   await button.click();
   await expect(button).toHaveAttribute("data-state","baixando");
   await expect(button).toBeDisabled();

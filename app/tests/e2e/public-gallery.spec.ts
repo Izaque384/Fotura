@@ -66,19 +66,23 @@ test("cliente seleciona, comenta e finaliza uma prova", async ({ page }) => {
 
   const cards = page.locator(".gc-card");
   await cards.nth(0).getByRole("button", { name: "Selecionar" }).click();
-  await expect(page.getByText("1 / 2 selecionada")).toBeVisible();
+  await expect(page.getByText("1 de 2 incluídas")).toBeVisible();
 
   await cards.nth(0).locator("img").click();
-  await page.getByPlaceholder("Comente nesta foto…").fill("Minha favorita");
-  await page.getByRole("button", { name: "Enviar" }).click();
+  await page.getByRole("button",{name:"Comentar"}).click();
+  await page.getByLabel("Comentário da foto").fill("Minha favorita");
+  await page.getByRole("button", { name: "Concluir comentário" }).click();
+  await expect(page.getByRole("button",{name:"Editar comentário"})).toBeVisible();
+  await page.getByRole("button",{name:"Fechar foto"}).click();
   await expect(page.locator(".gc-lightbox")).toHaveCount(0);
 
   await cards.nth(1).getByRole("button", { name: "Selecionar" }).click();
-  await expect(page.getByText("2 / 2 selecionadas")).toBeVisible();
+  await expect(page.getByText("2 de 2 incluídas")).toBeVisible();
 
-  await page.locator(".gc-bar").getByRole("button", { name: "Finalizar seleção" }).click();
-  const confirmacao = page.locator(".gc-confirm-card");
-  await expect(confirmacao.getByRole("heading", { name: "Finalizar seleção?" })).toBeVisible();
+  await page.getByRole("button", { name: "Revisar seleção" }).click();
+  const confirmacao = page.getByRole("dialog",{name:"Revise sua seleção"});
+  await expect(confirmacao.getByText("Minha favorita")).toBeVisible();
+  await expect(confirmacao.getByRole("heading", { name: "Revise sua seleção" })).toBeVisible();
   await confirmacao.getByRole("button", { name: "Finalizar seleção" }).click();
 
   await expect(page.getByText("Seleção enviada — 2 fotos")).toBeVisible();
@@ -124,7 +128,7 @@ test("galeria com entrega publicada não mostra seleção nem comentários, mesm
 
   await expect(page.getByText("2 fotos")).toBeVisible();
   await expect(page.locator(".gc-grid-img")).toHaveCount(2);
-  await expect(page.locator(".gc-select")).toHaveCount(0);
+  await expect(page.locator(".gc-card [aria-pressed]")).toHaveCount(0);
   await expect(page.locator(".gc-card.sel")).toHaveCount(0);
   await expect(page.locator(".gc-comment")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Finalizar seleção" })).toHaveCount(0);
@@ -134,8 +138,8 @@ test("galeria com entrega publicada não mostra seleção nem comentários, mesm
   await page.locator(".gc-grid-img").first().click();
   await expect(page.locator(".gc-lightbox")).toBeVisible();
   await expect(page.getByRole("button", { name: "Baixar foto original" })).toBeVisible();
-  await expect(page.locator(".gc-com")).toHaveCount(0);
-  await expect(page.getByPlaceholder("Comente nesta foto…")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Comentar"})).toHaveCount(0);
+  await expect(page.getByLabel("Comentário da foto")).toHaveCount(0);
   await expect.poll(() => selectionRequests.length).toBe(0);
 });
 
@@ -151,7 +155,7 @@ test("API de entrega nunca reabre prova nem expõe seleção anterior", () => {
   expect(workspace).toContain('const { prova: provaAtualizada, ...camposCompartilhados } = atualizarPastas');
 });
 
-test("guia de seleção tem dois passos e bolinha perfeitamente circular no celular", async ({ page }) => {
+test("guia de seleção tem dois passos e coração em botão circular no celular", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/galeria/publica**", route => route.fulfill({
     status: 200, contentType: "application/json",
@@ -187,7 +191,7 @@ test("guia de seleção tem dois passos e bolinha perfeitamente circular no celu
   await expect(page.getByRole("button", { name: "Abrir guia de seleção em duas etapas" })).toHaveCount(0);
   await expect(page.locator(".gc-hint")).toHaveCount(0);
 
-  const check = page.locator(".gc-select").first();
+  const check = page.locator(".gc-card [aria-pressed]").first();
   const rect = await check.boundingBox();
   expect(rect).not.toBeNull();
   expect(Math.abs(rect!.width - rect!.height)).toBeLessThan(1);
@@ -195,7 +199,7 @@ test("guia de seleção tem dois passos e bolinha perfeitamente circular no celu
 
   // Navigate through the stable gallery ID: a publicRef rewrite in this mock has no resolver.
   await page.goto("/g/00000000-0000-4000-8000-000000000001");
-  await expect(page.locator(".gc-select").first()).toBeVisible();
+  await expect(page.locator(".gc-card [aria-pressed]").first()).toBeVisible();
   await expect(guide).toHaveCount(0);
 });
 
@@ -599,7 +603,7 @@ test("download protegido pede PIN e retoma após validação", async ({ page }) 
 test("watermark endpoint rejeita token inválido sem tocar no Storage", async ({ request }) => {
   const response = await request.get("/api/fotos/watermark?token=bad");
   expect(response.status()).toBe(401);
-  await expect(response.json()).resolves.toMatchObject({ error: "Prévia inválida ou expirada." });
+  await expect(response.json()).resolves.toMatchObject({ error: "Prévia inválida." });
 });
 
 
@@ -651,9 +655,9 @@ for (const width of [390, 1440]) {
     await page.route("**/api/analytics/event", route => route.fulfill({ status: 200, body: "{}" }));
     await page.goto(`/p/casamento?pasta=${pastaId}`);
     await expect(page.locator(".gc-album-logo img")).toBeVisible({timeout:15000});
-    await expect(page.locator(".gc-hero img")).toHaveCount(0);
+    await expect(page.locator(".ft-cover img")).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Trocar galeria" })).toHaveValue(pastaId);
-    await expect(page.locator(".pph-bg")).toHaveAttribute("style", /Projeto/);
+    await expect(page.locator(".ft-cover-bg")).toHaveAttribute("style", /Projeto/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: `/tmp/fotura-cover-strip-${width}.png`, fullPage: false });
   });

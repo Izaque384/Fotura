@@ -1,6 +1,8 @@
 import { Bodoni_Moda } from "next/font/google";
-import { ChevronDownIcon } from "./FoturaIcons";
+import { ArrowDownIcon } from "./FoturaIcons";
 
+import { eventLabel, type ProjectEvent } from "../../lib/project-event";
+import type { GalleryHeroStyle } from "../../lib/gallery-hero";
 // Editorial typeface, scoped to public covers rather than the dashboard.
 export const publicCoverFont = Bodoni_Moda({
   subsets: ["latin"],
@@ -10,58 +12,107 @@ export const publicCoverFont = Bodoni_Moda({
   preload: false,
 });
 
-type PublicProjectHeroProps={
-  color:string;
-  imageUrl:string|null;
-  studioName:string|null;
-  title:string;
-  description:string|null;
-  scrollLabel?:string;
+type PublicProjectHeroProps = {
+  color: string;
+  imageUrl: string | null;
+  studioName: string | null;
+  title: string;
+  description: string | null;
+  variant?: GalleryHeroStyle | null;
+  event?: ProjectEvent | null;
+  preview?: boolean;
+  scrollLabel?: string;
 };
 
-export function PublicCoverScrollHint({label,color="#fff",onImage=false}:{label:string;color?:string;onImage?:boolean}){
-  return <div className={"public-cover-scroll-hint"+(onImage?" on-image":"")} style={{color}}>
-    <span>{label}</span>
-    <ChevronDownIcon size={20}/>
-  </div>;
+function coverTextColor(color: string) {
+  const hex = color.replace("#", "");
+  if (!/^[\da-f]{6}$/i.test(hex)) return "#fff";
+  const r = parseInt(hex.slice(0, 2), 16),
+    g = parseInt(hex.slice(2, 4), 16),
+    b = parseInt(hex.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#111218" : "#fff";
 }
 
-function coverTextColor(color:string){
-  const hex=color.replace("#","");
-  if(!/^[\da-f]{6}$/i.test(hex))return "#fff";
-  const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
-  return (.299*r+.587*g+.114*b)/255>.6?"#111218":"#fff";
-}
-
-export default function PublicProjectHero({color,imageUrl,studioName,title,description,scrollLabel="Role para baixo para ver as fotos"}:PublicProjectHeroProps){
-  const textColor=imageUrl?"#fff":coverTextColor(color);
-  return <header className={`pph-hero ${publicCoverFont.variable}`} style={{backgroundColor:color}}>
-    <style>{css}</style>
-    {imageUrl&&<div className="pph-bg" style={{backgroundImage:`url("${imageUrl}")`}}/>}
-    <div className="pph-wrap" style={{color:textColor}}>
-      {studioName?.trim() && <div className="pph-studio">{studioName}</div>}
-      <div className="pph-info" style={{color:textColor}}>
+export default function PublicProjectHero({
+  color,
+  imageUrl,
+  studioName,
+  title,
+  description,
+  event,
+  variant,
+  preview,
+  scrollLabel = "Ver fotografias",
+}: PublicProjectHeroProps) {
+  const label = eventLabel(event);
+  return (
+    <header
+      className={`ft-cover ${publicCoverFont.variable}`}
+      data-layout={variant}
+      data-preview={preview}
+      style={{
+        backgroundColor: color,
+        color: imageUrl ? "#fff" : coverTextColor(color),
+      }}
+    >
+      <style>{css}</style>
+      {imageUrl && (
+        <div
+          className="ft-cover-bg"
+          style={{ backgroundImage: `url("${imageUrl}")` }}
+        />
+      )}
+      {studioName?.trim() && <div className="ft-cover-name">{studioName}</div>}
+      <div className="ft-cover-copy">
+        {label && <div className="ft-cover-event">{label}</div>}
         <h1>{title}</h1>
-        {description&&<p>{description}</p>}
+        {description && <p>{description}</p>}
+        <button
+          type="button"
+          tabIndex={preview ? -1 : 0}
+          disabled={preview}
+          onClick={(e) =>
+            e.currentTarget
+              .closest("header")
+              ?.nextElementSibling?.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "instant"
+                  : "smooth",
+              })
+          }
+        >
+          <ArrowDownIcon size={16} />
+          {scrollLabel}
+        </button>
       </div>
-    </div>
-    <PublicCoverScrollHint label={scrollLabel} color={textColor} onImage={Boolean(imageUrl)}/>
-  </header>;
+    </header>
+  );
 }
 
-const css=`
-.pph-hero{position:relative;overflow:hidden;background:#F0EDF7}
-.pph-bg{position:absolute;inset:0;background-size:cover;background-position:center center;background-repeat:no-repeat;transform:none}
-.pph-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,7,16,.37),rgba(7,7,16,.23) 30%,rgba(7,7,16,.32) 58%,rgba(7,7,16,.26))}
-.pph-wrap{position:relative;min-height:100vh;min-height:100svh;box-sizing:border-box;margin:auto;padding:calc(96px + env(safe-area-inset-top,0px)) clamp(32px,6vw,96px) calc(96px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;text-align:center}
-.pph-info{width:min(1120px,100%);color:#fff}
-.pph-info h1{max-width:1180px;margin:0 auto;font-size:clamp(48px,6.4vw,104px);line-height:1.08;font-weight:400;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
-.pph-info h1:not(:last-child){margin-bottom:22px}
-.pph-info p{max-width:900px;margin:0 auto;font-size:clamp(14px,.95vw,17px);line-height:1.55;opacity:.88}
-@media(max-width:720px){
-  .pph-wrap{padding:calc(80px + env(safe-area-inset-top,0px)) 20px calc(80px + env(safe-area-inset-bottom,0px));text-align:center}
-  .pph-info h1{font-size:clamp(32px,10vw,64px);line-height:1.12}
-  .pph-info h1:not(:last-child){margin-bottom:16px}
-  .pph-info p{max-width:560px;margin-inline:auto;font-size:clamp(13px,3.2vw,16px);line-height:1.55}
+const css = `
+.ft-cover{container-type:inline-size;isolation:isolate;position:relative;text-align:left;min-height:clamp(460px,68svh,930px);box-sizing:border-box;padding:calc(30px + env(safe-area-inset-top,0px)) clamp(20px,5vw,100px) clamp(40px,7vh,94px);display:flex;flex-direction:column;gap:45px;justify-content:space-between;overflow-wrap:anywhere;--side:90deg}
+.ft-cover-bg,.ft-cover-bg:after{position:absolute;inset:0;background:center 46% / cover;z-index:-1}
+.ft-cover-bg:after{content:"";background:linear-gradient(var(--side),#16101173,transparent 68%),linear-gradient(#19102044,transparent 42%,#100c175c)}
+.ft-cover-name{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.26em;line-height:42px}
+.ft-cover-copy{position:relative;margin-top:auto}
+.ft-cover-event{font-size:13px;letter-spacing:.045em;white-space:pre-wrap}
+html body .ft-cover .ft-cover-copy h1{font:400 clamp(60px,7.61cqw,140px)/1.12 var(--font-public-cover),Georgia,serif!important;letter-spacing:-.045em!important;margin:10px 0 30px;color:inherit!important;text-shadow:0 2px 26px #15101c24;text-wrap:balance}
+.ft-cover-copy p{max-width:680px;margin:-10px 0 24px;line-height:1.55;font-size:15px;color:inherit}
+html body .ft-cover .ft-cover-copy button{display:inline-flex;gap:9px;align-items:center;background:white!important;color:#272637!important;min-height:49px;padding:0 24px;border:0;border-radius:50px;font-size:13px;font-weight:500;cursor:pointer;opacity:1;box-shadow:0 2px 16px #100c1712}
+html body .ft-cover .ft-cover-copy button:hover{background:#f0edf7!important}
+.ft-cover[data-layout=minimal]{text-align:center}
+.ft-cover[data-layout=minimal] .ft-cover-copy p{margin-inline:auto}
+.ft-cover[data-layout=minimal] .ft-cover-bg:after{background:linear-gradient(#17121b66,transparent 32%,#100c17aa)}
+.ft-cover[data-layout=tech]{text-align:right;--side:270deg}
+.ft-cover[data-layout=tech] p{margin-left:auto}
+@media(max-width:820px){.ft-cover{min-height:65svh}}
+@media(max-width:600px){
+.ft-cover{min-height:72svh;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 34px}
+.ft-cover-name{font-size:10px;letter-spacing:.16em}
+.ft-cover-bg{background-position:62% 50%}.ft-cover-bg:after{background:linear-gradient(#20111855,transparent 34%,#1a1014c4)}
+.ft-cover-event{font-size:11px}
+html body .ft-cover:not([data-preview=true]) .ft-cover-copy h1{font-size:clamp(38px,10.8vw,60px)!important;margin-bottom:20px}
 }
+.ft-cover[data-preview=true]{min-height:100%;padding:30px 56px 48px}
 `;

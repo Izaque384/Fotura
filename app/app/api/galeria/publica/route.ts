@@ -1,3 +1,5 @@
+import { planoFotura } from "../../../../lib/billing-plans";
+import { estiloHeroEfetivo } from "../../../../lib/gallery-hero";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
@@ -56,6 +58,8 @@ export async function GET(req: NextRequest) {
       ? supabase.from("selecoes").select("fotos,finalizada,comentarios").eq("galeria", galeria).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
+  const recursos = planoFotura(["active","trialing","past_due"].includes(String(assinatura?.status ?? "active"))
+    ? String(assinatura?.plano_codigo ?? "sem_plano") : "sem_plano").recursos;
 
   if (perfilError) {
     console.error("[public-gallery] failed to load studio profile", {
@@ -129,8 +133,8 @@ export async function GET(req: NextRequest) {
       nome: (perfil.nome_estudio as string | null) ?? null,
       logo: (perfil.logo_url as string | null) ?? null,
       cor: (perfil.cor_hero as string | null) ?? null,
-      heroAtivo: Boolean(perfil.hero_galeria_ativo),
-      heroEstilo: ((perfil.hero_galeria_estilo as string | null) ?? "premium") as "minimal" | "premium" | "tech",
+      heroAtivo: Boolean(perfil.hero_galeria_ativo) && recursos.heroEstudio,
+      heroEstilo: estiloHeroEfetivo(String(perfil.hero_galeria_estilo ?? "minimal"), recursos.heroPremiumTech),
     } : { nome: null, logo: null, cor: null, heroAtivo: false, heroEstilo: "premium" },
     selecao,
   });
