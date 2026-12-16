@@ -11,26 +11,50 @@ export async function eligible(owner: string, ids?: string[]) {
   const query = db
     .from("galeria_projetos")
     .select(
-      "id,nome,slug,tem_senha,link_ate,capa_galeria_id,capa_arquivo,abertura_config,galerias!projeto_id(id,user_id,visivel,tem_senha,etapa,entrega_publicada_em,link_ate)",
+      "id,nome,slug,tem_senha,link_ate,capa_galeria_id,capa_arquivo,abertura_config",
     )
     .eq("user_id", owner)
     .order("criado_em", { ascending: false });
   const { data, error } = await (ids ? query.in("id", ids) : query);
   if (error) throw new Error("Falha ao carregar trabalhos");
-  return (data || []).flatMap((p) => {
+  // The live schema has no PostgREST relationship for galerias.projeto_id.
+  // Fetch only the cover folders and validate both ownership and membership.
+  const candidates = (data ?? []).flatMap((p) => {
+    if (p.tem_senha || dataCalendarioExpirada(p.link_ate)) return [];
     const crop = readSocialCrop(p.abertura_config);
-    const folder = p.galerias.find(
-      (g) => g.id === (crop.foto?.pastaId ?? p.capa_galeria_id),
-    );
+    const folderId = crop.foto?.pastaId ?? p.capa_galeria_id;
+    if (!folderId || (!crop.foto && !p.capa_arquivo)) return [];
+    return [{ p, folderId }];
+  });
+  const folderIds = [...new Set(candidates.map((c) => c.folderId))];
+  async function loadFolders(batch: string[]) {
+    const { data, error } = await db
+      .from("galerias")
+      .select(
+        "id,projeto_id,user_id,visivel,tem_senha,etapa,entrega_publicada_em,link_ate",
+      )
+      .eq("user_id", owner)
+      .in("id", batch);
+    if (error) throw new Error("Falha ao carregar capas");
+    return data ?? [];
+  }
+  const folders = new Map<
+    string,
+    Awaited<ReturnType<typeof loadFolders>>[number]
+  >();
+  for (let start = 0; start < folderIds.length; start += 80) {
+    for (const folder of await loadFolders(folderIds.slice(start, start + 80)))
+      folders.set(folder.id, folder);
+  }
+  return candidates.flatMap(({ p, folderId }) => {
+    const folder = folders.get(folderId);
     if (
-      p.tem_senha ||
-      dataCalendarioExpirada(p.link_ate) ||
       !folder?.visivel ||
       folder.user_id !== owner ||
+      folder.projeto_id !== p.id ||
       folder.tem_senha ||
       dataCalendarioExpirada(folder.link_ate) ||
-      folder.etapa !== "entrega" ||
-      (!crop.foto && !p.capa_arquivo)
+      folder.etapa !== "entrega"
     )
       return [];
     const revision = projectShareVersion(p);

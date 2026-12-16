@@ -28,7 +28,7 @@ test("configurações fora do intervalo não alteram os padrões", () => {
 });
 for (const width of [390, 1440])
   test(
-    "comparação e retomada na galeria de cliente " + width,
+    "comparação sem histórico de visualização na galeria de cliente " + width,
     async ({ page }) => {
       await page.setViewportSize({ width, height: 850 });
       const id = "304c3059-9afd-492f-ac93-8d286840f16e";
@@ -99,10 +99,18 @@ for (const width of [390, 1440])
       await expect(
         page.getByRole("dialog", { name: "Foto 10 de 60" }),
       ).toBeVisible();
+      expect(
+        await page.evaluate(() =>
+          Object.keys(localStorage).some((key) =>
+            key.startsWith("ft-position-v1:"),
+          ),
+        ),
+      ).toBe(false);
       await page.reload();
-      await page.getByText("Continuar da foto 10").click();
       await expect(
-        page.getByRole("dialog", { name: "Foto 10 de 60" }),
+        page.getByRole("button", { name: "Ampliar foto 01" }),
       ).toBeVisible();
+      await expect(page.getByText(/Continuar da foto/)).toHaveCount(0);
+      await expect(page.locator(".gc-lightbox")).toHaveCount(0);
     },
   );

@@ -20,8 +20,7 @@
 .dialog::backdrop {
   background: #121214;
 }
-.dialog button,
-.resume button {
+.dialog button {
   border: 0;
   background: transparent;
   color: inherit;
@@ -43,8 +42,7 @@
 .top,
 .top span,
 .top > div,
-.controls,
-.resume {
+.controls {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -102,22 +100,6 @@
   color: #c7c5ce;
   font-size: 12px;
   padding: 4px 0 max(15px, env(safe-area-inset-bottom));
-}
-.resume {
-  color: var(--ft-text);
-  background: var(--ft-surface-muted, #f2eff7);
-  padding: 6px clamp(12px, 3vw, 50px);
-  justify-content: space-between;
-}
-.resume button:first-child {
-  gap: 10px;
-  text-align: left;
-  font-size: 13px;
-}
-.resume small {
-  display: block;
-  font-weight: 400;
-  opacity: 0.8;
 }
 @media (max-width: 680px) and (orientation: portrait) {
   .pair {
