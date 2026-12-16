@@ -82,7 +82,12 @@ export async function eligible(owner: string, ids?: string[]) {
   });
 }
 export async function published(slug: string) {
-  if (!validSlug(slug)) return null;
+  if (
+    !validSlug(slug) ||
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.SUPABASE_SERVICE_ROLE_KEY
+  )
+    return null;
   const db = createServiceClient();
   const { data, error } = await db
     .from("perfis")
