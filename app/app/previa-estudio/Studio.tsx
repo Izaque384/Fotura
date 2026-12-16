@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
-  ActivityIcon,
   ArrowRightIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
@@ -13,9 +13,6 @@ import {
   ImageIcon,
   ListIcon,
   PlusIcon,
-  SettingsIcon,
-  ShoppingBagIcon,
-  UserIcon,
   CheckIcon,
 } from "../components/FoturaIcons";
 import { publicCoverFont } from "../components/PublicProjectHero";
@@ -84,8 +81,13 @@ const initial = [
   },
 ];
 type Project = (typeof initial)[number];
-const tabs = ["Painel", "Projetos", "Clientes", "Vendas", "Atividade"];
-const icons = [GridIcon, FolderIcon, UserIcon, ShoppingBagIcon, ActivityIcon];
+const tabs = [
+  "Início",
+  "Meus projetos",
+  "Clientes",
+  "Minhas vendas",
+  "Atividade",
+];
 const events = [
   { label: "Seleção finalizada", id: 3, time: "5 min", Icon: CheckIcon },
   { label: "Galeria visualizada", id: 0, time: "18 min", Icon: EyeIcon },
@@ -135,206 +137,306 @@ function Photo({ i }: { i: number }) {
     />
   );
 }
-const periods = [
-  {
-    days: ["10", "11", "12", "13", "14", "15", "16"],
-    counts: [230, 412, 329, 715, 536, 865, 781],
-    growth: "24,8",
-    downloads: 187,
-    selections: 42,
-  },
-  {
-    days: ["17/11", "22", "27", "02/12", "07", "12", "16"],
-    counts: [1020, 842, 1791, 1490, 2230, 1964, 2546],
-    growth: "18,4",
-    downloads: 694,
-    selections: 136,
-  },
+const sales = [420, 230, 780, 155];
+const money = (v: number) =>
+  v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+const months = "Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez".split(" ");
+const results = [
+  640,
+  940,
+  710,
+  1320,
+  780,
+  1190,
+  1780,
+  1230,
+  1460,
+  1920,
+  2240,
+  sales.reduce((a, b) => a + b),
 ];
-const fmt = (n: number) => n.toLocaleString("pt-BR");
-// Normalized luminance bins of the four demonstration covers.
-const histograms = [
-  [
-    19, 6, 8, 18, 14, 14, 15, 13, 13, 12, 10, 10, 13, 11, 11, 12, 11, 11, 11,
-    11, 11, 13, 11, 13, 16, 16, 20, 19, 21, 19, 20, 21, 21, 19, 19, 20, 20, 22,
-    21, 21, 20, 21, 21, 23, 20, 23, 24, 21, 22, 20, 25, 23, 26, 24, 20, 23, 18,
-    18, 15, 14, 14, 16, 18, 24,
-  ],
-  [
-    12, 11, 17, 16, 11, 11, 15, 12, 12, 13, 17, 22, 26, 23, 19, 20, 10, 6, 6, 6,
-    6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 3, 3, 3, 3,
-    3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  ],
-  [
-    14, 20, 25, 26, 24, 22, 23, 20, 19, 19, 17, 16, 15, 15, 14, 14, 14, 13, 14,
-    13, 10, 10, 9, 10, 9, 8, 8, 8, 9, 8, 7, 8, 8, 7, 7, 6, 6, 7, 6, 5, 5, 5, 5,
-    5, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 4, 3,
-  ],
-  [
-    6, 8, 18, 20, 17, 20, 22, 20, 19, 18, 14, 12, 13, 13, 13, 13, 13, 13, 14,
-    13, 12, 12, 11, 12, 12, 10, 11, 10, 11, 11, 11, 12, 13, 13, 13, 14, 14, 17,
-    18, 20, 24, 24, 24, 26, 21, 21, 20, 20, 18, 16, 12, 10, 10, 10, 9, 6, 4, 5,
-    1, 0, 0, 0, 0, 0,
-  ],
-];
-
-function Histogram({ index }: { index: number }) {
+const volumes = [32, 45, 37, 62, 39, 57, 82, 64, 73, 91, 110, 76];
+const stages = ["Em seleção", "Em edição", "Entregue"];
+function Performance({ hidden }: { hidden: boolean }) {
+  const [items, set] = useState(false),
+    [line, toggle] = useState(false),
+    [index, focus] = useState<number | null>(null);
+  const values = items ? volumes : results,
+    max = items ? 120 : 2400;
+  const coords = values.map((v, i) => [(i + 0.5) * 50, 180 - (180 * v) / max]);
+  const concealed = hidden && !items;
   return (
-    <svg viewBox="0 0 128 30" aria-hidden="true">
-      {histograms[index].map((h, i) => (
-        <rect
-          x={i * 2}
-          y={28 - h}
-          height={h}
-          width={1.55}
-          key={i}
-          fill="currentColor"
-        />
-      ))}
-      <path d="M0 30H128" stroke="currentColor" />
-    </svg>
-  );
-}
-function Insights() {
-  const [period, set] = useState(0),
-    [point, mark] = useState<number | null>(null);
-  const { days, counts, growth, downloads, selections } = periods[period];
-  const ys = counts.map((n) => 110 - (n / Math.max(...counts)) * 92);
-  const line = ys.reduce(
-    (d, y, i) =>
-      i
-        ? d +
-          " C" +
-          (i * 50 - 25) +
-          " " +
-          ys[i - 1] +
-          " " +
-          (i * 50 - 25) +
-          " " +
-          y +
-          " " +
-          i * 50 +
-          " " +
-          y
-        : "M0 " + y,
-    "",
-  );
-  const active = point ?? 6;
-  return (
-    <section className={s.chart}>
-      <div className={s.between}>
-        <h2>Visualizações</h2>
-        <select
-          aria-label="Período"
-          value={period}
-          onChange={(e) => {
-            set(+e.target.value);
-            mark(null);
-          }}
-        >
-          <option value="0">7 dias</option>
-          <option value="1">30 dias</option>
-        </select>
-      </div>
-      <div className={s.value}>
-        {fmt(point === null ? counts.reduce((a, b) => a + b) : counts[point])}
-        <span>
-          {point === null ? (
-            <>
-              <ArrowRightIcon size={13} />
-              {growth}%
-            </>
-          ) : (
-            "Dia " + days[point]
-          )}
-        </span>
-      </div>
-      <div className={s.plot} onMouseLeave={() => mark(null)}>
-        <svg
-          viewBox="-6 0 312 122"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="fill" x2="0" y2="1">
-              <stop stopColor="#9876ff" stopOpacity=".46" />
-              <stop offset="1" stopColor="#704bfa" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="edge">
-              <stop stopColor="#449cff" />
-              <stop offset=".63" stopColor="#9974ff" />
-              <stop offset="1" stopColor="#bf9eff" />
-            </linearGradient>
-          </defs>
-          {[20, 52, 84, 116].map((y) => (
-            <path
-              key={y}
-              d={"M0 " + y + "h300"}
-              stroke="currentColor"
-              strokeDasharray="2 4"
-              opacity=".22"
-            />
+    <section className={s.box}>
+      <div className={s.heading}>
+        <h2>Desempenho mensal</h2>
+        <div className={s.metrics}>
+          {["Vendas", "Fotos vendidas"].map((a, i) => (
+            <button
+              key={a}
+              aria-pressed={i === Number(items)}
+              onClick={() => set(!!i)}
+            >
+              {a}
+            </button>
           ))}
-          <path d={line + " V119 H0Z"} fill="url(#fill)" />
-          <path
-            d={line}
-            stroke="url(#edge)"
-            strokeWidth="2.6"
-            fill="none"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d={"M" + active * 50 + " " + ys[active] + "V118"}
-            stroke="#ab93fc"
-            strokeDasharray="3 3"
-          />
-          <circle
-            cx={active * 50}
-            cy={ys[active]}
-            r="4"
-            fill="#fff"
-            stroke="#936aff"
-            strokeWidth="2.5"
-          />
-        </svg>
-        {days.map((day, i) => (
-          <button
-            key={day}
-            aria-label={day + ", " + counts[i] + " visualizações"}
-            onFocus={() => mark(i)}
-            onBlur={() => mark(null)}
-            onClick={() => mark(i)}
-            onMouseEnter={() => mark(i)}
-          >
-            {day}
-          </button>
-        ))}
-      </div>
-      <div className={s.kpis}>
-        <div>
-          <span>
-            <DownloadIcon size={15} />
-            Downloads
-          </span>
-          {downloads}
         </div>
-        <div>
-          <span>
-            <CheckIcon size={15} />
-            Seleções
-          </span>
-          {selections}
+      </div>
+      <div className={s.graph}>
+        <div className={s.between}>
+          <span className={s.legend}>2026</span>
+          <div className={s.switches}>
+            {["Barras", "Linha"].map((a, i) => (
+              <button
+                key={a}
+                aria-label={a}
+                title={a}
+                aria-pressed={i === Number(line)}
+                onClick={() => toggle(!!i)}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path
+                    d={
+                      i
+                        ? "M3 3v18h18M5 15l5-7 5 4 6-8"
+                        : "M3 21h18M6 17v-5m6 5V4m6 13V8"
+                    }
+                  />
+                </svg>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div
+          className={s.plot}
+          data-hidden={concealed}
+          onMouseLeave={() => focus(null)}
+        >
+          {[4, 3, 2, 1, 0].map((n) => (
+            <div
+              key={n}
+              className={s.guide}
+              style={{ top: (4 - n) * 25 + "%" }}
+            >
+              <span>
+                {concealed
+                  ? "•••"
+                  : (items ? "" : "R$ ") +
+                    ((max * n) / 4).toLocaleString("pt-BR")}
+              </span>
+            </div>
+          ))}
+          {line && !concealed && (
+            <svg
+              className={s.line}
+              viewBox="0 0 600 180"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="wash" x2="0" y2="1">
+                  <stop stopColor="#775efa" stopOpacity=".22" />
+                  <stop offset="1" stopColor="#775efa" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d={"M25 180L" + coords.join(" ") + "L575 180Z"}
+                fill="url(#wash)"
+              />
+              <polyline
+                points={coords.join(" ")}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="2.5"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          )}
+          {values.map((n, i) => {
+            const info = concealed
+              ? "•••"
+              : items
+                ? n + " fotos"
+                : "R$ " + money(n);
+            return (
+              <button
+                key={i}
+                aria-label={months[i] + " · " + info}
+                onFocus={() => focus(i)}
+                onMouseEnter={() => focus(i)}
+                onBlur={() => focus(null)}
+                onClick={() => focus(i)}
+              >
+                <small>{months[i]}</small>
+                {!concealed &&
+                  (line ? (
+                    <i style={{ bottom: (n / max) * 100 + "%" }} />
+                  ) : (
+                    <b style={{ height: (n / max) * 100 + "%" }} />
+                  ))}
+                {index === i && (
+                  <span
+                    style={{
+                      left: i < 2 ? "0" : i > 9 ? "auto" : "50%",
+                      right: i > 9 ? 0 : "auto",
+                      transform: i >= 2 && i <= 9 ? "translateX(-50%)" : "none",
+                    }}
+                  >
+                    {info}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
+function Overview({
+  projects,
+  hidden,
+  go,
+  storage,
+}: {
+  projects: Project[];
+  hidden: boolean;
+  go: (n: number, phase?: string, recent?: boolean) => void;
+  storage: () => void;
+}) {
+  const counts = stages.map(
+    (a) => projects.filter((p) => p.phase === a).length,
+  );
+  const [range, period] = useState(0);
+  const stats = range
+    ? counts.map(
+        (_, i) =>
+          projects.filter(
+            (p) => p.phase === stages[i] && (p.pic < 3 || !p.count),
+          ).length,
+      )
+    : counts;
+  const total = stats.reduce((a, b) => a + b);
+  const colors = ["#6553f4", "#289dfa", "#48bfa1"];
+  return (
+    <>
+      <section className={s.box}>
+        <div className={s.heading}>
+          <h2>Suas vendas</h2>
+          <button onClick={() => go(3)}>
+            Ver vendas <ArrowRightIcon size={15} />
+          </button>
+        </div>
+        <div className={s.totals}>
+          {["Hoje", "Últimos 7 dias", "Mês atual", "Este ano"].map((a, i) => (
+            <div key={a}>
+              <small>{a}</small>
+              <strong>
+                {hidden ? (
+                  "••••"
+                ) : (
+                  <>
+                    <em>R$</em>{" "}
+                    {money(
+                      [420, 650, results[11], results.reduce((a, b) => a + b)][
+                        i
+                      ],
+                    )}
+                  </>
+                )}
+              </strong>
+              <small>
+                <ImageIcon size={15} />
+                {[20, 32, 76, volumes.reduce((a, b) => a + b)][i]} fotos
+              </small>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className={s.box}>
+        <div className={s.heading}>
+          <h2>Armazenamento</h2>
+          <button onClick={storage}>
+            Ver detalhes <ArrowRightIcon size={15} />
+          </button>
+        </div>
+        <div className={s.space}>
+          <div className={s.between}>
+            <strong>
+              64,2 <em>GB</em>
+            </strong>
+            <small>de 100 GB</small>
+          </div>
+          <div className={s.meter} />
+          <small>35,8 GB disponíveis</small>
+        </div>
+      </section>
+      <Performance hidden={hidden} />
+      <section className={s.box}>
+        <div className={s.heading}>
+          <h2>Projetos por etapa</h2>
+          <select
+            aria-label="Filtrar projetos por período"
+            value={range}
+            onChange={(e) => period(+e.target.value)}
+          >
+            <option value="0">Todo o período</option>
+            <option value="1">Últimos 7 dias</option>
+          </select>
+        </div>
+        <div className={s.summary}>
+          <div className={s.donut}>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              {stats.map((n, i) => (
+                <circle
+                  key={i}
+                  cx="60"
+                  cy="60"
+                  r="49"
+                  fill="none"
+                  stroke={colors[i]}
+                  style={{ strokeWidth: 16 }}
+                  pathLength={100}
+                  strokeDasharray={
+                    Math.max(0, (n / total) * 100 - 0.6) + " 100"
+                  }
+                  strokeDashoffset={
+                    (-stats.slice(0, i).reduce((a, b) => a + b, 0) / total) *
+                    100
+                  }
+                />
+              ))}
+            </svg>
+            <strong>{total}</strong>
+            <small>Projetos</small>
+          </div>
+          <div>
+            {stages.map((a, i) => (
+              <button key={a} onClick={() => go(1, a, !!range)}>
+                <i style={{ background: colors[i] }} />
+                {i === 2 ? "Entregues" : a}
+                <b>{stats[i]}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
 export default function Studio() {
-  const [light, theme] = useState(false),
-    [mini, collapse] = useState(false),
-    [drawer, toggle] = useState(false),
+  const [light, theme] = useState(true),
+    [recent, limit] = useState(false),
     [tab, change] = useState(0),
-    [slide, shift] = useState(0),
+    [hidden, hide] = useState(false),
+    [category, setCategory] = useState("Casamento"),
     [projects, save] = useState(initial),
     [target, open] = useState<Project | null>(null),
     [modal, show] = useState(""),
@@ -344,10 +446,10 @@ export default function Studio() {
     [photo, view] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   function navigate(n: number) {
-    toggle(false);
     open(null);
     change(n);
     pick("Todos");
+    limit(false);
     search("");
     window.scrollTo(0, 0);
   }
@@ -357,7 +459,7 @@ export default function Studio() {
     dialog.current?.close();
   }
   function popup(title: string) {
-    toggle(false);
+    if (title === "Novo projeto") setCategory("Casamento");
     show(title);
     search("");
     dialog.current?.showModal();
@@ -368,12 +470,11 @@ export default function Studio() {
         e.preventDefault();
         popup("Buscar");
       }
-      if (e.key === "Escape") toggle(false);
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  const hero = initial[slide];
+
   const match = (p: Project) =>
     p.name.toLowerCase().includes(query.toLowerCase());
   function cards(group: Project[]) {
@@ -417,6 +518,7 @@ export default function Studio() {
   }
   const matches = projects
     .filter(match)
+    .filter((p) => !recent || p.pic < 3 || !p.count)
     .filter((p) => filter === "Todos" || filter === p.phase);
   const photos =
     target?.pic === 0 ? [0, 6, 4, 7, 8, 9] : target?.count ? [target.pic] : [];
@@ -425,217 +527,124 @@ export default function Studio() {
       data-no-i18n=""
       className={s.studio + " " + publicCoverFont.variable}
       data-light={light}
-      data-mini={mini}
-      data-open={drawer}
     >
-      {drawer && (
-        <button
-          className={s.scrim}
-          aria-label="Fechar menu"
-          onClick={() => toggle(false)}
-        />
-      )}
-      <aside>
-        <button
-          className={s.logo}
-          onClick={() => navigate(0)}
-          aria-label="Fotura"
-        >
-          <img src="/favicon.svg" alt="" />
-          <b>FOTURA</b>
-        </button>
-        <nav>
-          <small>Estúdio</small>
-          {tabs.map((label, i) => {
-            const I = icons[i];
-            return (
-              <button
-                key={i}
-                aria-label={label}
-                title={label}
-                aria-current={tab === i ? "page" : undefined}
-                onClick={() => navigate(i)}
-              >
-                <I size={20} />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-          <small>Preferências</small>
-          <button aria-label="Portfólio" onClick={() => popup("Portfólio")}>
-            <ImageIcon size={20} />
-            <span>Portfólio</span>
-          </button>
-          <button
-            aria-label="Configurações"
-            onClick={() => popup("Configurações")}
-          >
-            <SettingsIcon size={20} />
-            <span>Configurações</span>
-          </button>
-        </nav>
-        <div className={s.space}>
-          <div>
-            <Icon name="cloud" />
-            Armazenamento
-          </div>
-          <div className={s.meter} />
-          <small>
-            <b>64,2 GB</b> de 100 GB
-          </small>
-        </div>
-        <button
-          className={s.account}
-          onClick={() => popup("Meu perfil")}
-          aria-label="Meu perfil"
-        >
-          <i>IJ</i>
-          <span>
-            Izaque & Julia<small>Plano Studio</small>
-          </span>
-          <ChevronRightIcon size={16} />
-        </button>
-      </aside>
+      {" "}
       <div className={s.shell}>
         <header>
-          <button
-            className={s.menu}
-            aria-label="Menu"
-            onClick={() =>
-              window.innerWidth <= 960 ? toggle(!drawer) : collapse(!mini)
-            }
-          >
-            <Icon name="panel" />
-          </button>
-          <button
-            className={s.mobileLogo}
-            aria-label="Início"
-            onClick={() => navigate(0)}
-          >
-            <img src="/favicon.svg" alt="" />
-            FOTURA
-          </button>
-          <div className={s.crumb}>
-            Estúdio <ChevronRightIcon size={14} /> <b>{tabs[tab]}</b>
+          <div className={s.bar}>
+            <button
+              className={s.logo}
+              onClick={() => navigate(0)}
+              aria-label="Fotura"
+            >
+              <img src="/favicon.svg" alt="" />
+              FOTURA
+            </button>
+            <button
+              onClick={() => popup("Buscar")}
+              aria-label="Buscar"
+              title="Buscar"
+            >
+              <Icon name="search" />
+            </button>
+            <button
+              aria-label={light ? "Tema escuro" : "Tema claro"}
+              onClick={() => theme(!light)}
+            >
+              <Icon name={light ? "moon" : "sun"} />
+            </button>
+            <button
+              className={s.bell}
+              aria-label="Notificações"
+              onClick={() => navigate(4)}
+            >
+              <Icon name="bell" />
+            </button>
+            <button
+              className={s.account}
+              onClick={() => popup("Meu perfil")}
+              aria-label="Meu perfil"
+            >
+              <i>IJ</i>
+              <span>Izaque & Julia</span>
+              <ChevronDownIcon size={16} />
+            </button>
           </div>
-          <button
-            className={s.search}
-            onClick={() => popup("Buscar")}
-            aria-label="Buscar"
-          >
-            <Icon name="search" />
-            <span>Buscar projetos</span>
-            <kbd>⌘ K</kbd>
-          </button>
-          <button
-            aria-label={light ? "Tema escuro" : "Tema claro"}
-            onClick={() => theme(!light)}
-          >
-            <Icon name={light ? "moon" : "sun"} />
-          </button>
-          <button
-            className={s.bell}
-            aria-label="Notificações"
-            onClick={() => navigate(4)}
-          >
-            <Icon name="bell" />
-          </button>
+          <nav>
+            {tabs.map((a, i) => (
+              <button
+                key={a}
+                aria-current={i === tab ? "page" : undefined}
+                onClick={() => navigate(i)}
+              >
+                {a}
+              </button>
+            ))}
+            <button onClick={() => popup("Portfólio")}>Portfólio</button>
+            <button onClick={() => popup("Configurações")}>
+              Configurações
+            </button>
+          </nav>
         </header>
         <main key={target?.name || tab}>
           <div className={s.title}>
             <div>
-              {target ? (
+              {target && (
                 <button onClick={() => navigate(1)}>
                   <ChevronLeftIcon size={15} />
                   Projetos
                 </button>
-              ) : (
-                <small>
-                  {tab === 0
-                    ? "Quarta-feira, 16 de dezembro"
-                    : "Estúdio / Fotura"}
-                </small>
               )}
-              <h1>
-                {target ? (
-                  target.name
-                ) : tab === 0 ? (
-                  <>
-                    Boa noite, <em>Izaque</em>
-                  </>
-                ) : (
-                  tabs[tab]
-                )}
-              </h1>
+              <h1>{target?.name || (tab === 0 ? "Visão geral" : tabs[tab])}</h1>
             </div>
-            {tab < 2 && !target && (
+            {(tab === 0 || tab === 3) && (
               <button
-                className={s.primary}
-                onClick={() => popup("Novo projeto")}
+                className={s.eye}
+                aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
+                title={hidden ? "Mostrar valores" : "Ocultar valores"}
+                onClick={() => hide(!hidden)}
               >
-                <PlusIcon />
-                Novo projeto
+                <EyeIcon size={22} />
+                {hidden && <i />}
               </button>
+            )}
+            {tab < 2 && !target && (
+              <div className={s.split}>
+                <button onClick={() => popup("Novo projeto")}>
+                  <PlusIcon size={17} />
+                  Novo projeto
+                </button>
+                <button
+                  aria-label="Mais opções de criação"
+                  onClick={() => popup("Criar por categoria")}
+                >
+                  <ChevronDownIcon size={17} />
+                </button>
+              </div>
             )}
           </div>
           {tab === 0 ? (
             <div className={s.dashboard}>
-              <div className={s.hero}>
-                <div key={slide} className={s.back}>
-                  <Photo i={hero.pic} />
-                </div>
-                <div className={s.hud}>
-                  <Icon name="focus" />
-                  Projeto em foco
-                </div>
-                <button
-                  className={s.hist}
-                  aria-label="Histograma da capa"
-                  title="Histograma da capa"
-                  onClick={() => popup("Histograma da capa")}
-                >
-                  <Histogram index={slide} />
-                </button>
-                <div className={s.caption}>
-                  <small>
-                    {hero.type} <span>/</span> {hero.count} fotos
-                  </small>
-                  <h2>{hero.name}</h2>
-                  <button onClick={() => choose(hero)}>
-                    Abrir projeto <ArrowRightIcon size={16} />
-                  </button>
-                </div>
-                <div className={s.carousel}>
-                  0{slide + 1}{" "}
-                  <span>
-                    <b style={{ width: (slide + 1) * 25 + "%" }} />
-                  </span>
-                  04
-                  <button
-                    aria-label="Projeto anterior"
-                    onClick={() => shift((slide + 3) % 4)}
-                  >
-                    <ChevronLeftIcon />
-                  </button>
-                  <button
-                    aria-label="Próximo projeto"
-                    onClick={() => shift((slide + 1) % 4)}
-                  >
-                    <ChevronRightIcon />
-                  </button>
-                </div>
-              </div>
-              <Insights />
-              <section>
+              <Overview
+                projects={projects}
+                hidden={hidden}
+                storage={() => popup("Armazenamento")}
+                go={(n, a, restrict) => {
+                  navigate(n);
+                  if (a) pick(a);
+                  limit(!!restrict);
+                }}
+              />
+              <section className={s.box}>
                 <div className={s.heading}>
                   <h2>Projetos recentes</h2>
                   <button onClick={() => navigate(1)}>
                     Ver todos <ArrowRightIcon size={15} />
                   </button>
                 </div>
-                {cards(projects.filter((p) => p !== hero).slice(0, 3))}
+                {cards(projects.slice(0, 3))}
               </section>
-              <section>
+              <section className={s.box}>
                 <div className={s.heading}>
                   <h2>Atividade recente</h2>
                   <button onClick={() => navigate(4)}>
@@ -692,6 +701,11 @@ export default function Studio() {
                   {list ? <GridIcon /> : <ListIcon />}
                 </button>
               </div>
+              {recent && (
+                <button className={s.clear} onClick={() => limit(false)}>
+                  Últimos 7 dias <CloseIcon size={14} />
+                </button>
+              )}{" "}
               {cards(matches)}
               {!matches.length && <p>Nenhum projeto nesta etapa.</p>}
             </>
@@ -709,7 +723,9 @@ export default function Studio() {
                   <span>
                     {tab === 2
                       ? p.phase
-                      : ["R$ 420,00", "R$ 230,00", "R$ 780,00", "R$ 155,00"][i]}
+                      : hidden
+                        ? "••••"
+                        : "R$ " + money(sales[i])}
                   </span>
                   <ChevronRightIcon />
                 </button>
@@ -778,7 +794,7 @@ export default function Studio() {
               </label>
               <label>
                 Tipo
-                <select name="tipo">
+                <select name="tipo" defaultValue={category}>
                   {[
                     "Casamento",
                     "Editorial",
@@ -795,16 +811,35 @@ export default function Studio() {
               </p>
               <button className={s.primary}>Criar projeto</button>
             </form>
-          ) : modal === "Histograma da capa" ? (
-            <div className={s.scope}>
-              <Photo i={slide} />
-              <Histogram index={slide} />
-              <div className={s.between}>
-                <small>Sombras</small>
-                <small>Meios-tons</small>
-                <small>Altas luzes</small>
-              </div>
-              <p>Distribuição da luminosidade na capa de {hero.name}.</p>
+          ) : modal === "Armazenamento" ? (
+            <div className={s.choices}>
+              <p>64,2 GB usados de 100 GB</p>
+              <div className={s.meter} />
+              {initial.map((p, i) => (
+                <button key={i} onClick={() => choose(p)}>
+                  {p.name}
+                  <span>
+                    {["19,4", "4,8", "12,6", "8,4", "15,2", "3,8"][i]} GB
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : modal === "Criar por categoria" ? (
+            <div className={s.choices}>
+              {["Casamento", "Editorial", "Ensaio", "Retrato", "Evento"].map(
+                (t) => (
+                  <button
+                    key={t}
+                    onClick={() => {
+                      setCategory(t);
+                      show("Novo projeto");
+                    }}
+                  >
+                    {t}
+                    <ChevronRightIcon />
+                  </button>
+                ),
+              )}
             </div>
           ) : modal === "Fotografia" && photo !== null ? (
             <Photo i={photo} />
