@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ConfigAbertura, FotoAbertura, FotoAberturaPublica } from "../../lib/cinematic-intro";
 import ProjectCinematicIntro from "../components/ProjectCinematicIntro";
-import { createClient } from "../../lib/supabase-client";
-import { VIDEO_ABERTURA_BUCKET, VIDEO_ABERTURA_MAX_BYTES } from "../../lib/cinematic-intro";
+import { VIDEO_ABERTURA_MAX_BYTES } from "../../lib/cinematic-intro";
 import { prepararMp4ParaWeb } from "../../lib/mp4-fast-start";
 
 type Pasta = { id: string; titulo: string; visivel: boolean; qtd: number };
@@ -157,13 +156,6 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
           method: "PUT", headers: { "Content-Type": "video/mp4", "If-None-Match": "*" }, body: file,
         });
         if (!uploaded.ok) throw new Error("Falha no envio do vídeo ao R2. Tente novamente.");
-      } else if (dados.provider === undefined && typeof dados.token === "string") {
-        // Legacy projects remain in Supabase only while the migration is disabled.
-        const storage = createClient().storage.from(VIDEO_ABERTURA_BUCKET);
-        const { error: erroUpload } = await storage.uploadToSignedUrl(dados.path, dados.token, file, {
-          contentType: "video/mp4", cacheControl: "3600",
-        });
-        if (erroUpload) throw new Error("Falha no envio do vídeo. Tente novamente.");
       } else {
         // Never silently fall back to Supabase after a malformed R2 response.
         throw new Error("Destino de armazenamento inválido. Nenhum vídeo foi enviado.");
