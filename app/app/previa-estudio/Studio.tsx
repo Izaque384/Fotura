@@ -29,6 +29,9 @@ const covers = [
     "1511795409834-ef04bbd61622",
     "1511285560929-80b456fea0bc",
     "1517457373958-b7bdd4587205",
+    "1777312379304-e958accc0fa9",
+    "1647900748342-7631ef9c9429",
+    "1780291116326-36096428e499",
   ].map(
     (id) =>
       "https://images.unsplash.com/photo-" +
@@ -41,7 +44,7 @@ const initial = [
     name: "Marina & Rafael",
     type: "Casamento",
     count: 482,
-    phase: "Em seleção",
+    phase: "Pronta para entrega",
     pic: 0,
   },
   {
@@ -70,7 +73,7 @@ const initial = [
     type: "Casamento",
     count: 380,
     phase: "Entregue",
-    pic: 4,
+    pic: 12,
   },
   {
     name: "Clara Alves",
@@ -81,13 +84,15 @@ const initial = [
   },
 ];
 type Project = (typeof initial)[number];
-const tabs = [
-  "Início",
-  "Meus projetos",
-  "Clientes",
-  "Minhas vendas",
-  "Atividade",
-];
+const tabs = ["Estúdio", "Projetos", "Clientes", "Vendas", "Atividade"];
+const ready = "Pronta para entrega";
+function nextStep(p: Project) {
+  if (!p.count) return "Adicionar fotografias";
+  if (p.phase === ready) return "Revisar entrega";
+  if (p.phase === "Entregue") return "Ver galeria";
+  if (p.phase === "Em seleção") return "12 fotos selecionadas";
+  return p.pic === 3 ? "Seleção finalizada" : "Em edição";
+}
 const events = [
   { label: "Seleção finalizada", id: 3, time: "5 min", Icon: CheckIcon },
   { label: "Galeria visualizada", id: 0, time: "18 min", Icon: EyeIcon },
@@ -138,305 +143,11 @@ function Photo({ i }: { i: number }) {
   );
 }
 const sales = [420, 230, 780, 155];
-const money = (v: number) =>
-  v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
-const months = "Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez".split(" ");
-const results = [
-  640,
-  940,
-  710,
-  1320,
-  780,
-  1190,
-  1780,
-  1230,
-  1460,
-  1920,
-  2240,
-  sales.reduce((a, b) => a + b),
-];
-const volumes = [32, 45, 37, 62, 39, 57, 82, 64, 73, 91, 110, 76];
-const stages = ["Em seleção", "Em edição", "Entregue"];
-function Performance({ hidden }: { hidden: boolean }) {
-  const [items, set] = useState(false),
-    [line, toggle] = useState(false),
-    [index, focus] = useState<number | null>(null);
-  const values = items ? volumes : results,
-    max = items ? 120 : 2400;
-  const coords = values.map((v, i) => [(i + 0.5) * 50, 180 - (180 * v) / max]);
-  const concealed = hidden && !items;
-  return (
-    <section className={s.box}>
-      <div className={s.heading}>
-        <h2>Desempenho mensal</h2>
-        <div className={s.metrics}>
-          {["Vendas", "Fotos vendidas"].map((a, i) => (
-            <button
-              key={a}
-              aria-pressed={i === Number(items)}
-              onClick={() => set(!!i)}
-            >
-              {a}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className={s.graph}>
-        <div className={s.between}>
-          <span className={s.legend}>2026</span>
-          <div className={s.switches}>
-            {["Barras", "Linha"].map((a, i) => (
-              <button
-                key={a}
-                aria-label={a}
-                title={a}
-                aria-pressed={i === Number(line)}
-                onClick={() => toggle(!!i)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path
-                    d={
-                      i
-                        ? "M3 3v18h18M5 15l5-7 5 4 6-8"
-                        : "M3 21h18M6 17v-5m6 5V4m6 13V8"
-                    }
-                  />
-                </svg>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div
-          className={s.plot}
-          data-hidden={concealed}
-          onMouseLeave={() => focus(null)}
-        >
-          {[4, 3, 2, 1, 0].map((n) => (
-            <div
-              key={n}
-              className={s.guide}
-              style={{ top: (4 - n) * 25 + "%" }}
-            >
-              <span>
-                {concealed
-                  ? "•••"
-                  : (items ? "" : "R$ ") +
-                    ((max * n) / 4).toLocaleString("pt-BR")}
-              </span>
-            </div>
-          ))}
-          {line && !concealed && (
-            <svg
-              className={s.line}
-              viewBox="0 0 600 180"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="wash" x2="0" y2="1">
-                  <stop stopColor="#775efa" stopOpacity=".22" />
-                  <stop offset="1" stopColor="#775efa" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path
-                d={"M25 180L" + coords.join(" ") + "L575 180Z"}
-                fill="url(#wash)"
-              />
-              <polyline
-                points={coords.join(" ")}
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="2.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-          )}
-          {values.map((n, i) => {
-            const info = concealed
-              ? "•••"
-              : items
-                ? n + " fotos"
-                : "R$ " + money(n);
-            return (
-              <button
-                key={i}
-                aria-label={months[i] + " · " + info}
-                onFocus={() => focus(i)}
-                onMouseEnter={() => focus(i)}
-                onBlur={() => focus(null)}
-                onClick={() => focus(i)}
-              >
-                <small>{months[i]}</small>
-                {!concealed &&
-                  (line ? (
-                    <i style={{ bottom: (n / max) * 100 + "%" }} />
-                  ) : (
-                    <b style={{ height: (n / max) * 100 + "%" }} />
-                  ))}
-                {index === i && (
-                  <span
-                    style={{
-                      left: i < 2 ? "0" : i > 9 ? "auto" : "50%",
-                      right: i > 9 ? 0 : "auto",
-                      transform: i >= 2 && i <= 9 ? "translateX(-50%)" : "none",
-                    }}
-                  >
-                    {info}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-function Overview({
-  projects,
-  hidden,
-  go,
-  storage,
-}: {
-  projects: Project[];
-  hidden: boolean;
-  go: (n: number, phase?: string, recent?: boolean) => void;
-  storage: () => void;
-}) {
-  const counts = stages.map(
-    (a) => projects.filter((p) => p.phase === a).length,
-  );
-  const [range, period] = useState(0);
-  const stats = range
-    ? counts.map(
-        (_, i) =>
-          projects.filter(
-            (p) => p.phase === stages[i] && (p.pic < 3 || !p.count),
-          ).length,
-      )
-    : counts;
-  const total = stats.reduce((a, b) => a + b);
-  const colors = ["#6553f4", "#289dfa", "#48bfa1"];
-  return (
-    <>
-      <section className={s.box}>
-        <div className={s.heading}>
-          <h2>Suas vendas</h2>
-          <button onClick={() => go(3)}>
-            Ver vendas <ArrowRightIcon size={15} />
-          </button>
-        </div>
-        <div className={s.totals}>
-          {["Hoje", "Últimos 7 dias", "Mês atual", "Este ano"].map((a, i) => (
-            <div key={a}>
-              <small>{a}</small>
-              <strong>
-                {hidden ? (
-                  "••••"
-                ) : (
-                  <>
-                    <em>R$</em>{" "}
-                    {money(
-                      [420, 650, results[11], results.reduce((a, b) => a + b)][
-                        i
-                      ],
-                    )}
-                  </>
-                )}
-              </strong>
-              <small>
-                <ImageIcon size={15} />
-                {[20, 32, 76, volumes.reduce((a, b) => a + b)][i]} fotos
-              </small>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className={s.box}>
-        <div className={s.heading}>
-          <h2>Armazenamento</h2>
-          <button onClick={storage}>
-            Ver detalhes <ArrowRightIcon size={15} />
-          </button>
-        </div>
-        <div className={s.space}>
-          <div className={s.between}>
-            <strong>
-              64,2 <em>GB</em>
-            </strong>
-            <small>de 100 GB</small>
-          </div>
-          <div className={s.meter} />
-          <small>35,8 GB disponíveis</small>
-        </div>
-      </section>
-      <Performance hidden={hidden} />
-      <section className={s.box}>
-        <div className={s.heading}>
-          <h2>Projetos por etapa</h2>
-          <select
-            aria-label="Filtrar projetos por período"
-            value={range}
-            onChange={(e) => period(+e.target.value)}
-          >
-            <option value="0">Todo o período</option>
-            <option value="1">Últimos 7 dias</option>
-          </select>
-        </div>
-        <div className={s.summary}>
-          <div className={s.donut}>
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              {stats.map((n, i) => (
-                <circle
-                  key={i}
-                  cx="60"
-                  cy="60"
-                  r="49"
-                  fill="none"
-                  stroke={colors[i]}
-                  style={{ strokeWidth: 16 }}
-                  pathLength={100}
-                  strokeDasharray={
-                    Math.max(0, (n / total) * 100 - 0.6) + " 100"
-                  }
-                  strokeDashoffset={
-                    (-stats.slice(0, i).reduce((a, b) => a + b, 0) / total) *
-                    100
-                  }
-                />
-              ))}
-            </svg>
-            <strong>{total}</strong>
-            <small>Projetos</small>
-          </div>
-          <div>
-            {stages.map((a, i) => (
-              <button key={a} onClick={() => go(1, a, !!range)}>
-                <i style={{ background: colors[i] }} />
-                {i === 2 ? "Entregues" : a}
-                <b>{stats[i]}</b>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
 export default function Studio() {
   const [light, theme] = useState(true),
-    [recent, limit] = useState(false),
+    [finished, finish] = useState(false),
     [tab, change] = useState(0),
     [hidden, hide] = useState(false),
-    [category, setCategory] = useState("Casamento"),
     [projects, save] = useState(initial),
     [target, open] = useState<Project | null>(null),
     [modal, show] = useState(""),
@@ -449,17 +160,15 @@ export default function Studio() {
     open(null);
     change(n);
     pick("Todos");
-    limit(false);
+
     search("");
     window.scrollTo(0, 0);
   }
   function choose(p: Project) {
     navigate(1);
     open(p);
-    dialog.current?.close();
   }
   function popup(title: string) {
-    if (title === "Novo projeto") setCategory("Casamento");
     show(title);
     search("");
     dialog.current?.showModal();
@@ -481,7 +190,7 @@ export default function Studio() {
     return (
       <div className={s.cards} data-list={tab === 1 && list}>
         {group.map((p, i) => (
-          <button key={i} onClick={() => choose(p)}>
+          <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
             <div className={s.thumb}>
               <Photo i={p.pic} />
               <span data-phase={p.phase}>{p.phase}</span>
@@ -501,34 +210,68 @@ export default function Studio() {
   function feed() {
     return (
       <div className={s.feed}>
-        {events.slice(0, tab === 0 ? 3 : 5).map(({ label, id, time, Icon }) => (
-          <button key={label} onClick={() => choose(initial[id])}>
-            <i>
-              <Icon size={17} />
-            </i>
-            <div>
-              <strong>{label}</strong>
-              <small>{initial[id].name}</small>
-            </div>
-            <time>{time}</time>
-          </button>
-        ))}
+        {(delivered
+          ? [
+              {
+                label: "Entrega simulada",
+                id: 0,
+                time: "Agora",
+                Icon: CheckIcon,
+              },
+              ...events,
+            ]
+          : events
+        )
+          .slice(0, tab === 0 ? 4 : 6)
+          .map(({ label, id, time, Icon }) => (
+            <button
+              key={label}
+              onClick={() =>
+                choose(projects.find((p) => p.pic === initial[id].pic)!)
+              }
+            >
+              <i>
+                <Icon size={17} />
+              </i>
+              <div>
+                <strong>{label}</strong>
+                <small>{initial[id].name}</small>
+              </div>
+              <time>{time}</time>
+            </button>
+          ))}
       </div>
     );
   }
   const matches = projects
     .filter(match)
-    .filter((p) => !recent || p.pic < 3 || !p.count)
+
     .filter((p) => filter === "Todos" || filter === p.phase);
+  const delivered = projects.some((p) => p.pic === 0 && p.phase === "Entregue");
+  const queue = projects
+    .filter((p) => (p.phase === "Entregue") === finished)
+    .sort((a, b) => Number(b.phase === ready) - Number(a.phase === ready));
   const photos =
-    target?.pic === 0 ? [0, 6, 4, 7, 8, 9] : target?.count ? [target.pic] : [];
+    target?.pic === 0
+      ? [0, 11, 6, 4, 7, 8]
+      : target?.pic === 12
+        ? [12, 10]
+        : target?.count
+          ? [target.pic]
+          : [];
+  function complete() {
+    if (!target || target.phase !== ready) return;
+    const done = { ...target, phase: "Entregue" };
+    save(projects.map((p) => (p === target ? done : p)));
+    open(done);
+    dialog.current?.close();
+  }
   return (
     <div
       data-no-i18n=""
       className={s.studio + " " + publicCoverFont.variable}
       data-light={light}
     >
-      {" "}
       <div className={s.shell}>
         <header>
           <div className={s.bar}>
@@ -540,6 +283,24 @@ export default function Studio() {
               <img src="/favicon.svg" alt="" />
               FOTURA
             </button>
+            <nav>
+              {[0, 1, 2, 4].map((i) => (
+                <button
+                  key={i}
+                  aria-current={tab === i ? "page" : undefined}
+                  onClick={() => navigate(i)}
+                >
+                  {tabs[i]}
+                </button>
+              ))}
+              <button onClick={() => popup("Portfólio")}>Portfólio</button>
+              <button
+                aria-current={tab === 3 ? "page" : undefined}
+                onClick={() => navigate(3)}
+              >
+                Vendas
+              </button>
+            </nav>
             <button
               onClick={() => popup("Buscar")}
               aria-label="Buscar"
@@ -562,7 +323,7 @@ export default function Studio() {
             </button>
             <button
               className={s.account}
-              onClick={() => popup("Meu perfil")}
+              onClick={() => popup("Meu estúdio")}
               aria-label="Meu perfil"
             >
               <i>IJ</i>
@@ -570,21 +331,6 @@ export default function Studio() {
               <ChevronDownIcon size={16} />
             </button>
           </div>
-          <nav>
-            {tabs.map((a, i) => (
-              <button
-                key={a}
-                aria-current={i === tab ? "page" : undefined}
-                onClick={() => navigate(i)}
-              >
-                {a}
-              </button>
-            ))}
-            <button onClick={() => popup("Portfólio")}>Portfólio</button>
-            <button onClick={() => popup("Configurações")}>
-              Configurações
-            </button>
-          </nav>
         </header>
         <main key={target?.name || tab}>
           <div className={s.title}>
@@ -595,9 +341,11 @@ export default function Studio() {
                   Projetos
                 </button>
               )}
-              <h1>{target?.name || (tab === 0 ? "Visão geral" : tabs[tab])}</h1>
+              <h1>
+                {target?.name || (tab === 0 ? "Galerias recentes" : tabs[tab])}
+              </h1>
             </div>
-            {(tab === 0 || tab === 3) && (
+            {tab === 3 && (
               <button
                 className={s.eye}
                 aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
@@ -614,46 +362,95 @@ export default function Studio() {
                   <PlusIcon size={17} />
                   Novo projeto
                 </button>
-                <button
-                  aria-label="Mais opções de criação"
-                  onClick={() => popup("Criar por categoria")}
-                >
-                  <ChevronDownIcon size={17} />
-                </button>
               </div>
             )}
           </div>
           {tab === 0 ? (
-            <div className={s.dashboard}>
-              <Overview
-                projects={projects}
-                hidden={hidden}
-                storage={() => popup("Armazenamento")}
-                go={(n, a, restrict) => {
-                  navigate(n);
-                  if (a) pick(a);
-                  limit(!!restrict);
-                }}
-              />
-              <section className={s.box}>
-                <div className={s.heading}>
-                  <h2>Projetos recentes</h2>
-                  <button onClick={() => navigate(1)}>
-                    Ver todos <ArrowRightIcon size={15} />
-                  </button>
-                </div>
-                {cards(projects.slice(0, 3))}
-              </section>
-              <section className={s.box}>
-                <div className={s.heading}>
-                  <h2>Atividade recente</h2>
-                  <button onClick={() => navigate(4)}>
-                    Ver tudo <ArrowRightIcon size={15} />
-                  </button>
-                </div>
-                {feed()}
-              </section>
-            </div>
+            <>
+              <div className={s.featured}>
+                {[0, 1, 4].map((i) => {
+                  const p = projects.find(
+                    (item) => item.pic === initial[i].pic,
+                  )!;
+                  return (
+                    <button key={p.pic} onClick={() => {choose(p);dialog.current?.close()}}>
+                      <Photo i={p.pic} />
+                      <span className={s.stage} data-phase={p.phase}>
+                        {p.phase}
+                      </span>
+                      <div className={s.label}>
+                        <strong>{p.name}</strong>
+                        <small>
+                          {p.type} <span>·</span> {p.count} fotos
+                        </small>
+                      </div>
+                      <i>
+                        <ArrowRightIcon size={18} />
+                      </i>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className={s.work}>
+                <section>
+                  <div className={s.heading}>
+                    <h2>Fila de entregas</h2>
+                    <button onClick={() => navigate(1)}>
+                      Todos os projetos <ArrowRightIcon size={16} />
+                    </button>
+                  </div>
+                  <div className={s.track}>
+                    {["Em andamento", "Entregues"].map((a, i) => (
+                      <button
+                        key={a}
+                        aria-pressed={finished === !!i}
+                        onClick={() => finish(!!i)}
+                      >
+                        {a}{" "}
+                        <span>
+                          {
+                            projects.filter(
+                              (p) => (p.phase === "Entregue") === !!i,
+                            ).length
+                          }
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className={s.queue}>
+                    {queue.map((p, i) => (
+                      <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
+                        {p.count ? (
+                          <Photo i={p.pic} />
+                        ) : (
+                          <i>
+                            <ImageIcon />
+                          </i>
+                        )}
+                        <div>
+                          <strong>{p.name}</strong>
+                          <small>
+                            {p.count} fotos · {p.type}
+                          </small>
+                        </div>
+                        <span>{nextStep(p)}</span>
+                        <ChevronRightIcon size={17} />
+                      </button>
+                    ))}
+                    {!queue.length && <p>Nenhum projeto nesta etapa.</p>}
+                  </div>
+                </section>
+                <section>
+                  <div className={s.heading}>
+                    <h2>Atividade recente</h2>
+                    <button onClick={() => navigate(4)}>
+                      Ver tudo <ArrowRightIcon size={16} />
+                    </button>
+                  </div>
+                  {feed()}
+                </section>
+              </div>
+            </>
           ) : target ? (
             <>
               <div className={s.heading}>
@@ -662,6 +459,29 @@ export default function Studio() {
                 </h2>
                 <small>{target.phase}</small>
               </div>
+              {target.count > 0 && (
+                <div className={s.review}>
+                  <span>
+                    {target.phase === ready
+                      ? "Confira a galeria antes de entregar."
+                      : target.pic === 0 && delivered
+                        ? "Entrega simulada. Nenhuma mensagem foi enviada."
+                        : nextStep(target)}
+                  </span>
+                  <button onClick={() => popup("Visão do cliente")}>
+                    <EyeIcon />
+                    Ver como cliente
+                  </button>
+                  {target.phase === ready && (
+                    <button
+                      className={s.primary}
+                      onClick={() => popup("Simular entrega")}
+                    >
+                      Revisar entrega <ArrowRightIcon size={16} />
+                    </button>
+                  )}
+                </div>
+              )}
               <div className={s.photos}>
                 {photos.map((idx, i) => (
                   <button
@@ -685,15 +505,17 @@ export default function Studio() {
           ) : tab === 1 ? (
             <>
               <div className={s.filters}>
-                {["Todos", "Em seleção", "Em edição", "Entregue"].map((a) => (
-                  <button
-                    key={a}
-                    aria-pressed={a === filter}
-                    onClick={() => pick(a)}
-                  >
-                    {a}
-                  </button>
-                ))}
+                {["Todos", ready, "Em seleção", "Em edição", "Entregue"].map(
+                  (a) => (
+                    <button
+                      key={a}
+                      aria-pressed={a === filter}
+                      onClick={() => pick(a)}
+                    >
+                      {a}
+                    </button>
+                  ),
+                )}
                 <button
                   aria-label="Alternar visualização"
                   onClick={() => mode(!list)}
@@ -701,11 +523,6 @@ export default function Studio() {
                   {list ? <GridIcon /> : <ListIcon />}
                 </button>
               </div>
-              {recent && (
-                <button className={s.clear} onClick={() => limit(false)}>
-                  Últimos 7 dias <CloseIcon size={14} />
-                </button>
-              )}{" "}
               {cards(matches)}
               {!matches.length && <p>Nenhum projeto nesta etapa.</p>}
             </>
@@ -714,7 +531,7 @@ export default function Studio() {
           ) : (
             <div className={s.rows}>
               {(tab === 2 ? projects : initial.slice(0, 4)).map((p, i) => (
-                <button key={i} onClick={() => choose(p)}>
+                <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
                   <Photo i={p.pic} />
                   <div>
                     <strong>{p.name}</strong>
@@ -725,7 +542,10 @@ export default function Studio() {
                       ? p.phase
                       : hidden
                         ? "••••"
-                        : "R$ " + money(sales[i])}
+                        : sales[i].toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
                   </span>
                   <ChevronRightIcon />
                 </button>
@@ -742,6 +562,7 @@ export default function Studio() {
           if (e.target === dialog.current) dialog.current.close();
         }}
         data-photo={modal === "Fotografia"}
+        data-proof={modal === "Visão do cliente"}
       >
         <div>
           <div className={s.between}>
@@ -779,6 +600,7 @@ export default function Studio() {
                 if (!p.name) return;
                 save([p, ...projects]);
                 choose(p);
+                dialog.current?.close();
                 e.currentTarget.reset();
               }}
             >
@@ -794,7 +616,7 @@ export default function Studio() {
               </label>
               <label>
                 Tipo
-                <select name="tipo" defaultValue={category}>
+                <select name="tipo">
                   {[
                     "Casamento",
                     "Editorial",
@@ -816,7 +638,7 @@ export default function Studio() {
               <p>64,2 GB usados de 100 GB</p>
               <div className={s.meter} />
               {initial.map((p, i) => (
-                <button key={i} onClick={() => choose(p)}>
+                <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
                   {p.name}
                   <span>
                     {["19,4", "4,8", "12,6", "8,4", "15,2", "3,8"][i]} GB
@@ -824,22 +646,46 @@ export default function Studio() {
                 </button>
               ))}
             </div>
-          ) : modal === "Criar por categoria" ? (
+          ) : modal === "Meu estúdio" ? (
             <div className={s.choices}>
-              {["Casamento", "Editorial", "Ensaio", "Retrato", "Evento"].map(
-                (t) => (
-                  <button
-                    key={t}
-                    onClick={() => {
-                      setCategory(t);
-                      show("Novo projeto");
-                    }}
-                  >
-                    {t}
-                    <ChevronRightIcon />
-                  </button>
-                ),
-              )}
+              <p>Izaque & Julia · Plano Studio</p>
+              {["Portfólio", "Armazenamento", "Configurações"].map((t) => (
+                <button key={t} onClick={() => show(t)}>
+                  {t}
+                  <ChevronRightIcon />
+                </button>
+              ))}
+            </div>
+          ) : modal === "Visão do cliente" && target ? (
+            <div className={s.proof}>
+              <div>
+                <Photo i={target.pic} />
+                <strong>{target.name}</strong>
+              </div>
+              <p>
+                Izaque & Julia · Amostra de {photos.length} de {target.count}{" "}
+                fotos
+              </p>
+              <div>
+                {photos.map((n) => (
+                  <Photo key={n} i={n} />
+                ))}
+              </div>
+            </div>
+          ) : modal === "Simular entrega" && target ? (
+            <div className={s.confirm}>
+              <Photo i={target.pic} />
+              <h2>{target.name}</h2>
+              <p>
+                {target.count} fotos · {target.type}
+              </p>
+              <p>
+                Esta simulação atualiza apenas a prévia. Nenhum link será
+                enviado ao cliente.
+              </p>
+              <button className={s.primary} onClick={complete}>
+                Concluir simulação
+              </button>
             </div>
           ) : modal === "Fotografia" && photo !== null ? (
             <Photo i={photo} />
