@@ -1,5 +1,6 @@
 "use client";
 
+import {PortfolioEditor} from "../components/PortfolioEditor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
@@ -306,6 +307,7 @@ export default function PerfilPage() {
           </div>
 
         </section>
+        <section className="panel editor"><PortfolioEditor/></section>
         {mensagem&&<div role={erro?"alert":"status"} className={"notice"+(erro?" err":"")}>{mensagem}</div>}
         <div className="profile-save-dock"><div><strong>Sua identidade, em cada entrega.</strong><span>Nome, cor e apresentação são salvos juntos.</span></div><button className="btn primary save" type="button" disabled={salvando} onClick={()=>void salvar()}>{salvando?"Salvando…":"Salvar alterações"} <span aria-hidden="true">✓</span></button></div>
         </div>

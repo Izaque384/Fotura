@@ -1,3 +1,4 @@
+import {readAppearance} from "../../../../lib/gallery-appearance";
 import { readEvent } from "../../../../lib/project-event";
 import { projectShareVersion } from "../../../../lib/project-share-version";
 import { isProtectedProof, protectedPhotoUrl, readWatermark } from "../../../../lib/gallery-watermark-config";
@@ -161,6 +162,7 @@ export async function GET(req: NextRequest) {
       publicRef: resolvido.publicRef,
       shareVersion: projectShareVersion(p),
       modelo: p.modelo ?? null,
+      appearance: readAppearance(p.abertura_config),
       evento: desbloqueada && !linkExpirado ? readEvent(p.abertura_config) : null,
       heroEstilo: usarHeroEstudio ? heroEstilo : null,
       capaUrl,

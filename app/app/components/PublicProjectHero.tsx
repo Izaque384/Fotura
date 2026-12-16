@@ -1,3 +1,4 @@
+import type {Appearance} from "../../lib/gallery-appearance";
 import { Bodoni_Moda } from "next/font/google";
 import { ArrowDownIcon } from "./FoturaIcons";
 
@@ -20,6 +21,7 @@ type PublicProjectHeroProps = {
   description: string | null;
   variant?: GalleryHeroStyle | null;
   event?: ProjectEvent | null;
+  appearance?:Appearance; miniature?:"phone"|"desktop";
   preview?: boolean;
   scrollLabel?: string;
 };
@@ -40,18 +42,20 @@ export default function PublicProjectHero({
   title,
   description,
   event,
-  variant,
+  variant,appearance:a,miniature,
   preview,
   scrollLabel = "Ver fotografias",
 }: PublicProjectHeroProps) {
+  const layout=a?.align==="left"?"premium":a?.align==="center"?"minimal":a?.align==="right"?"tech":variant;
   const label = eventLabel(event);
   return (
     <header
       className={`ft-cover ${publicCoverFont.variable}`}
-      data-layout={variant}
+      data-layout={layout} data-font={a?.font} data-mini={miniature}
       data-preview={preview}
       style={{
         backgroundColor: color,
+ minHeight:miniature?((a?.height||(miniature==="phone"?72:68))*(miniature==="phone"?2.1:0.61))+"cqw":a?.height&&!preview?a.height+"svh":undefined,
         color: imageUrl ? "#fff" : coverTextColor(color),
       }}
     >
@@ -59,9 +63,10 @@ export default function PublicProjectHero({
       {imageUrl && (
         <div
           className="ft-cover-bg"
-          style={{ backgroundImage: `url("${imageUrl}")` }}
+          style={{backgroundPosition:a&&(a.x!==50||a.y!==50)?a.x+"% "+a.y+"%":undefined, backgroundImage: `url("${imageUrl}")` }}
         />
       )}
+      {imageUrl&&a?.shade?<div style={{position:"absolute",inset:0,background:"black",opacity:a.shade/100,zIndex:-1}}/>:null}
       {studioName?.trim() && <div className="ft-cover-name">{studioName}</div>}
       <div className="ft-cover-copy">
         {label && <div className="ft-cover-event">{label}</div>}
@@ -115,4 +120,13 @@ html body .ft-cover .ft-cover-copy button:hover{background:#f0edf7!important}
 html body .ft-cover:not([data-preview=true]) .ft-cover-copy h1{font-size:clamp(38px,10.8vw,60px)!important;margin-bottom:20px}
 }
 .ft-cover[data-preview=true]{min-height:100%;padding:30px 56px 48px}
+html body .ft-cover[data-font=sora] .ft-cover-copy h1{font-family:var(--font-sora),sans-serif!important}
+html body .ft-cover[data-font=classic] .ft-cover-copy h1{font-family:Georgia,serif!important}
+.ft-cover[data-mini]{padding:4cqw 5cqw;gap:3cqw}
+.ft-cover[data-mini] .ft-cover-name,.ft-cover[data-mini] .ft-cover-event{font-size:clamp(6px,1.4cqw,11px);line-height:1.3}
+html body .ft-cover[data-mini] .ft-cover-copy h1{font-size:7.6cqw!important;margin:1cqw 0 3cqw}
+html body .ft-cover[data-mini=phone] .ft-cover-copy h1{font-size:11cqw!important}
+html body .ft-cover[data-mini] .ft-cover-copy button{min-height:0;padding:1.2cqw 2.4cqw;font-size:max(6px,1.3cqw);gap:1cqw;cursor:default}
+.ft-cover[data-mini] button svg{width:1.6cqw;height:1.6cqw}
+.ft-cover[data-mini=phone] .ft-cover-bg{background-position:62% 50%}
 `;

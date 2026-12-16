@@ -22,6 +22,7 @@ export type Meta={
 };
 
 export type ProjectClientContext={
+  appearance?:import("../../../lib/gallery-appearance").Appearance;
   evento?:import("../../../lib/project-event").ProjectEvent|null;heroEstilo?:import("../../../lib/gallery-hero").GalleryHeroStyle|null;
   id:string;nome:string;descricao:string|null;capaUrl:string|null;studioName:string|null;
   heroColor:string;publicUrl:string;pastas:Array<{id:string;titulo:string}>;

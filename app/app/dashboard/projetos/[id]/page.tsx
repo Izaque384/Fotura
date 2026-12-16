@@ -1,5 +1,7 @@
 "use client";
 
+import {readAppearance,defaults} from "../../../../lib/gallery-appearance";
+import {GalleryDesigner} from "../../../components/GalleryDesigner";
 import { readEvent } from "../../../../lib/project-event";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { readWatermark, encodeWatermark, watermarkOpacity, watermarkDefault, type WatermarkStyle } from "../../../../lib/gallery-watermark-config";
@@ -30,6 +32,7 @@ type Venda={id:string;galeria:string;qtd_extras:number;valor_total_centavos:numb
 type Evento={id:number;evento:string;entidade_id:string;detalhes:Record<string,unknown>|null;criado_em:string;sessao_id:string|null};
 type Preset={id:string;nome:string;config:Record<string,unknown>;criado_em:string;atualizado_em:string};
 type Projeto={
+ heroPreview?:{studio:string;variant:"minimal"|"premium"|"tech"|null;color:string;photo:boolean};
  id:string;user_id:string;cliente_id:string|null;nome:string;descricao:string|null;slug:string;modelo:ModeloProjeto|null;capa_galeria_id:string|null;capa_arquivo:string|null;capaUrl:string|null;
  prova:boolean;limite:number;prazo:string|null;link_ate:string|null;tem_senha:boolean;venda_extras_ativa:boolean;preco_foto_extra_centavos:number|null;
  download_ativo:boolean;download_individual:boolean;download_completo:boolean;download_tamanho:"original"|"web";download_pin_configurado:boolean;
@@ -80,6 +83,7 @@ export default function ProjetoWorkspacePage(){
  const[watermarkAtivo,setWatermarkAtivo]=useState(false),[watermark,setWatermark]=useState<WatermarkStyle>(watermarkDefault),[watermarkOpacidade,setWatermarkOpacidade]=useState(22);
  const[abertura,setAbertura]=useState<ConfigAbertura>(()=>lerAbertura(null));
  const[ogCapaAutorizada,setOgCapaAutorizada]=useState(false);
+ const[appearance,setAppearance]=useState(defaults);
  const[evento,setEvento]=useState(()=>readEvent(null));
  const[socialCrop,setSocialCrop]=useState<SocialCrop>(()=>({...DEFAULT_SOCIAL_CROP}));
  const[ogUrl,setOgUrl]=useState<string|null>(null);
@@ -93,7 +97,7 @@ export default function ProjetoWorkspacePage(){
   setVendaExtras(p.venda_extras_ativa);setPrecoExtra(p.preco_foto_extra_centavos?String((p.preco_foto_extra_centavos/100).toFixed(2)).replace(".",","):"");
   setDownloadAtivo(p.download_ativo);setDownloadIndividual(p.download_individual);setDownloadCompleto(p.download_completo);
   setWatermarkAtivo(Boolean(p.watermark_ativo));setWatermark(readWatermark(p.watermark_texto));setWatermarkOpacidade(watermarkOpacity(p.watermark_opacidade));
-  setAssistenteAtivo(p.assistente_ativo);setEvento(readEvent(p.abertura_config));setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));setSocialCrop(readSocialCrop(p.abertura_config));setOgUrl(p.ogCapaUrl??null);
+  setAssistenteAtivo(p.assistente_ativo);setAppearance(readAppearance(p.abertura_config));setEvento(readEvent(p.abertura_config));setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));setSocialCrop(readSocialCrop(p.abertura_config));setOgUrl(p.ogCapaUrl??null);
  }
  async function carregar(){
   setCarregando(true);setErro("");
@@ -246,7 +250,7 @@ export default function ProjetoWorkspacePage(){
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
    const body:Record<string,unknown>={
     projeto:id,nome:nome.trim(),descricao:descricao.trim()||null,clienteId:clienteId||null,prova,limite:Math.max(0,parseInt(limite||"0",10)||0),prazo:prazo||null,linkAte:linkAte||null,
-    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,downloadAtivo,downloadIndividual,downloadCompleto,assistenteAtivo,abertura,evento,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
+    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,downloadAtivo,downloadIndividual,downloadCompleto,assistenteAtivo,abertura,evento,appearance,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
    };
    if(senha.trim())body.senha=senha.trim();
    if(downloadPin.trim())body.downloadPin=downloadPin.trim();
@@ -493,6 +497,7 @@ export default function ProjetoWorkspacePage(){
 <label className="pw-field">Data do evento (opcional)<input type="date" min="0001-01-01" max="9999-12-31" value={evento.data} onChange={e=>setEvento({...evento,data:e.target.value})}/></label>
 <p className="pw-note">A capa mostra apenas os dados preenchidos, acima do nome do projeto.</p>
 <label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt=""/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
+    <GalleryDesigner {...p.heroPreview} value={appearance} change={setAppearance} title={nome} event={evento} cover={p.capaUrl} photos={dados.pastas.map(g=>g.capaUrl||"")}/>
     <hr style={{margin:"20px 0",opacity:.2}}/><h3>Prévia de compartilhamento</h3>
     <ProjectSocialCropEditor value={socialCrop} onChange={setSocialCrop} imageUrl={socialCrop.foto?ogUrl:p.capaUrl} title={nome} description={descricao} choose={()=>void abrirCapa(undefined,false,true)} canChoose={dados.pastas.some(x=>x.visivel)} disabled={salvando} blocked={((p.tem_senha||Boolean(senha.trim()))&&!ogCapaAutorizada)||watermarkAtivo||Boolean(linkAte)}/>
     {(p.tem_senha||Boolean(senha.trim()))?
