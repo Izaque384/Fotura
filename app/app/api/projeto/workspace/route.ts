@@ -1,3 +1,6 @@
+import { planoFotura } from "../../../../lib/billing-plans";
+import { estiloHeroEfetivo } from "../../../../lib/gallery-hero";
+import {appearance,readAppearance} from "../../../../lib/gallery-appearance";
 import { readEvent, validateEvent } from "../../../../lib/project-event";
 import { projectShareVersion, readShareRevision, nextShareRevision } from "../../../../lib/project-share-version";
 import { readSocialCrop, validateSocialCrop } from "../../../../lib/project-social-crop";
@@ -153,7 +156,7 @@ export async function GET(req: NextRequest) {
     ids.length ? supabase.from("vendas_fotos").select("id,galeria,qtd_extras,valor_total_centavos,moeda,status,criado_em,pago_em").eq("fotografo_id", user.id).in("galeria", ids).order("criado_em", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     ids.length ? supabase.from("produto_eventos").select("id,evento,entidade_id,detalhes,criado_em,sessao_id").eq("entidade", "galeria").in("entidade_id", [...ids, ...refs]).order("criado_em", { ascending: false }).limit(150) : Promise.resolve({ data: [] }),
     supabase.from("galeria_presets").select("id,nome,config,criado_em,atualizado_em").eq("user_id", user.id).order("atualizado_em", { ascending: false }),
-    supabase.from("perfis").select("stripe_recebimentos_ativo").eq("id", user.id).maybeSingle(),
+    supabase.from("perfis").select("stripe_recebimentos_ativo,nome_estudio,cor_hero,hero_galeria_ativo,hero_galeria_estilo,hero_foto_capa_ativo").eq("id", user.id).maybeSingle(),
     supabase.from("assinaturas").select("plano_codigo,status").eq("user_id", user.id).maybeSingle(),
     urlCapa(p as typeof p & { user_id: string }),
     urlsCapasPastas(user.id, pastas ?? []),
@@ -174,9 +177,18 @@ export async function GET(req: NextRequest) {
   const planoComVendas=assinaturaAtiva&&["legacy","essencial","profissional","studio"].includes(planoCodigo);
   const stripeRecebimentosAtivo=Boolean(perfilR.data?.stripe_recebimentos_ativo);
 
+  const perfil = perfilR.data;
+  const recursos = planoFotura(assinaturaAtiva ? planoCodigo : "sem_plano").recursos;
+  const heroAtivo = perfil?.hero_galeria_ativo && recursos.heroEstudio;
   return json({
     projeto: {
       ...p,
+      heroPreview: {
+        studio: perfil?.nome_estudio || "",
+        variant: heroAtivo ? estiloHeroEfetivo(perfil?.hero_galeria_estilo ?? "minimal", recursos.heroPremiumTech) : null,
+        color: perfil?.cor_hero || "#F0EDF7",
+        photo: Boolean(heroAtivo && perfil?.hero_foto_capa_ativo && recursos.heroFotoGaleria),
+      },
       download_tamanho: "original",
       download_pin_configurado: Boolean(p.download_pin_hash),
       download_pin_hash: undefined,
@@ -237,6 +249,7 @@ type PatchBody = {
   watermarkTexto?: string | null;
   watermarkOpacidade?: number;
   assistenteAtivo?: boolean;
+  appearance?:unknown;
   evento?: unknown;
   abertura?: unknown;
   ogCapaAutorizada?: boolean;
@@ -375,9 +388,12 @@ export async function PATCH(req: NextRequest) {
     const anterior = lerAbertura(p.abertura_config);
     const semVersao = (config: typeof abertura) => JSON.stringify({ ...config, versao: "" });
     if (semVersao(anterior) === semVersao(abertura)) abertura.versao = anterior.versao;
-    update.abertura_config = { ...abertura, evento: readEvent(p.abertura_config), socialPreview: readSocialCrop(p.abertura_config), socialPreviewRevision: readShareRevision(p.abertura_config) };
+    update.abertura_config = { ...abertura, appearance:readAppearance(p.abertura_config), evento: readEvent(p.abertura_config), socialPreview: readSocialCrop(p.abertura_config), socialPreviewRevision: readShareRevision(p.abertura_config) };
   }
 
+  if (body.appearance !== undefined) {
+    update.abertura_config = { ...(update.abertura_config as object ?? p.abertura_config ?? {}), appearance:appearance(body.appearance) };
+  }
   if (body.evento !== undefined) {
     const evento = validateEvent(body.evento);
     if (!evento) return json({ error: "Confira a data e o tipo do evento." }, 400);

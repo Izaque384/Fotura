@@ -1,0 +1,129 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  background: #121214;
+  color: white;
+  padding: 0;
+  border: none;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+}
+.dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.dialog::backdrop {
+  background: #121214;
+}
+.dialog button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.dialog button:hover,
+.dialog button[aria-pressed="true"] {
+  background: #ffffff20;
+}
+.dialog button:focus-visible {
+  outline: 2px solid white;
+}
+.top,
+.top span,
+.top > div,
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top {
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top)) 20px 12px;
+}
+.top > div,
+.top > button,
+.controls button {
+  background: #28282c;
+  border-radius: 30px;
+  gap: 0;
+}
+.top > div button[aria-pressed="true"],
+.controls button[aria-pressed="true"] {
+  background: white;
+  color: #514780;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 12px;
+}
+.pair section {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.frame {
+  overflow: hidden;
+  background: #0c0c0e;
+}
+.frame[data-zoom="true"] {
+  touch-action: none;
+  cursor: grab;
+}
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.controls {
+  justify-content: center;
+  gap: 15px;
+  padding: 10px 0;
+  min-height: 48px;
+}
+.hint {
+  text-align: center;
+  color: #c7c5ce;
+  font-size: 12px;
+  padding: 4px 0 max(15px, env(safe-area-inset-bottom));
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .pair {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    padding: 0 6px;
+    gap: 5px;
+  }
+  .controls {
+    padding: 4px 0;
+  }
+  .top {
+    padding-inline: 10px;
+  }
+  .hint {
+    font-size: 11px;
+  }
+}
+@media (max-height: 490px) {
+  .top,
+  .controls {
+    padding-block: 3px;
+  }
+  .hint {
+    display: none;
+  }
+}
