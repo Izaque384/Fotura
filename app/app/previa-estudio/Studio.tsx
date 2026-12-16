@@ -168,6 +168,10 @@ export default function Studio() {
     navigate(1);
     open(p);
   }
+  function chooseFromDialog(p: Project) {
+    choose(p);
+    dialog.current?.close();
+  }
   function popup(title: string) {
     show(title);
     search("");
@@ -190,7 +194,7 @@ export default function Studio() {
     return (
       <div className={s.cards} data-list={tab === 1 && list}>
         {group.map((p, i) => (
-          <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
+          <button key={i} onClick={() => chooseFromDialog(p)}>
             <div className={s.thumb}>
               <Photo i={p.pic} />
               <span data-phase={p.phase}>{p.phase}</span>
@@ -373,7 +377,7 @@ export default function Studio() {
                     (item) => item.pic === initial[i].pic,
                   )!;
                   return (
-                    <button key={p.pic} onClick={() => {choose(p);dialog.current?.close()}}>
+                    <button key={p.pic} onClick={() => choose(p)}>
                       <Photo i={p.pic} />
                       <span className={s.stage} data-phase={p.phase}>
                         {p.phase}
@@ -419,7 +423,7 @@ export default function Studio() {
                   </div>
                   <div className={s.queue}>
                     {queue.map((p, i) => (
-                      <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
+                      <button key={i} onClick={() => choose(p)}>
                         {p.count ? (
                           <Photo i={p.pic} />
                         ) : (
@@ -531,7 +535,7 @@ export default function Studio() {
           ) : (
             <div className={s.rows}>
               {(tab === 2 ? projects : initial.slice(0, 4)).map((p, i) => (
-                <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
+                <button key={i} onClick={() => choose(p)}>
                   <Photo i={p.pic} />
                   <div>
                     <strong>{p.name}</strong>
@@ -638,7 +642,7 @@ export default function Studio() {
               <p>64,2 GB usados de 100 GB</p>
               <div className={s.meter} />
               {initial.map((p, i) => (
-                <button key={i} onClick={() => {choose(p);dialog.current?.close()}}>
+                <button key={i} onClick={() => chooseFromDialog(p)}>
                   {p.name}
                   <span>
                     {["19,4", "4,8", "12,6", "8,4", "15,2", "3,8"][i]} GB
