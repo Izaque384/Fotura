@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const dashboard = readFileSync("app/dashboard/page.tsx", "utf8");
+const board = readFileSync("app/dashboard/StudioDelivery.tsx", "utf8");
 const sidebar = readFileSync("app/MenuFotografo.tsx", "utf8");
 const usage = readFileSync("app/dashboard/StorageUsageIndicator.tsx", "utf8");
 const sidebarCss = readFileSync("app/internal-sidebar-premium.css", "utf8");
@@ -11,8 +12,8 @@ const layout = readFileSync("app/layout.tsx", "utf8");
 test.describe("Painel real com elementos aprovados da prévia", () => {
   test("preserva estrutura e funcionalidades reais sem importar dados ilustrativos", () => {
     expect(dashboard).toContain('className="dash mf-shift ft-overview-premium"');
-    expect(dashboard).toContain("<MenuFotografo />");
-    expect(dashboard).toContain("<StorageUsageIndicator />");
+    expect(dashboard).toContain("<MenuFotografo>");
+    expect(dashboard).toContain("<StorageUsageIndicator/>");
     expect(dashboard).toContain("<DashboardActionCenter />");
     expect(dashboard).toContain("calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos)");
     expect(dashboard).toContain("setVisaoGraficos(\"pastas\")");
@@ -20,9 +21,10 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     expect(dashboard).toContain("onClick={abrirSino}");
     expect(dashboard).toContain("onClick={marcarNotificacoesComoLidas}");
     expect(dashboard).toContain("onClick={() => router.push(\"/dashboard/projetos?novo=1\")}");
-    expect(dashboard).toContain("p.capaUrl ? <img");
+    expect(board).toContain("<Picture url={p.capaUrl}");
     expect(dashboard).toContain("g.capaUrl ? <img");
-    expect(dashboard).toContain("onClick={() => router.push(`/dashboard/projetos/${p.id}`)}");
+    expect(board).toContain("onClick={() => go(p.path)}");
+    expect(board).toContain('path: "/dashboard/projetos/" + p.id');
     expect(dashboard).not.toContain("Estúdio Aurora");
     expect(dashboard).not.toContain("Dados ilustrativos");
     expect(dashboard).not.toContain("Seu trabalho, em números.");
@@ -32,12 +34,13 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
   });
 
   test("menu conserva os botões, suas rotas e permissões", () => {
-    expect(sidebar).toContain("itensPrincipais.map");
+    expect(sidebar).toContain("links.map");
+    for (const route of ["/dashboard","/dashboard/clientes","/dashboard/projetos","/dashboard/atividade","/dashboard/vendas","/dashboard/assinatura","/configuracoes","/ajuda","/perfil#portfolio"]) expect(sidebar.replaceAll(" ", "")).toContain(`rota:"${route}"`);
     expect(sidebar).toContain("itensSecundarios.map");
     expect(sidebar).toContain('className="mf-item mf-admin"');
     expect(sidebar).toContain("onClick={sair}");
-    expect(sidebar).toContain('aria-current={perfilAtivo?"page":undefined}');
-    expect(sidebar).toContain("onClick={()=>router.push(withLocalePath(\"/perfil\", locale))}");
+    expect(sidebar).toContain('aria-current={appPathname==="/perfil"?"page":undefined}');
+    expect(sidebar).toContain("router.push(withLocalePath(\"/perfil\",locale))");
     expect(sidebarCss).not.toMatch(/\.mf-(?:nav|item|bottom)[^{}]*::before\s*\{\s*content\s*:/);
     expect(sidebarCss).toContain(".mf-side");
     expect(sidebarCss).toContain(".mf-top-user");

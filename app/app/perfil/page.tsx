@@ -214,6 +214,9 @@ export default function PerfilPage() {
     );
   }
 
+  useEffect(()=>{
+    if(!carregando && window.location.hash==="#portfolio") document.getElementById("portfolio")?.scrollIntoView();
+  },[carregando]);
   if (carregando) return <div className="profile-loading" role="status">Carregando perfil…<style>{`.profile-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
 
   return <main className="profile mf-shift" data-studio="profile">
@@ -307,7 +310,7 @@ export default function PerfilPage() {
           </div>
 
         </section>
-        <section className="panel editor"><PortfolioEditor/></section>
+        <section id="portfolio" className="panel editor"><PortfolioEditor/></section>
         {mensagem&&<div role={erro?"alert":"status"} className={"notice"+(erro?" err":"")}>{mensagem}</div>}
         <div className="profile-save-dock"><div><strong>Sua identidade, em cada entrega.</strong><span>Nome, cor e apresentação são salvos juntos.</span></div><button className="btn primary save" type="button" disabled={salvando} onClick={()=>void salvar()}>{salvando?"Salvando…":"Salvar alterações"} <span aria-hidden="true">✓</span></button></div>
         </div>

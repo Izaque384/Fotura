@@ -70,8 +70,8 @@ test("painel permite alternar projetos e pastas sem mudar a lista recente nem bu
   expect(page).toContain('setVisaoGraficos("pastas")');
   expect(page).toContain("calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos)");
   expect(page).toContain("setProjetosMetricos(projetosBase.map");
-  expect(page).toContain("setProjetosRecentes(projetosBase.slice(0,2).map");
-  expect(page).toContain("const capasProjetos=projetosBase.slice(0,2)");
+  expect(page).toContain("setProjetosRecentes(projetosBase.map");
+  expect(page).toContain("const capasProjetos=projetosBase.slice(0,3)");
   expect(page).not.toContain('.limit(2)]');
 });
 

@@ -1,12 +1,12 @@
 # Fotura · Área do fotógrafo
 
-O painel aprovado orienta as telas internas do fotógrafo. A implementação em revisão na branch redesign-interno usa a marca atual e os componentes do Fotura. O site público, as galerias de clientes e as telas administrativas da plataforma ficam fora deste padrão.
+A área do fotógrafo usa a marca e os componentes do Fotura. A barra superior compartilhada está em MenuFotografo e studio-navigation.css. O painel usa StudioDelivery e delivery-board.module.css.
 
 ## O que vem primeiro
 
 Ao voltar ao estúdio, o fotógrafo deve reconhecer o trabalho pela capa, abri-lo ou iniciar um novo projeto. Em seguida, deve saber quais entregas, pagamentos e seleções exigem atenção. O panorama mensal serve para consulta.
 
-O painel anterior usava capas de 48 × 40 px após quatro blocos de indicadores e listas. As ações tinham até três níveis de contorno. O piloto traz os dois projetos recentes para a primeira linha, deixa as pendências em lista e agrupa os dois gráficos sob um único seletor. Uma capa isolada ocupa a largura disponível. Não preencher lacunas com fotografias de demonstração.
+O estúdio abre com até três capas de projetos recentes. A fila de entregas separa trabalhos em andamento e entregues. A atividade, as pendências, o armazenamento e o panorama continuam acessíveis na mesma página.
 
 ## Fundação visual
 
@@ -26,15 +26,15 @@ Sora em toda a interface. Título de página de 28 a 38 px, peso 640. Seções d
 ## Estrutura e adaptação
 
 - Limitar a área útil a 1440 px. Alinhar título, seções e listas pelo mesmo eixo. Usar intervalos de 4, 8, 12, 16, 24 e 32 px conforme a relação entre itens.
-- Acima de 1260 px, manter projetos e gráficos à esquerda e rotina à direita. De 741 a 1260 px, mover a rotina para baixo das capas e manter ações e seleções lado a lado.
-- Até 980 px, preservar a gaveta do MenuFotografo, a margem superior segura e o acesso ao perfil. Até 740 px, empilhar seções e manter as duas capas lado a lado. Até 365 px, reservar uma linha para criar projeto.
-- Manter a barra lateral de 236 px no desktop, agrupamento principal e secundário, permissões, avisos e contadores. O avatar abre o perfil. O sino fecha com clique externo ou Escape.
+- No desktop, reservar quase metade da faixa de capas ao projeto mais recente. Alinhar a fila e a atividade abaixo dela. Usar fundo #FCFBFA, texto #242437 e destaque #5B41DD. Na opção escura do painel, usar fundo #121217 e texto #F7F6FC.
+- Até 1000 px, distribuir o cabeçalho em duas linhas. Permitir rolagem horizontal na navegação. Até 760 px, posicionar a primeira capa acima das outras duas e empilhar as seções.
+- O avatar abre o menu completo em todas as larguras. Preservar permissões, avisos, contadores, foco por teclado e fechamento com Escape. Oferecer Planos no menu e em Configurações.
 - Usar os mesmos SVGs lineares da navegação, traço de 1,5 a 1,8 e ícones de 20 a 24 px. Ícones decorativos ficam fora da árvore acessível.
 
 ## Componentes e estados
 
 - **Cabeçalho** — um h1 e contexto curto. Uma ação primária de 47 px, demais ações em texto ou controle neutro. Alvos de toque de 44 px sempre que possível.
-- **Capas** — botão inteiro acionável, nome e data fora da foto. Usar object-fit cover apenas em miniaturas. Reservar proporção antes da carga, aceitar nomes extensos e mostrar ícone em falha. Preservar URLs assinadas.
+- **Capas do estúdio** — toda a foto abre o projeto. Usar Bodoni no nome sobre degradê de contraste e Sora nos metadados. Preservar URLs assinadas e reservar espaço para capas ausentes.
 - **Indicadores** — manter valor e legenda visíveis. Usar aria-pressed no seletor e descrever mês, unidade e quantidade. Não criar barras mínimas para zero.
 - **Formulários** — agrupar campos por tarefa. Rótulos persistentes, instrução antes do campo, erro associado por aria-describedby e valor preservado em falhas. Manter ações de salvar e cancelar acessíveis com teclado virtual aberto.
 - **Tabelas e filtros** — busca e filtros junto da lista. Mostrar filtros ativos e ação de limpar. Cabeçalhos semânticos, números alinhados à direita, status por texto e cor. No celular manter a identificação e a ação principal visíveis e levar dados auxiliares para detalhes.

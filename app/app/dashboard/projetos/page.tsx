@@ -41,7 +41,7 @@ export default function ProjetosPage(){
  useEffect(()=>{const fora=(e:PointerEvent)=>{const a=e.target;if(!(a instanceof Element)||!a.closest(".filter-wrap"))setFiltroAberto(false)};const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape")setFiltroAberto(false)};document.addEventListener("pointerdown",fora);window.addEventListener("keydown",tecla);return()=>{document.removeEventListener("pointerdown",fora);window.removeEventListener("keydown",tecla)}},[]);
  const createDialog = useStudioDialog<HTMLFormElement>(modalAberto);
  useEffect(()=>{if(!modalAberto)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!criando)setModalAberto(false)};window.addEventListener("keydown",tecla);return()=>{window.removeEventListener("keydown",tecla);document.body.style.overflow=old}},[modalAberto,criando]);
- useEffect(()=>{if(new URLSearchParams(window.location.search).get("novo")==="1")setModalAberto(true)},[]);
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get("buscar")==="1")document.querySelector<HTMLInputElement>(".projects-page input.search")?.focus(); if(new URLSearchParams(window.location.search).get("novo")==="1")setModalAberto(true)},[]);
 
  async function token(){const{data}=await supabase.auth.getSession();return data.session?.access_token||""}
  async function carregar(){

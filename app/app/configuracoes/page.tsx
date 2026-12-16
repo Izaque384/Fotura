@@ -195,6 +195,7 @@ export default function ConfiguracoesPage() {
       <div className="studio-settings">
         <nav aria-label="Seções de configurações">
           <a href="#conta">Conta</a>
+          <a href="/dashboard/assinatura">Planos e assinatura</a>
           <a href="#preferencias">Preferências e integrações</a>
           <a href="#seguranca">Segurança e conta</a>
         </nav>
