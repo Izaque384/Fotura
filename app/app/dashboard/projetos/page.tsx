@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useStudioDialog } from "../../components/useStudioDialog";
@@ -87,6 +87,22 @@ export default function ProjetosPage(){
  const totalPastas=pastas.length,comPastas=projetos.filter(p=>pastas.some(g=>g.projeto_id===p.id)).length;
  const visiveis=useMemo(()=>{const termo=busca.trim().toLocaleLowerCase("pt-BR");return projetos.filter(p=>{const ps=pastas.filter(g=>g.projeto_id===p.id),okFiltro=filtro==="todos"||(filtro==="modelo_selecao"&&p.prova)||(filtro==="modelo_entrega"&&!p.prova)||(filtro==="modelo_pastas"&&p.modelo==="casamento")||filtro===statusProjeto(ps,p.prova,p.modelo).filtro,okBusca=!termo||p.nome.toLocaleLowerCase("pt-BR").includes(termo)||(p.descricao??"").toLocaleLowerCase("pt-BR").includes(termo)||clienteNome(p.cliente_id).toLocaleLowerCase("pt-BR").includes(termo)||ps.some(g=>g.titulo.toLocaleLowerCase("pt-BR").includes(termo));return okFiltro&&okBusca})},[busca,filtro,pastas,projetos,clientes]);
 
+ const mosaic = useRef<HTMLDivElement>(null);
+ useEffect(() => {
+   const grid = mosaic.current;
+   if (!grid || !window.ResizeObserver) return;
+   const observer = new ResizeObserver(entries => {
+     for (const {target, contentRect} of entries) {
+       const card = target.parentElement;
+       if (card && contentRect.height) {
+         card.style.gridRowEnd = "span " + Math.ceil((contentRect.height + 24) / 4);
+       }
+     }
+   });
+   grid.querySelectorAll(".project-main").forEach(item => observer.observe(item));
+   grid.dataset.ready = "true";
+   return () => observer.disconnect();
+ }, [visiveis, carregando]);
  return <div className="dash mf-shift projects-page" data-studio="projects"><MenuFotografo/><style>{css}</style><main className="dash-body">
   <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><button className="btn" onClick={abrirModal}>+ Novo projeto</button></StudioHeader>
   <section className="stats"><div className="stat"><InternalMetricIcon name="projects"/><strong>{projetos.length}</strong><span>Projetos</span></div><div className="stat"><InternalMetricIcon name="folders"/><strong>{comPastas}</strong><span>Projetos com galerias</span></div><div className="stat"><InternalMetricIcon name="photos"/><strong>{totalPastas}</strong><span>Galerias criadas</span></div></section>
@@ -98,7 +114,7 @@ export default function ProjetosPage(){
           <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>
         </div>
       )}
-      <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div className="project-list project-grid">{visiveis.map(p=>{
+      <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div ref={mosaic} id="project-mosaic" className="project-list project-grid">{visiveis.map(p=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
    return <Link className="project-card" href={`/dashboard/projetos/${p.id}`} aria-label={`Abrir projeto ${p.nome}`} key={p.id}>
      <div className="project-main">
@@ -278,4 +294,34 @@ const css=`
  .create-panel .project-model-step-footer{align-items:flex-start;gap:6px;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){.create-panel .project-model-step{animation:none}}
+
+#project-mosaic.project-grid {
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:start!important;
+  gap:24px 20px!important;
+}
+#project-mosaic[data-ready=true] {
+  grid-auto-rows:4px!important;
+  row-gap:0!important;
+}
+#project-mosaic .project-card {height:auto!important;width:100%!important;grid-row-end:span 100}
+#project-mosaic .project-main {height:auto!important;width:100%!important}
+#project-mosaic .project-cover {aspect-ratio:3/2!important;max-height:none!important;border-radius:12px!important}
+#project-mosaic .project-cover:has(img:not([hidden])) {aspect-ratio:auto!important;grid-template-columns:minmax(0,1fr);min-height:1px}
+#project-mosaic .project-cover img:not([hidden]) {
+  position:static!important;min-height:80px;
+  height:auto!important;width:100%!important;max-height:none!important;
+  object-fit:contain!important;transform:none!important;
+}
+#project-mosaic .project-copy {min-height:0!important;padding:11px 1px 0!important}
+#project-mosaic .project-meta {margin-top:6px!important}
+@media(min-width:1550px){#project-mosaic.project-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:1020px){#project-mosaic.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:14px!important}}
+@media(max-width:600px){
+ #project-mosaic.project-grid{column-gap:10px!important}
+ #project-mosaic .project-title-line{flex-wrap:wrap!important;gap:5px!important}
+ #project-mosaic .project-title-line h2{flex:1 0 100%;font-size:15px!important;white-space:normal!important;overflow-wrap:anywhere}
+ #project-mosaic .project-meta{font-size:11px!important;overflow-wrap:anywhere}
+}
+@media(max-width:350px){#project-mosaic.project-grid{grid-template-columns:1fr!important}}
 `;
