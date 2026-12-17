@@ -73,7 +73,25 @@ export default function ProjetosPage(){
   setProjetos(lista.map(x=>({...x,capaUrl:x.capa_galeria_id&&x.capa_arquivo?mapa.get(`${auth.user!.id}/${x.capa_galeria_id}/thumbs/${x.capa_arquivo}`):undefined})));
   setPastas((g.data??[]) as Pasta[]);const listaClientes=(c.data??[]) as Cliente[];setClientes(listaClientes);const query=new URLSearchParams(window.location.search);const preselected=query.get("cliente");if(query.get("novo")==="1"&&preselected&&listaClientes.some(x=>x.id===preselected))setClienteId(preselected);setCarregando(false);
  }
- useEffect(()=>{void carregar()},[]);
+ useEffect(()=>{
+   let active=true;
+   async function demo(){
+     const photos:string[]=await fetch("/api/mostruario").then(r=>r.json()).catch(()=>[]);
+     if(!active)return;
+     const titles=["Marina & Rafael","Ensaio de Laura","Ana & Felipe","Depois do sim","Clara & Leo","Ensaio de Elisa","Helena & Pedro","Luísa & Mateus","Isabel & João","Retratos de Nina","Detalhes do casamento","Ensaio de Sofia"];
+     const covers=photos.length>=6?photos:["1511285560929-80b456fea0bc","1780291116326-36096428e499","1519741497674-611481863552","1777312379304-e958accc0fa9","1764593823886-6cd9af7f8a5c","1647900748342-7631ef9c9429","1760080903525-d3608e3bbe2d","1769898548207-ec7bb38a7cb8","1773243086564-a444f7d8a61b","1517841905240-472988babdf9","1515934751635-c81c6bc9a2d8","1524504388940-b1c1722653e1"].map(id=>"https://images.unsplash.com/photo-"+id+"?w=800&q=82");
+     const items:Projeto[]=covers.map((capaUrl,i)=>{
+       const date=new Date(Date.UTC(2026,11,17-i,12)).toISOString();
+       return {id:String(i),nome:titles[i],capaUrl,criado_em:date,atualizado_em:date,cliente_id:String(i),modelo:i%3===0?"casamento":"ensaio",prova:i%3!==0,descricao:null,slug:null,capa_galeria_id:null,capa_arquivo:null}
+     });
+     setProjetos(items);
+     setClientes(items.map(p=>({id:p.id,nome:p.nome.replace(/^(Ensaio de |Retratos de )/,""),avatar_path:null})));
+     setPastas(items.map((p,i)=>({id:p.id,titulo:p.nome,cliente_id:p.id,projeto_id:p.id,criado_em:p.criado_em,etapa:["entrega","prova","preparando_entrega"][i%3]})));
+     setCarregando(false);
+   }
+   void demo();
+   return ()=>{active=false}
+ },[]);
 
  function abrirModal(){setEtapaCriacao("fluxo");setFluxoProjeto(null);setEstruturaProjeto(null);setNome("");setDescricao("");setClienteId("");setAviso("");setAvisoErro(false);setModalAberto(true)}
  function fecharModal(){if(criando)return;setModalAberto(false);setEtapaCriacao("fluxo");setFluxoProjeto(null);setEstruturaProjeto(null);setNome("");setDescricao("");setClienteId("");if(new URLSearchParams(window.location.search).get("novo")==="1")window.history.replaceState(window.history.state,"","/dashboard/projetos")}
@@ -104,7 +122,7 @@ export default function ProjetosPage(){
    return () => observer.disconnect();
  }, [visiveis, carregando]);
  return <div className="dash mf-shift projects-page" data-studio="projects"><MenuFotografo/><style>{css}</style><main className="dash-body">
-  <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><button className="btn" onClick={abrirModal}>+ Novo projeto</button></StudioHeader>
+  <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><span style={{fontSize:13}}>Prévia com fotos de exemplo</span></StudioHeader>
   <section className="stats"><div className="stat"><InternalMetricIcon name="projects"/><strong>{projetos.length}</strong><span>Projetos</span></div><div className="stat"><InternalMetricIcon name="folders"/><strong>{comPastas}</strong><span>Projetos com galerias</span></div><div className="stat"><InternalMetricIcon name="photos"/><strong>{totalPastas}</strong><span>Galerias criadas</span></div></section>
   <div className="toolbar"><label className="search-box"><SearchIcon/><input className="search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/></label><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div></div>
   {aviso&&<div className={"notice"+(avisoErro?" err":"")}><span>{aviso}</span>{avisoErro&&<button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button>}</div>}
@@ -116,9 +134,9 @@ export default function ProjetosPage(){
       )}
       <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div ref={mosaic} id="project-mosaic" className="project-list project-grid">{visiveis.map(p=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
-   return <Link className="project-card" href={`/dashboard/projetos/${p.id}`} aria-label={`Abrir projeto ${p.nome}`} key={p.id}>
+   return <Link className="project-card" href="#project-mosaic" onClick={e=>{e.preventDefault();e.currentTarget.querySelector("img")?.requestFullscreen?.().catch(()=>{})}} aria-label={`Abrir projeto ${p.nome}`} key={p.id}>
      <div className="project-main">
-       <div className="project-cover">{p.capaUrl?<img src={p.capaUrl} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.hidden=true}}/>:null}<FolderIcon/></div>
+       <div className="project-cover">{p.capaUrl?<img src={p.capaUrl} alt="" loading="eager" decoding="async" onError={e=>{e.currentTarget.hidden=true}}/>:null}<FolderIcon/></div>
        <div className="project-copy">
          <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span><span className={"project-stage "+estado.filtro}>{estado.rotulo}</span></div>
          <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span><span>Atualizado {dataCurta(p.atualizado_em)}</span></div>
