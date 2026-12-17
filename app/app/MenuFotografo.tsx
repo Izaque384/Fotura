@@ -7,11 +7,12 @@ import { useI18n } from "./components/I18nProvider";
 import { stripLocalePrefix, withLocalePath } from "../lib/i18n";
 import "./studio-navigation.css";
 import {ChevronDownIcon,UserIcon,SettingsIcon,ShieldIcon} from "./components/FoturaIcons";
+import StudioTools from "./StudioTools";
 import AvisosFotura from "./components/AvisosFotura";
 
 type Item = { rota: string; label: string; tipo: string; exato?: boolean };
 
-export default function MenuFotografo({children}:{children?:React.ReactNode}={}) {
+export default function MenuFotografo() {
   const router = useRouter();
   const pathname = usePathname();
   const appPathname = stripLocalePrefix(pathname || "/");
@@ -238,11 +239,7 @@ export default function MenuFotografo({children}:{children?:React.ReactNode}={})
   }
 
   const inicial = (nome || email || "F")[0].toUpperCase();
-  function findProject(){
-    const field=document.querySelector<HTMLInputElement>(".projects-page input.search");
-    if(field){field.focus();field.select();return}
-    router.push(withLocalePath("/dashboard/projetos?buscar=1",locale));
-  }
+  const [panel,setPanel] = useState<"search"|"alerts"|null>(null);
   return <>
     <div className="studio-navigation" data-night={night}>
       <div className="sn-inner">
@@ -273,13 +270,17 @@ export default function MenuFotografo({children}:{children?:React.ReactNode}={})
               {adminNaoLidas > 0 && <span className="sn-admin-dot" aria-hidden="true"/>}
             </button>
           )}
-          <button title={t("Buscar projetos")} aria-label={t("Buscar projetos")} onClick={findProject}>
+          <button title={t("Pesquisar no Fotura")} aria-label={t("Pesquisar no Fotura")} onClick={()=>setPanel("search")}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
           </button>
-          {appPathname==="/dashboard"&&<button title={t(night?"Tema claro":"Tema escuro")} aria-label={t(night?"Tema claro":"Tema escuro")} onClick={()=>{setNight(!night);try{localStorage.setItem("fotura:studio-theme",night?"light":"dark")}catch{}}}>
+          <button title={t(night?"Tema claro":"Tema escuro")} aria-label={t(night?"Tema claro":"Tema escuro")} onClick={()=>{setNight(!night);try{localStorage.setItem("fotura:studio-theme",night?"light":"dark")}catch{}}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={night?"M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1":"M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"}/></svg>
-          </button>}
-          {children}
+          </button>
+          <button className="sn-alert" aria-label={t("Notificações")} title={t("Notificações")} aria-expanded={panel==="alerts"} onClick={()=>setPanel("alerts")}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            {selecoesNaoLidas>0 && <i className="sn-admin-dot"/>}
+          </button>
+          {panel && <StudioTools mode={panel} uid={uid} admin={admin} count={selecoesNaoLidas} read={()=>setSelecoesNaoLidas(0)} close={()=>setPanel(null)}/>}
           <div className="sn-profile" ref={account}>
             <button type="button" ref={trigger} className="sn-account" aria-label={t("Menu da conta")} title={t("Menu da conta")} aria-controls={open?"sn-options":undefined} aria-expanded={open} onClick={()=>setOpen(!open)}>
               <i>{logo?<img src={logo} alt=""/>:inicial}</i><span>{nome||t("Minha conta")}</span><ChevronDownIcon size={16}/>

@@ -104,7 +104,7 @@ test.describe("pré-lançamento Fotura",()=>{
   });
 
   test("cobrança comunica estados de risco sem divergir dos limites",()=>{
-    const billing=read("app/dashboard/assinatura/page.tsx");
+    const billing=read("app/dashboard/assinatura/BillingPanel.tsx");
     expect(billing).toContain("Existe uma pendência de pagamento");
     expect(billing).toContain("assinatura está programada para encerrar");
     expect(billing).toContain("plano Grátis");

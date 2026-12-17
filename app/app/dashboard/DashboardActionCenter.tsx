@@ -27,7 +27,7 @@ type GaleriaResumo = {
   link_ate: string | null;
 };
 
-export default function DashboardActionCenter() {
+export default function DashboardActionCenter({notifications=false,onNavigate}:{notifications?:boolean;onNavigate?:()=>void}={}) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [page, setPage] = useState(0);
@@ -44,7 +44,7 @@ export default function DashboardActionCenter() {
       const session = auth.session;
       if (!session) return;
 
-      registrarEventoProduto("dashboard_view", {
+      if(!notifications) registrarEventoProduto("dashboard_view", {
         token: session.access_token,
         rota: "/dashboard",
       });
@@ -182,7 +182,7 @@ export default function DashboardActionCenter() {
           setStoragePercent(percentual);
 
           if (
-            codigo === "gratis" &&
+            !notifications && codigo === "gratis" &&
             percentual !== null &&
             percentual >= 50 &&
             !upgradeVisto.current
@@ -209,9 +209,10 @@ export default function DashboardActionCenter() {
       }
     })();
     return () => { ativo = false; };
-  }, [supabase]);
+  }, [supabase,notifications]);
 
   async function abrir(acao: Acao) {
+    onNavigate?.();
     router.push(acao.rota);
   }
 
@@ -226,10 +227,10 @@ export default function DashboardActionCenter() {
         origem: "action_center",
       },
     });
-    router.push("/dashboard/assinatura");
+    router.push("/configuracoes?aba=planos");
   }
 
-  const mostrarUpgrade = plano === "gratis" && storagePercent !== null && storagePercent >= 50;
+  const mostrarUpgrade = !notifications && plano === "gratis" && storagePercent !== null && storagePercent >= 50;
 
   return (
     <section className="studio-actions" aria-label="Próximas ações">

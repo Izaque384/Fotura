@@ -23,7 +23,7 @@ test.describe("Fotura design system",()=>{
       "app/dashboard/projetos/[id]/page.tsx",
       "app/dashboard/clientes/page.tsx",
       "app/dashboard/vendas/page.tsx",
-      "app/dashboard/assinatura/page.tsx",
+      "app/dashboard/assinatura/BillingPanel.tsx",
       "app/dashboard/atividade/page.tsx",
       "app/configuracoes/page.tsx",
       "app/perfil/page.tsx",

@@ -6,6 +6,7 @@ import { withLocalePath } from "../../lib/i18n";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import { desinscreverPush, definirPreferenciaPush, inscreverPush, notificacoesPushAtivadas } from "../../lib/push-client";
+import dynamic from "next/dynamic";
 import StudioHeader from "../components/StudioHeader";
 import MenuFotografo from "../MenuFotografo";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -30,8 +31,16 @@ type EncerramentoEstado = {
 };
 type EncerramentoModo = "solicitar" | "confirmar" | null;
 
+const BillingPanel = dynamic(() => import("../dashboard/assinatura/BillingPanel"), {
+  loading: () => <p role="status">Carregando planos…</p>
+});
+
 export default function ConfiguracoesPage() {
   const router = useRouter();
+  const [plans, setPlans] = useState(false);
+  useEffect(() => {
+    setPlans(new URLSearchParams(window.location.search).get("aba") === "planos");
+  }, []);
   const {locale} = useI18n();
   async function sair() {
     const {error} = await supabase.auth.signOut();
@@ -169,6 +178,10 @@ export default function ConfiguracoesPage() {
 
   const statusPush = permissao === "unsupported" ? "Não suportadas neste navegador" : permissao === "denied" ? "Bloqueadas pelo navegador" : pushAtivo ? "Ativas neste navegador" : "Desativadas neste navegador";
 
+  useEffect(()=>{
+    const id=window.location.hash.slice(1);
+    if(!carregando && ["preferencias","seguranca","conta"].includes(id)) document.getElementById(id)?.scrollIntoView();
+  },[carregando]);
   if (carregando) return <div className="cfg-loading" role="status">Carregando configurações…<style>{`.cfg-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
 
   return <main className="cfg mf-shift" data-studio="settings">
@@ -202,12 +215,10 @@ export default function ConfiguracoesPage() {
 
       <div className="studio-settings">
         <nav aria-label="Seções de configurações">
-          <a href="#conta">Conta</a>
-          <a href="/dashboard/assinatura">Planos e assinatura</a>
-          <a href="#preferencias">Preferências e integrações</a>
-          <a href="#seguranca">Segurança e conta</a>
+          <a href="?aba=conta" aria-current={!plans ? "page" : undefined}>Conta</a>
+          <a href="?aba=planos" aria-current={plans ? "page" : undefined}>Planos e assinatura</a>
         </nav>
-        <div>
+        {plans ? <BillingPanel/> : <div>
       <h2 id="conta" className="section-label">Conta</h2>
       <section className="account-card">
         <div className="account-main">
@@ -311,7 +322,7 @@ export default function ConfiguracoesPage() {
         </section>
       </div>
 
-        </div>
+        </div>}
       </div>
       {mensagem&&<div role={erro?"alert":"status"} className={"notice"+(erro?" err":"")}>{mensagem}</div>}
     </div>

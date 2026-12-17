@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 
@@ -20,9 +20,9 @@ type Selecao={galeria:string;fotos:string[];finalizada:boolean;comentarios:Recor
 export default function DashboardPage(){
  const router=useRouter(),supabase=useMemo(()=>createClient(),[]);
  const[carregando,setCarregando]=useState(true),[erro,setErro]=useState(""),[email,setEmail]=useState(""),[nome,setNome]=useState("");
- const[galerias,setGalerias]=useState<Galeria[]>([]),[projetosMetricos,setProjetosMetricos]=useState<ProjetoGrafico[]>([]),[projetosRecentes,setProjetosRecentes]=useState<ProjetoRecente[]>([]),[visaoGraficos,setVisaoGraficos]=useState<UnidadeGrafico>("projetos"),[selecoes,setSelecoes]=useState<Record<string,Selecao>>({}),[notifVistoEm,setNotifVistoEm]=useState<string|null>(null),[sinoAberto,setSinoAberto]=useState(false);
+ const[galerias,setGalerias]=useState<Galeria[]>([]),[projetosMetricos,setProjetosMetricos]=useState<ProjetoGrafico[]>([]),[projetosRecentes,setProjetosRecentes]=useState<ProjetoRecente[]>([]),[visaoGraficos,setVisaoGraficos]=useState<UnidadeGrafico>("projetos"),[selecoes,setSelecoes]=useState<Record<string,Selecao>>({});
  useEffect(()=>{if(!carregando)return;const t=window.setTimeout(()=>{setErro(e=>e||"O carregamento demorou mais que o esperado. Atualize a página ou tente novamente.");setCarregando(false)},8000);return()=>window.clearTimeout(t)},[carregando]);
- useEffect(()=>{let ativo=true;(async()=>{try{const{data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user){router.replace("/login");return}const uid=auth.user.id;setEmail(auth.user.email??"");void inscreverPush(uid);const[perfilRes,galeriasRes,projetosRes]=await Promise.all([supabase.from("perfis").select("nome_estudio,notif_visto_em").eq("id",uid).maybeSingle(),supabase.from("galerias").select("id,titulo,projeto_id,criado_em,link_ate,prova,etapa").eq("user_id",uid).order("criado_em",{ascending:false}),supabase.from("galeria_projetos").select("id,nome,prova,criado_em,atualizado_em,capa_galeria_id,capa_arquivo").eq("user_id",uid).order("atualizado_em",{ascending:false})]);if(!ativo)return;if(galeriasRes.error||projetosRes.error){setErro("Não foi possível carregar seu painel agora.");setCarregando(false);return}setNome((perfilRes.data?.nome_estudio as string|null)?.trim()??"");setNotifVistoEm((perfilRes.data?.notif_visto_em as string|null)??null);const counts=new Map<string,number>();const resumoPorId=new Map<string,string>();const mapaUrls=new Map<string,string>();const bases=galeriasRes.data??[],projetosBase=projetosRes.data??[];const capasProjetos=projetosBase.slice(0,3).filter(p=>p.capa_galeria_id&&p.capa_arquivo);
+ useEffect(()=>{let ativo=true;(async()=>{try{const{data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user){router.replace("/login");return}const uid=auth.user.id;setEmail(auth.user.email??"");void inscreverPush(uid);const[perfilRes,galeriasRes,projetosRes]=await Promise.all([supabase.from("perfis").select("nome_estudio,notif_visto_em").eq("id",uid).maybeSingle(),supabase.from("galerias").select("id,titulo,projeto_id,criado_em,link_ate,prova,etapa").eq("user_id",uid).order("criado_em",{ascending:false}),supabase.from("galeria_projetos").select("id,nome,prova,criado_em,atualizado_em,capa_galeria_id,capa_arquivo").eq("user_id",uid).order("atualizado_em",{ascending:false})]);if(!ativo)return;if(galeriasRes.error||projetosRes.error){setErro("Não foi possível carregar seu painel agora.");setCarregando(false);return}setNome((perfilRes.data?.nome_estudio as string|null)?.trim()??"");const counts=new Map<string,number>();const resumoPorId=new Map<string,string>();const mapaUrls=new Map<string,string>();const bases=galeriasRes.data??[],projetosBase=projetosRes.data??[];const capasProjetos=projetosBase.slice(0,3).filter(p=>p.capa_galeria_id&&p.capa_arquivo);
 // Capas das galerias passam exclusivamente pelo R2 privado; sem chamadas diretas ao Storage.
 const{data:sessao}=await supabase.auth.getSession();
 const token=sessao.session?.access_token;
@@ -55,76 +55,10 @@ if(caminhosProjetos.length){
  const nomeUnidade=visaoGraficos==="projetos"?"projeto":"galeria";
  const pluralUnidade=visaoGraficos==="projetos"?"projetos":"galerias";
  const pendentesLista=galerias.filter(g=>g.etapa==="prova"&&!selecoes[g.id]?.finalizada).sort((a,b)=>(selecoes[b.id]?.atualizadoEm??b.criadoEm??"").localeCompare(selecoes[a.id]?.atualizadoEm??a.criadoEm??"")).slice(0,2);
- const notificacoes=galerias.filter(g=>selecoes[g.id]?.finalizada).map(g=>({id:g.id,titulo:g.titulo,quando:selecoes[g.id].atualizadoEm,qtd:selecoes[g.id].fotos.length})).sort((a,b)=>(b.quando??"").localeCompare(a.quando??"")),naoLidas=notificacoes.filter(n=>!notifVistoEm||Boolean(n.quando&&n.quando>notifVistoEm)).length;
- const [horaDoSino,setHoraDoSino]=useState(0);
- function abrirSino(){setHoraDoSino(Date.now());setSinoAberto(v=>!v)}async function marcarNotificacoesComoLidas(){if(!naoLidas)return;const{data:auth}=await supabase.auth.getUser();if(!auth.user){router.replace("/login");return}const iso=new Date().toISOString(),ant=notifVistoEm;setNotifVistoEm(iso);const{error}=await supabase.from("perfis").upsert({id:auth.user.id,notif_visto_em:iso});if(error){setNotifVistoEm(ant);setErro("Não foi possível marcar as notificações como lidas.")}}function abrirNotificacao(){setSinoAberto(false);router.push("/dashboard/projetos")}function relativo(iso?:string){if(!iso)return"Sem atualização";const min=Math.max(0,Math.floor((horaDoSino-new Date(iso).getTime())/60000));if(min<1)return"agora";if(min<60)return`há ${min} min`;const h=Math.floor(min/60);if(h<24)return`há ${h}h`;const d=Math.floor(h/24);if(d<7)return`há ${d} dia${d===1?"":"s"}`;return new Date(iso).toLocaleDateString("pt-BR")}function dataCurta(iso:string|null){return iso?new Date(iso).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}).replace(".",""):"—"}
-  const bellRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!sinoAberto) return;
-    function fechar(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setSinoAberto(false);
-        bellRef.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", fechar);
-    return () => document.removeEventListener("keydown", fechar);
-  }, [sinoAberto]);
   const indisponivel = erro && !projetosMetricos.length && !galerias.length;
   return (
     <div className="dash mf-shift ft-overview-premium">
-      <MenuFotografo><div className="sn-bell">
-            <button
-              className="bell"
-              ref={bellRef}
-              type="button"
-              aria-label="Atividade recente"
-              aria-expanded={sinoAberto}
-              onClick={abrirSino}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-              </svg>
-              {naoLidas > 0 && <span className="bell-dot">{naoLidas > 9 ? "9+" : naoLidas}</span>}
-            </button>
-            {sinoAberto && (
-              <div className="bell-pop" role="region" aria-label="Atividade recente">
-                <div className="bell-head">
-                  <div>
-                    <strong>Atividade recente</strong>
-                  </div>
-                  <button className="bell-read" disabled={!naoLidas} onClick={marcarNotificacoesComoLidas}>
-                    {naoLidas ? "Marcar como lidas" : "Tudo lido"}
-                  </button>
-                </div>
-                {notificacoes.length === 0 ? (
-                  <div className="bell-empty">Nenhuma atividade recente.</div>
-                ) : (
-                  notificacoes.slice(0, 5).map((n) => (
-                    <button className="bell-item" key={n.id} onClick={() => abrirNotificacao()}>
-                      <div>
-                        {(!notifVistoEm || Boolean(n.quando && n.quando > notifVistoEm)) && (
-                          <span className="bell-unread" />
-                        )}
-                        Cliente concluiu a seleção · {n.titulo}
-                      </div>
-                      <div className="bell-meta">
-                        {n.qtd} foto{n.qtd === 1 ? "" : "s"} · {relativo(n.quando)}
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-      </div></MenuFotografo>
+      <MenuFotografo />
       <main className="ft-studio">
         <header className="studio-head">
           <h1>Galerias recentes</h1>

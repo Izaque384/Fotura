@@ -34,7 +34,7 @@ test.describe("contrato visual claro do Fotura", () => {
       "dashboard/galerias/page.tsx",
       "dashboard/selecoes/page.tsx",
       "dashboard/clientes/page.tsx",
-      "dashboard/assinatura/page.tsx",
+      "dashboard/assinatura/BillingPanel.tsx",
       "dashboard/entrega/[id]/page.tsx",
       "dashboard/onboarding/page.tsx",
       "dashboard/heros/page.tsx",

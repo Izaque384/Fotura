@@ -29,6 +29,8 @@ Sora em toda a interface. Título de página de 28 a 38 px, peso 640. Seções d
 - No desktop, reservar quase metade da faixa de capas ao projeto mais recente. Alinhar a fila e a atividade abaixo dela. Usar fundo #FCFBFA, texto #242437 e destaque #5B41DD. Na opção escura do painel, usar fundo #121217 e texto #F7F6FC.
 - Até 1000 px, distribuir o cabeçalho em duas linhas. Permitir rolagem horizontal na navegação. Até 760 px, posicionar a primeira capa acima das outras duas e empilhar as seções.
 - O avatar abre Perfil, Configurações e Ajuda e feedback. Fechar com Escape ou ao sair da lista. Planos e Sair da conta ficam em Configurações. Portfólio tem página própria. Reservar o escudo ao lado da busca para o proprietário (owner). Mostrar um ponto vermelho apenas com avisos administrativos não lidos.
+- Busca, tema e notificações permanecem na barra. A busca oferece atalhos e resultados da própria conta. O sino reúne ações e atividade em fundo sólido. Planos e assinatura é uma aba em Configurações.
+- Usar o mesmo seletor segmentado na fila e no panorama. Mostrar o cursor de inserção apenas em controles de edição.
 - Usar os mesmos SVGs lineares da navegação, traço de 1,5 a 1,8 e ícones de 20 a 24 px. Ícones decorativos ficam fora da árvore acessível.
 
 ## Componentes e estados

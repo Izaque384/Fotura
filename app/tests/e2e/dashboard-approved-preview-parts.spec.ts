@@ -12,14 +12,15 @@ const layout = readFileSync("app/layout.tsx", "utf8");
 test.describe("Painel real com elementos aprovados da prévia", () => {
   test("preserva estrutura e funcionalidades reais sem importar dados ilustrativos", () => {
     expect(dashboard).toContain('className="dash mf-shift ft-overview-premium"');
-    expect(dashboard).toContain("<MenuFotografo>");
+    expect(dashboard).toContain("<MenuFotografo />");
     expect(dashboard).toContain("<StorageUsageIndicator/>");
     expect(dashboard).toContain("<DashboardActionCenter />");
     expect(dashboard).toContain("calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos)");
     expect(dashboard).toContain("setVisaoGraficos(\"pastas\")");
-    expect(dashboard).toContain('aria-expanded={sinoAberto}');
-    expect(dashboard).toContain("onClick={abrirSino}");
-    expect(dashboard).toContain("onClick={marcarNotificacoesComoLidas}");
+    const tools=readFileSync("app/StudioTools.tsx","utf8");
+    expect(sidebar).toContain('aria-expanded={panel==="alerts"}');
+    expect(tools).toMatch(/<DashboardActionCenter\s+notifications/);
+    expect(tools).toContain("onClick={marcarNotificacoesComoLidas}");
     expect(dashboard).toContain("onClick={() => router.push(\"/dashboard/projetos?novo=1\")}");
     expect(board).toContain("<Picture url={p.capaUrl}");
     expect(dashboard).toContain("g.capaUrl ? <img");
@@ -45,7 +46,7 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     expect(sidebar.slice(sidebar.indexOf("<nav"), sidebar.indexOf("</nav>"))).not.toContain("/admin");
     expect(sidebar.slice(sidebar.indexOf('className="sn-tools"'), sidebar.indexOf('className="sn-profile"'))).toMatch(/admin &&[\s\S]*router\.push\("\/admin"\)/);
     expect(settings).toContain("onClick={sair}");
-    expect(settings).toContain('href="/dashboard/assinatura"');
+    expect(settings).toContain('href="?aba=planos"');
     expect(profile).not.toContain("<PortfolioEditor");
     expect(portfolio).toContain("<PortfolioEditor standalone");
     expect(sidebar).toContain('aria-current={appPathname===item.rota?"page":undefined}');
@@ -59,7 +60,7 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     expect(usage).toContain('fetch("/api/billing/usage"');
     expect(usage).toContain('className={`storage-usage${alerta');
     expect(usage).toContain("formatarUso(usadoBytes)");
-    expect(usage).toContain("onClick={() => router.push(\"/dashboard/assinatura\")}");
+    expect(usage).toContain("onClick={() => router.push(\"/configuracoes?aba=planos\")}");
     expect(usage).toContain("${percentual}% de ${limiteGb} GB");
   });
 

@@ -497,3 +497,59 @@ html body .dash.mf-shift.ft-overview-premium .overview-section button.storage-us
 html body .dash.mf-shift.ft-overview-premium .overview-section button.storage-usage:hover {
   border-color: var(--sn-accent) !important;
 }
+
+.studio-navigation .sn-tools > button {
+  border:0!important; border-radius:10px!important; background:none!important;
+  box-shadow:none!important; backdrop-filter:none!important; color:var(--sn-ink)!important;
+}
+.studio-navigation .sn-tools > button:is(:hover,:focus-visible,[aria-expanded=true]){
+  background:#9176f71a!important; color:var(--sn-accent)!important;
+}
+.studio-navigation dialog.sn-dialog {
+  position:fixed; inset:70px max(16px,calc((100vw - var(--sn-width))/2)) auto auto;
+  width:min(400px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 90px);
+  padding:0; margin:0; border:1px solid var(--sn-rule); border-radius:16px;
+  background:var(--sn-paper);color:var(--sn-ink);box-shadow:0 10px 30px #17133720;
+  font-size:13px;text-align:left; overflow:auto; overscroll-behavior:contain;
+}
+.studio-navigation .sn-dialog::backdrop {background:transparent}
+.studio-navigation .sn-dialog[data-search=true] {width:min(580px,calc(100vw - 32px));inset:10dvh 0 auto;margin:auto;max-height:80dvh}
+.studio-navigation .sn-dialog[data-search=true]::backdrop {background:#11112655}
+.sn-content {padding:12px 18px 16px}
+.sn-content :is(.sn-title,.studio-heading,.summary-pager){display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-height:44px}
+.sn-dialog .sn-title strong,.sn-dialog .studio-heading h2 {font-size:15px;font-weight:600;letter-spacing:-.03em;color:inherit!important}
+.sn-dialog .studio-actions{border-block:1px solid var(--sn-rule);padding-bottom:12px;margin:6px 0}
+.sn-dialog .studio-task {padding:10px 0 6px 16px}
+.sn-dialog .studio-task:before {top:16px}
+.sn-dialog .studio-task:last-child {border:0}
+.sn-dialog .sn-content button {font-size:12px;color:var(--sn-accent);min-height:34px;margin:0;padding:0 4px}
+.sn-dialog .sn-content button:disabled {color:var(--sn-sub);cursor:default}
+.sn-dialog input[type=search]{width:100%;padding:12px;border:1px solid var(--sn-rule);border-radius:9px;color:inherit;background:var(--sn-paper);font-size:16px;margin:6px 0 12px}
+.sn-dialog .sn-result {display:block;padding:10px 8px;color:inherit;text-decoration:none;border-radius:8px;overflow-wrap:anywhere;font-weight:500}
+.sn-dialog .sn-result:is(:hover,:focus-visible){background:#9176f71a;color:var(--sn-accent)}
+.sn-dialog .sn-result small,.sn-dialog p,.sn-dialog .studio-actions-clear span{display:block;font-size:12px;color:var(--sn-sub);margin-top:4px;line-height:1.5}
+html body .cfg .studio-settings nav a[aria-current=page]{background:#ece8f4!important;color:#514780!important}
+html body .cfg .studio-settings nav a:not([aria-current]):not(:hover){background:none!important}
+html body .cfg .studio-settings .bill-page {min-height:0!important;padding:0!important;background:none!important;min-width:0;container-type:inline-size}
+.cfg .bill-page .bill-card,.cfg .bill-page .plan{background:white;box-shadow:none;border:1px solid var(--sn-rule);border-radius:14px;min-width:0}
+@container(max-width:900px){
+  .bill-page .plans {grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))!important}
+  .bill-page .plan:last-child {grid-column:auto!important}
+  .bill-page .overview {grid-template-columns:1fr!important}
+  .bill-page .plans-head {align-items:start;flex-direction:column}
+}
+@media(max-width:760px){.studio-navigation dialog.sn-dialog:not([data-search=true]){top:58px}}
+
+.studio-navigation[data-night=true] {
+  --sn-paper:#121217;
+  --sn-ink:#f7f6fc;
+  --sn-sub:#bcbacd;
+  --sn-rule:#ffffff26;
+  --sn-accent:#b3a5ff;
+}
+.studio-navigation[data-night=true] .sn-content :is(.studio-task strong,.studio-actions-clear strong,.studio-heading h2){color:var(--sn-ink)!important}
+.studio-navigation .sn-content .studio-actions-grid { display:block }
+@media(max-width:900px){
+  html body .cfg .studio-settings nav a {padding:10px 12px}
+  html body .cfg .studio-settings nav {gap:4px}
+}

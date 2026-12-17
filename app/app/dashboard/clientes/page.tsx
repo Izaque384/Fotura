@@ -187,6 +187,9 @@ export default function ClientesPage() {
       const clientList = (a.data || []) as Cliente[];
       const pastas = (c.data || []) as Galeria[];
       setClientes(clientList);
+      if(new URLSearchParams(window.location.search).get("novo")==="1") abrirNovo();
+      const requested = new URLSearchParams(window.location.search).get("cliente");
+      if(requested && clientList.some(c=>c.id===requested))setSelecionado(requested);
       setProjetos((b.data || []) as Projeto[]);
       setGalerias(pastas);
       setCarregando(false);

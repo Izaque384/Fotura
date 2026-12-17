@@ -261,10 +261,8 @@ svg.channel-icon:has(circle[fill="#25D366"]) > * {
   :root{--ft-font-page:24px}
 }
 
-/* Títulos estáticos do site e do estúdio. Preservar seleção e edição. */
-:is(.lp2, .mf-shift) :is(h1,h2,h3,h4,h5,h6):not(:read-write) {
-  caret-color: transparent;
-}
-:is(.lp2, .mf-shift) :is(h1,h2,h3,h4,h5,h6) :read-write {
-  caret-color: auto;
+/* Preservar a seleção de texto e o cursor de campos editáveis. */
+html, body, body * { caret-color: transparent !important; }
+body :is(input, textarea, :read-write, [contenteditable="true"] *) {
+  caret-color: auto !important;
 }
