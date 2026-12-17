@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useI18n } from "../components/I18nProvider";
+import { withLocalePath } from "../../lib/i18n";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import { desinscreverPush, definirPreferenciaPush, inscreverPush, notificacoesPushAtivadas } from "../../lib/push-client";
@@ -30,6 +32,12 @@ type EncerramentoModo = "solicitar" | "confirmar" | null;
 
 export default function ConfiguracoesPage() {
   const router = useRouter();
+  const {locale} = useI18n();
+  async function sair() {
+    const {error} = await supabase.auth.signOut();
+    if(error){setErro(true);setMensagem("Não foi possível sair. Tente novamente.");return}
+    router.replace(withLocalePath("/login",locale));
+  }
   const supabase = useMemo(() => createClient(), []);
   const [carregando, setCarregando] = useState(true);
   const [uid, setUid] = useState("");
@@ -210,7 +218,10 @@ export default function ConfiguracoesPage() {
             <div className="account-note">Nome, logo e identidade visual do estúdio são gerenciados no perfil.</div>
           </div>
         </div>
-        <button className="btn" onClick={()=>router.push("/perfil")}>Abrir perfil</button>
+        <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+          <button className="btn" onClick={()=>router.push("/perfil")}>Abrir perfil</button>
+          <button className="btn" onClick={sair}>Sair da conta</button>
+        </div>
       </section>
 
       <h2 id="preferencias" className="section-label">Preferências e integrações</h2>

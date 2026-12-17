@@ -1,4 +1,4 @@
-/* Shared photographer shell. Keep the existing mobile gestures, account drawer and billing routes. */
+/* Shared photographer shell. Main navigation and account options. */
 html body .mf-shift.mf-shift:has(> .studio-navigation) {
   --sn-accent: #5b41dd;
   --sn-ink: #242437;
@@ -139,7 +139,6 @@ html body .mf-shift.mf-shift[data-studio] .up-wrap {
 .studio-navigation sup {
   top: 0;
 }
-.sn-account sup,
 .sn-bell .bell-dot {
   position: absolute;
   top: 1px;
@@ -198,46 +197,39 @@ html body .mf-shift.mf-shift[data-studio] .up-wrap {
   border-radius: 50%;
   margin-right: 6px;
 }
-html body .mf-shift #mf-sidebar {
-  overflow: auto;
-  max-height: 100dvh;
-  z-index: 170;
-  width: min(290px, 86vw);
-  padding: 20px 16px;
-  gap: 6px;
-}
-html body .mf-shift #mf-sidebar .mf-nav {
-  flex-shrink: 0;
-}
-html body .mf-shift #mf-sidebar .mf-drawer-close {
-  display: grid;
-  place-items: center;
-  width: 35px;
-  height: 35px;
+.sn-profile { position: relative; flex: none; }
+.sn-account[aria-expanded=true] > svg { transform: rotate(180deg); }
+#sn-options {
   position: absolute;
-  top: 18px;
-  right: 12px;
-  cursor: pointer;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(218px, 90vw);
+  padding: 6px;
+  margin: 0;
+  list-style: none;
+  color: var(--sn-ink);
+  background: var(--sn-paper);
+  border: 1px solid var(--sn-rule);
+  border-radius: 13px;
+  box-shadow: 0 10px 26px #14142c16;
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
 }
-html body .mf-shift #mf-sidebar .mf-drawer-close svg {
-  width: 18px;
-  height: 18px;
+#sn-options button {
+  justify-content: flex-start;
+  font-size: 13px;
+  width: 100%;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0 12px;
 }
-html body .mf-shift .mf-backdrop.aberta {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 169;
-  background: #08081b66;
+#sn-options button:is(:hover,:focus-visible,[aria-current]) {
+  background: #9176f71a;
+  color: var(--sn-accent);
 }
-@media (min-width: 981px) {
-  html body .mf-shift #mf-sidebar:not(.aberta) {
-    display: none !important;
-  }
-  html body .mf-shift #mf-sidebar.aberta {
-    display: flex !important;
-    transform: none !important;
-  }
+@media (min-width:1001px) and (max-width:1440px) {
+  .studio-navigation:has(nav button:nth-child(7)) nav { margin-left: 2vw; gap: 1.45vw; }
+  .studio-navigation:has(nav button:nth-child(7)) .sn-account span {max-width: 110px}
 }
 html body .ft-overview-premium.mf-shift .ft-studio {
   max-width: 1480px;
@@ -450,4 +442,33 @@ html body .ft-overview-premium .sn-bell .bell {
   box-shadow: none !important;
   color: var(--sn-ink) !important;
   border: none !important;
+}
+
+html body .dash.mf-shift.ft-overview-premium .overview-section button.storage-usage {
+  background: #fff !important;
+  border: 1px solid var(--sn-rule) !important;
+  border-radius: 10px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  width: max-content;
+  min-width: 174px;
+  max-width: 100%;
+  padding: 8px 13px;
+}
+html body .dash.mf-shift.ft-overview-premium:has(> [data-night=true]) .overview-section button.storage-usage {
+  background: #23232c !important;
+}
+html body .dash.mf-shift.ft-overview-premium .overview-section button.storage-usage :is(strong,span) {
+  color: var(--sn-sub) !important;
+}
+html body .dash.mf-shift.ft-overview-premium .overview-section button.storage-usage strong {
+  color: var(--sn-ink) !important;
+}
+html body .dash.mf-shift.ft-overview-premium .overview-section button.storage-usage--alert {
+  border-color: #d4a43f !important;
+}
+html body .dash.mf-shift.ft-overview-premium .overview-section button.storage-usage:hover {
+  border-color: var(--sn-accent) !important;
 }

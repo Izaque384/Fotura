@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useEffect, useEffectEvent, useState, useRef } from "react";
 import { createClient } from "../../lib/supabase-client";
 import {
   blankStudio,
@@ -14,7 +14,9 @@ import s from "./portfolio.module.css";
 
 export function PortfolioEditor({
   sample,
+  standalone = false,
 }: {
+  standalone?: boolean;
   sample?: { profile: StudioPage; works: Work[] };
 }) {
   const [p, update] = useState(sample?.profile ?? blankStudio);
@@ -70,6 +72,12 @@ export function PortfolioEditor({
       busy(false);
     }
   }
+  const loadEditor = useEffectEvent(() => { void request("load"); });
+  useEffect(() => {
+    if (!standalone || sample) return;
+    const timer = window.setTimeout(loadEditor, 0);
+    return () => window.clearTimeout(timer);
+  }, [standalone, sample]);
   const chosen = p.works.flatMap((key) => list.filter((f) => f.key === key));
   function field(
     key: keyof Pick<
@@ -107,7 +115,7 @@ export function PortfolioEditor({
   }
   return (
     <div className={s.editor}>
-      <h2>Portfólio público</h2>
+      {standalone ? <h1>Portfólio</h1> : <h2>Portfólio público</h2>}
       <p>
         Escolha os trabalhos e contatos que deseja exibir. Os links dos clientes
         ficam privados.

@@ -34,13 +34,21 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
   });
 
   test("menu conserva os botões, suas rotas e permissões", () => {
-    expect(sidebar).toContain("links.map");
-    for (const route of ["/dashboard","/dashboard/clientes","/dashboard/projetos","/dashboard/atividade","/dashboard/vendas","/dashboard/assinatura","/configuracoes","/ajuda","/perfil#portfolio"]) expect(sidebar.replaceAll(" ", "")).toContain(`rota:"${route}"`);
-    expect(sidebar).toContain("itensSecundarios.map");
-    expect(sidebar).toContain('className="mf-item mf-admin"');
-    expect(sidebar).toContain("onClick={sair}");
-    expect(sidebar).toContain('aria-current={appPathname==="/perfil"?"page":undefined}');
-    expect(sidebar).toContain("router.push(withLocalePath(\"/perfil\",locale))");
+    const settings = readFileSync("app/configuracoes/page.tsx", "utf8");
+    const portfolio = readFileSync("app/dashboard/portfolio/page.tsx", "utf8");
+    const profile = readFileSync("app/perfil/page.tsx", "utf8");
+    const account = sidebar.slice(sidebar.indexOf("const itensSecundarios"), sidebar.indexOf("function navegar"));
+    expect([...account.matchAll(/rota: "([^"]+)"/g)].map(m => m[1])).toEqual(["/perfil","/configuracoes","/ajuda"]);
+    for (const route of ["/dashboard","/dashboard/clientes","/dashboard/projetos","/dashboard/atividade","/dashboard/vendas","/dashboard/portfolio"])
+      expect(sidebar).toContain(`rota: "${route}"`);
+    expect(sidebar).toContain('body?.admin === true && body.papel === "owner"');
+    expect(sidebar.slice(sidebar.indexOf("<nav"), sidebar.indexOf("</nav>"))).toMatch(/admin &&[\s\S]*router\.push\("\/admin"\)/);
+    expect(settings).toContain("onClick={sair}");
+    expect(settings).toContain('href="/dashboard/assinatura"');
+    expect(profile).not.toContain("<PortfolioEditor");
+    expect(portfolio).toContain("<PortfolioEditor standalone");
+    expect(sidebar).toContain('aria-current={appPathname===item.rota?"page":undefined}');
+    expect(sidebar).toContain("router.push(withLocalePath(item.rota, locale))");
     expect(sidebarCss).not.toMatch(/\.mf-(?:nav|item|bottom)[^{}]*::before\s*\{\s*content\s*:/);
     expect(sidebarCss).toContain(".mf-side");
     expect(sidebarCss).toContain(".mf-top-user");

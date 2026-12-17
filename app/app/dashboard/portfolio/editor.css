@@ -1,0 +1,11 @@
+.sn-portfolio { min-height: 100dvh; }
+.sn-editor { max-width: 1060px; margin: auto; }
+.sn-editor h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.055em; font-weight: 580; }
+.sn-editor fieldset { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--sn-rule); }
+.sn-editor fieldset > label :is(input:not([type=checkbox]), textarea) { background: white; }
+.sn-editor fieldset > h3 { margin-top: 14px; font-size: 19px; font-weight: 570; letter-spacing: -.035em; }
+@media(min-width: 800px) {
+  .sn-editor fieldset { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 24px; }
+  .sn-editor fieldset > * { grid-column: 1/-1; }
+  .sn-editor fieldset > :is(label:nth-child(-n+2), div:nth-child(5), label:nth-child(6)) { grid-column: auto; }
+}
