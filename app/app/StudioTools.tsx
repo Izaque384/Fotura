@@ -88,14 +88,12 @@ const normalize = (text: string) =>
 export default function StudioTools({
   mode,
   uid,
-  admin,
   count,
   read,
   close,
 }: {
   mode: "search" | "alerts";
   uid: string;
-  admin: boolean;
   count: number;
   read: () => void;
   close: () => void;
@@ -112,8 +110,10 @@ export default function StudioTools({
     if (search) box.querySelector("input")?.focus();
     return () => box.close();
   }, [search]);
+  const active = !search || Boolean(query.trim());
+  const [index,setIndex] = useState(-1);
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || !active || items) return;
     let live = true;
     async function load() {
       const db = createClient();
@@ -247,7 +247,7 @@ export default function StudioTools({
     return () => {
       live = false;
     };
-  }, [uid, search]);
+  }, [uid, search, active, items]);
   async function marcarNotificacoesComoLidas() {
     if (!uid) return;
     const { error } = await createClient()
@@ -260,12 +260,11 @@ export default function StudioTools({
   const entries: Entry[] = search
     ? [...pages, ...(items ?? [])]
     : (items ?? []);
-  if (search && admin)
-    entries.push(["Administração", "/admin", "administrativo contas avisos"]);
+
   const filtered = search
     ? entries.filter(
         (e) =>
-          (query.trim() || pages.includes(e) || e[1] === "/admin") &&
+          active &&
           words.every((w) => normalize(e.join(" ")).includes(w)),
       )
     : entries;
@@ -278,6 +277,13 @@ export default function StudioTools({
     filtered.sort((a, b) => rank(a) - rank(b));
   }
   const [shown, show] = useState(30);
+  function step(delta:number) {
+    if(!filtered.length)return;
+    const next = index < 0 ? (delta > 0 ? 0 : filtered.length-1) : (index + delta + filtered.length) % filtered.length;
+    setIndex(next);
+    show(n=>Math.max(n,next+1));
+    requestAnimationFrame(()=>document.getElementById("match-"+next)?.scrollIntoView({block:"nearest"}));
+  }
   return (
     <dialog
       ref={dialog}
@@ -290,32 +296,24 @@ export default function StudioTools({
       }}
     >
       <div className="sn-content">
-        <div className="sn-title">
-          <strong>{search ? "Pesquisar no Fotura" : "Notificações"}</strong>
-          <button aria-label="Fechar" onClick={close}>
-            <CloseIcon size={18} />
-          </button>
-        </div>
         {search ? (
-          <input
-            type="text"
-            inputMode="search"
-            aria-label="Busca geral"
-            placeholder="Buscar páginas, ações, projetos e clientes…"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              show(30);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing)
-                dialog.current
-                  ?.querySelector<HTMLAnchorElement>(".sn-result")
-                  ?.click();
-            }}
-          />
+          <div className="find-line">
+            <input type="text" inputMode="search" aria-label="Busca geral" placeholder="Pesquisar no Fotura…" value={query}
+              onChange={e=>{setQuery(e.target.value);show(30);setIndex(-1)}}
+              onKeyDown={e=>{
+                if(e.nativeEvent.isComposing)return;
+                if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();step(e.key==="ArrowDown"?1:-1)}
+                if(e.key==="Enter"&&active)document.getElementById("match-"+Math.max(0,index))?.click();
+              }}/>
+            {active && <small aria-live="polite">{index>=0?index+1+"/":""}{filtered.length}</small>}
+            {[-1,1].map(d=><button key={d} type="button" aria-label={d<0?"Resultado anterior":"Próximo resultado"} disabled={!filtered.length} onClick={()=>step(d)}>
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={d<0?"M4 13l6-6 6 6":"M4 7l6 6 6-6"}/></svg>
+            </button>)}
+            <button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button>
+          </div>
         ) : (
           <>
+            <div className="sn-title"><strong>Notificações</strong><button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button></div>
             <DashboardActionCenter notifications onNavigate={close} />
             <div className="sn-title">
               <strong>Atividade recente</strong>
@@ -325,9 +323,9 @@ export default function StudioTools({
             </div>
           </>
         )}
-        {error && <p role="alert">{error}</p>}
-        {!items && !error && <p role="status">Carregando…</p>}
-        {items && !filtered.length && (
+        {active && error && <p role="alert">{error}</p>}
+        {active && !items && !error && <p role="status">Carregando…</p>}
+        {active && items && !filtered.length && (
           <p>
             {search
               ? "Nenhum resultado encontrado."
@@ -337,13 +335,13 @@ export default function StudioTools({
         {filtered.slice(0, shown).map(([name, path, detail], i) => (
           <a
             key={path + i}
-            className="sn-result"
-            href={path === "/admin" ? path : withLocalePath(path, locale)}
+            className="sn-result" id={search?"match-"+i:undefined} data-current={search&&index===i}
+            href={withLocalePath(path, locale)}
           >
             {name}
             <small>
               {search
-                ? pages.some((e) => e[1] === path) || path === "/admin"
+                ? pages.some((e) => e[1] === path)
                   ? "Página"
                   : detail.split(" ")[0]
                 : detail}

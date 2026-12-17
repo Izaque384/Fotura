@@ -6,6 +6,7 @@ import { createClient } from "../lib/supabase-client";
 import { useI18n } from "./components/I18nProvider";
 import { stripLocalePrefix, withLocalePath } from "../lib/i18n";
 import "./studio-navigation.css";
+import "./internal-theme.css";
 import {ChevronDownIcon,UserIcon,SettingsIcon,ShieldIcon} from "./components/FoturaIcons";
 import StudioTools from "./StudioTools";
 import AvisosFotura from "./components/AvisosFotura";
@@ -280,7 +281,7 @@ export default function MenuFotografo() {
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
             {selecoesNaoLidas>0 && <i className="sn-admin-dot"/>}
           </button>
-          {panel && <StudioTools mode={panel} uid={uid} admin={admin} count={selecoesNaoLidas} read={()=>setSelecoesNaoLidas(0)} close={()=>setPanel(null)}/>}
+          {panel && <StudioTools key={uid} mode={panel} uid={uid} count={selecoesNaoLidas} read={()=>setSelecoesNaoLidas(0)} close={()=>setPanel(null)}/>}
           <div className="sn-profile" ref={account}>
             <button type="button" ref={trigger} className="sn-account" aria-label={t("Menu da conta")} title={t("Menu da conta")} aria-controls={open?"sn-options":undefined} aria-expanded={open} onClick={()=>setOpen(!open)}>
               <i>{logo?<img src={logo} alt=""/>:inicial}</i><span>{nome||t("Minha conta")}</span><ChevronDownIcon size={16}/>

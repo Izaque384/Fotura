@@ -53,9 +53,9 @@ function StarIcon({ preenchida }: { preenchida: boolean }) {
 }
 
 const tipoInfo: Record<Tipo, { titulo: string; subtitulo: string }> = {
-  problema: { titulo: "Reportar problema", subtitulo: "Algo não funcionou como esperado" },
-  sugestao: { titulo: "Enviar sugestão", subtitulo: "Uma ideia para melhorar o Fotura" },
-  feedback: { titulo: "Dar feedback", subtitulo: "Conte como está sua experiência" },
+  problema: { titulo: "Problema", subtitulo: "Algo não funcionou como esperado" },
+  sugestao: { titulo: "Sugestão", subtitulo: "Uma ideia para melhorar o Fotura" },
+  feedback: { titulo: "Feedback", subtitulo: "Conte como está sua experiência" },
 };
 
 export default function AjudaPage() {
@@ -253,7 +253,7 @@ export default function AjudaPage() {
           <div className="card-head">
             <div className="card-icon"><HelpIcon/></div>
             <div className="card-copy">
-              <h2 className="card-title">Central de ajuda</h2>
+              <h2 className="card-title">Perguntas frequentes</h2>
               <p className="card-desc">Respostas para as dúvidas mais comuns do fluxo de trabalho.</p>
             </div>
           </div>
@@ -283,17 +283,17 @@ export default function AjudaPage() {
           <div className="card-head">
             <div className="card-icon">{tipo==="problema"?<BugIcon/>:tipo==="sugestao"?<IdeaIcon/>:<HeartIcon/>}</div>
             <div className="card-copy">
-              <h2 className="card-title">Enviar uma mensagem</h2>
-              <p className="card-desc">Canal voluntário e direto com a equipe do Fotura.</p>
+              <h2 className="card-title">Fale com a equipe</h2>
+              <p className="card-desc">Escolha o tipo de mensagem.</p>
             </div>
           </div>
 
           <div className="form-body">
-            <div className="type-grid" role="tablist" aria-label="Tipo de mensagem">
+            <div className="type-grid" role="group" aria-label="Tipo de mensagem">
               {(["problema","sugestao","feedback"] as Tipo[]).map(item=><button
                 type="button"
-                role="tab"
-                aria-selected={tipo===item}
+                title={tipoInfo[item].subtitulo}
+                aria-pressed={tipo===item}
                 className={"type-btn"+(tipo===item?" on":"")}
                 key={item}
                 onClick={()=>trocarTipo(item)}
@@ -323,12 +323,12 @@ export default function AjudaPage() {
               </label>
 
               {tipo==="problema"&&<div className="field">
-                <span className="field-label">Screenshot opcional</span>
+                <span className="field-label">Captura de tela opcional</span>
                 <input ref={arquivoRef} className="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>selecionarArquivo(e.target.files?.[0]??null)}/>
                 <div className="upload">
                   <div className="upload-icon"><ImageIcon/></div>
                   <div className="upload-copy">
-                    <div className="upload-title">{arquivo?arquivo.name:"Ajude a mostrar o que aconteceu"}</div>
+                    <div className="upload-title">{arquivo?arquivo.name:"Anexar imagem"}</div>
                     <div className="upload-sub">{arquivo?`${(arquivo.size/1024/1024).toFixed(2)} MB · imagem privada`:"PNG, JPG ou WebP · até 5 MB"}</div>
                   </div>
                   <div className="upload-actions">

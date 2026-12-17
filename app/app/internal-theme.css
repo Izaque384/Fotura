@@ -1,0 +1,105 @@
+/* Busca compacta */
+html body .studio-navigation dialog.sn-dialog[data-search=true] {
+  inset:68px max(12px,calc((100vw - var(--sn-width))/2)) auto auto;
+  width:min(468px,calc(100vw - 24px));margin:0;max-height:min(65dvh,530px);border-radius:13px;
+}
+.studio-navigation dialog.sn-dialog[data-search=true]::backdrop {background:transparent}
+.sn-dialog[data-search=true] .sn-content {padding:0 8px}
+.sn-dialog .find-line {display:flex;align-items:center;position:sticky;top:0;background:var(--sn-paper);z-index:1;min-height:54px}
+html body .studio-navigation dialog.sn-dialog[data-search=true] .sn-content .find-line input[type=text] {min-width:0;flex:1;font:inherit;color:var(--sn-ink)!important;background:transparent!important;border:none!important;outline:none!important;box-shadow:none!important;padding:10px!important;font-size:16px}
+.sn-dialog .find-line small {color:var(--sn-sub);padding-right:8px}
+.sn-dialog .sn-content .find-line button {width:36px;color:var(--sn-ink);border-radius:7px}
+.sn-dialog .find-line button:first-of-type {border-left:1px solid var(--sn-rule);border-radius:0}
+.sn-dialog .find-line button:disabled {opacity:.42}
+.sn-dialog .find-line button:enabled:hover,.sn-dialog .sn-result[data-current=true] {background:#9176f71a;color:var(--sn-accent)}
+.sn-dialog[data-search=true] .sn-content>p {padding:10px}
+.sn-dialog[data-search=true] .sn-result:last-child {margin-bottom:8px}
+
+/* Resumos do estúdio */
+html body .ft-overview-premium .ft-studio h2,html body .help.mf-shift .card-title {
+  font-size:clamp(18px,1.35vw,22px)!important;font-weight:590!important;line-height:1.35!important;letter-spacing:-.04em!important;
+}
+html body .ft-overview-premium .ft-studio :is(.studio-side strong,.studio-proof strong){font-size:14px!important;font-weight:530!important}
+html body .ft-overview-premium .ft-studio .studio-side :is(p,.studio-actions-clear span){font-size:12px!important;line-height:1.55}
+html body .ft-overview-premium .studio-side {grid-template-columns:minmax(0,1.75fr) minmax(323px,1fr);gap:clamp(32px,5vw,100px)}
+html body .ft-overview-premium .studio-side .studio-heading {margin-bottom:14px;min-height:36px}
+@media(max-width:1240px){html body .ft-overview-premium .studio-side{gap:34px}}
+@media(max-width:1000px){html body .ft-overview-premium .studio-side{grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr)}}
+@media(max-width:760px){html body .ft-overview-premium .studio-side{grid-template-columns:minmax(0,1fr)}}
+
+/* Ajuda */
+html body .help.mf-shift[data-studio] {
+ & .layout {display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(408px,1fr)!important;gap:clamp(30px,4vw,72px)!important;align-items:start}
+ & .card {order:initial!important;position:static!important;box-shadow:none!important;background:none!important;border:0!important;padding:0!important;overflow:visible;border-radius:0!important;min-width:0}
+ & .card-head {padding:0!important;border:none!important;min-height:0;margin-bottom:22px}
+ & :is(.card-desc,.card-icon,.type-sub,.type-icon,.support-copy span,.upload-icon){display:none!important}
+ & :is(.faq-body,.form-body){padding:0!important}
+ & .faq-toolbar {display:flex;align-items:center;gap:10px;margin-bottom:16px}
+ & .search-box {flex:1;min-width:0;background:white!important;border:1px solid var(--sn-rule)!important;border-radius:10px!important;height:44px}
+ & .search-box input {background:none!important;border:none!important;box-shadow:none!important;font-size:14px!important}
+ & .faq-list {display:block;max-height:none;overflow:visible}
+ & .faq-item {background:none!important;border:0!important;border-bottom:1px solid var(--sn-rule)!important;border-radius:0!important;padding:0!important;margin:0}
+ & summary {display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:14px!important;font-weight:530!important;padding:18px 0!important;line-height:1.45}
+ & .faq-answer {font-size:14px!important;line-height:1.7;padding:0 16px 18px 0!important}
+ & .support-strip {background:none!important;border:none!important;padding:12px 0!important}
+ & .type-grid {background:#efedf5;padding:4px;gap:4px;border-radius:11px;margin-bottom:22px}
+ & .type-btn {border:0!important;background:none!important;padding:0 4px!important;min-height:36px;box-shadow:none!important}
+ & .type-btn.on {background:white!important;color:var(--sn-accent)!important;box-shadow:0 1px 4px #17142a12!important}
+ & .type-line {display:flex;justify-content:center}
+ & .type-label {font-size:13px!important;font-weight:550!important;color:inherit!important}
+ & .form {gap:16px}
+ & .field-label {font-size:13px!important;font-weight:530!important}
+ & :is(.input,.select,.textarea){background:white!important;border-radius:10px!important;font-size:14px!important;border:1px solid var(--sn-rule)!important}
+ & .textarea {min-height:135px}
+ & .upload {background:transparent!important;border:1px dashed #928da9!important;padding:14px}
+ & .submit {min-height:42px;padding:0 18px;font-size:13px!important;border-radius:10px!important}
+ & :is(input,textarea,select,button,summary):focus-visible {outline:2px solid var(--sn-accent)!important;outline-offset:2px}
+}
+@media(max-width:960px){html body .help.mf-shift[data-studio] .layout {grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:520px){html body .help.mf-shift[data-studio] .row2{grid-template-columns:1fr} html body .help.mf-shift[data-studio] .type-label{font-size:12px!important}}
+html body .studio-navigation dialog.sn-dialog .find-line input[type=text]:focus-visible {outline:0!important}
+.find-line:focus-within {box-shadow:inset 0 -2px var(--sn-accent)}
+@media(max-width:1000px) and (min-width:761px){html body .ft-overview-premium .studio-side{gap:27px}}
+/* Superfícies privadas. A mídia e as prévias de clientes conservam suas cores. */
+html body .mf-shift.mf-shift:has(> .studio-navigation[data-night=true]) {
+ --sn-paper:#121217;--sn-ink:#f7f6fc;--sn-sub:#bcbacd;--sn-rule:#ffffff26;--sn-accent:#b3a5ff;
+ --surface:#1d1d25;--raised:#292932;--ft-text:var(--sn-ink);--ft-text-primary:var(--sn-ink);--ft-text-secondary:var(--sn-sub);--ft-text-muted:var(--sn-sub);--ft-muted:var(--sn-sub);--ft-surface:var(--surface);--ft-surface-muted:var(--raised);--ft-surface-soft:var(--raised);--ft-border:var(--sn-rule);--ft-border-soft:var(--sn-rule);--ft-internal-stroke:var(--sn-rule);--ft-internal-ink:var(--sn-ink);--ft-accent-ink:var(--sn-accent);--studio-paper:var(--surface);--studio-line:var(--sn-rule);--studio-muted:var(--sn-sub);
+ color:var(--sn-ink)!important;background:var(--sn-paper)!important;color-scheme:dark;
+ & :is(.studio-page-header,.studio-page-title,.studio-heading,.card-head,.panel-head,.ftc-panel-top,.pw-head,.pw-shell,.layout,.toolbar,.tools,.dash-body,.body,.help-wrap,.bill-wrap,.sales-wrap,.profile-body,.cfg-body,.ftc-shell,.section-label,.project-list,.list-panel,.pw-tabs,.tabs,.upload,.support-strip,.faq-item,.faq-answer,.setting-card,.setting-bottom,.setting-top,.bill-page,.sales-row,.ftc-list,.activity-row,.stats,.sales-stats,.ftc-stats,.project-main,.project-copy,.profile-save-dock,.sn-editor fieldset) {
+   background:transparent!important;border-color:var(--sn-rule)!important;box-shadow:none!important;color:var(--sn-ink)!important;
+ }
+ & :is(.card,.panel,.ftc-card,.sales-card,.sales-info-pop,.ftc-drawer,.ftc-client-editor-surface,.ftc-gallery-picker,.project-card,.stat,.sales-stat,.ftc-stat,.ftc-empty,.empty,.sales-empty,.account-card,.studio-settings .grid,.bill-card,.plan,.hero-section,.plan-note,.filter-menu,.ft-drawer,.ft-drawer-panel,.pw-section,.pw-card,.pw-folder,.pw-panel,.pw-metrics,.pw-next,.pw-menu,.pw-overflow-menu,.pw-dialog,.pw-config,.pw-summary,.pw-workspace,.pw-share,.pw-preview,.up-card,.onb-card,.closure-box,.dialog,.studio-filter-state,.studio-empty,.ft-drawer-section,.brand-block,.photo-feature,.preview-panel,.profile-save-dock,.notice,.bill-notice,.ftc-block,.ftc-detail-field,.ftc-form-foot,[role=dialog]:not(.sn-dialog)) {
+   background:var(--surface)!important;border-color:var(--sn-rule)!important;box-shadow:none!important;color:var(--sn-ink)!important;
+ }
+ & :is(h1,h2,h3,h4,summary,strong,.title,.studio-page-title,.hero-title,.account-title,.card-title,.panel-title,.project-title,.plan-name,.subscription-plan,.price,.field-label,.ftc-person,.type-label,.upload-title,.ftc-person b,.sales-title,.setting-copy,.usage-title,.features li,.meter-head,.ftc-card-main,.faq-item span,.sn-editor label,.pw-title,.studio-proof,.studio-task,.studio-actions-clear,.pw-folder-title,.project-copy,.project-main):not(.preview *, .hero-preview-stage *, .project-cover *, dialog *, .studio-navigation *){color:var(--sn-ink)!important}
+ & :is(p,.meta,.time,.actor,.sub,.hint,.account-email,.account-note,.desc,.label,.setting-info,.project-meta,.panel-desc,.hero-copy,.preview-note,.value,.ftc-muted,.ftc-card-meta,.sales-meta,.plan-desc,.month,.fine,.result-count,.upload-sub,.context,.faq-answer,.ftc-field,.stat span,.sales-stat span,.ftc-stat span,.studio-page-header p,.sn-editor p,.meter-head span,.features,.price-row span,.sales-note,.pw-sub,.studio-actions-clear span):not(.preview *, .hero-preview-stage *, .project-cover *,dialog *){color:var(--sn-sub)!important}
+ & :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea,select,.search-box,.sales-search-box,.ftc-search-box,.type-grid,.meta-chip,.panel-badge,.count-badge,.faq-chevron,.ftc-avatar,.studio-switch,.tabs button,.filter-btn,.ftc-filter,.ftc-secondary,.ghost,.file-wrap,.rate,.upload-btn,.support-btn,.manage-btn,.plan-btn:not(.primary),.studio-settings .btn:not(.danger,.danger-strong),.pw-share-action,.pw-link-button,.pw-tab,.sales-filter,.ft-drawer-button:not(.primary)):not(.studio-navigation *, .preview *) {
+  color:var(--sn-ink)!important;background:var(--raised)!important;border-color:var(--sn-rule)!important;box-shadow:none!important;
+ }
+ & :is(.search-box,.sales-search-box,.ftc-search-box) input {background:transparent!important}
+ & :is(input,textarea)::placeholder{color:#aaa9ba!important}
+ & :is(.studio-settings nav a,.tabs button,.filter-menu button,.type-btn,.pw-tabs button,.ftc-card button,.panel .ghost){color:var(--sn-sub)!important}
+ & :is(.studio-settings nav a[aria-current],.studio-settings nav a:hover,.tabs button.on,.type-btn.on,.rate.on,.pw-tabs button.active,.tabs button[aria-pressed=true]) {background:#37304f!important;color:#c7baff!important}
+ & .help-wrap .layout .card {background:none!important}
+ & .help-wrap .faq-item summary {background:none!important}
+ & .studio-settings .setting-card {background:none!important}
+ & .studio-settings .grid {background:var(--surface)!important}
+ & .studio-settings .bill-page {background:transparent!important}
+ & .studio-settings .bill-page .plan {background:var(--surface)!important}
+ & .studio-settings .bill-page .plan-btn.current {color:#87e2c6!important}
+ & .studio-settings .links button {color:var(--sn-accent)!important}
+}
+html body .mf-shift.mf-shift:has(> .studio-navigation[data-night=true]) {
+ & :is(.project-cover,.filter-trigger,.ft-metric-icon,.ftc-close,.sales-head,.color-block,.style-btn,.preview-note,.file-label,.faq-chevron,.icon,.tabs button,.ft-drawer-close,.ft-drawer-button:not(.primary),.pw-info-edit,.pw-secondary-current,.pw-config-nav,.pw-folder-actions button,.pw-folder-edit,.pw-info-client-avatar,.delivery-btn.secondary,.up-new,.up-open,.pw-back,.project-model-back,.delivery-step,.num,.studio-settings .btn.danger,.sales-action,.sales-info-wrap>button) {
+   background:var(--raised)!important;border-color:var(--sn-rule)!important;color:var(--sn-sub)!important;box-shadow:none!important;
+ }
+ & :is(.pw-overview-card,.pw-config-card,.pw-modal-card,.pw-info-field,.pw-empty,.pw-note,.pw-sales-summary,.pw-project-info,.pw-config-intro,.pw-danger-zone,.pw-folder-summary,.pw-delivery-list,.pw-status,.pw-tab-list,.ft-drawer-header,.ft-drawer-content,.ft-drawer-footer,.ft-drawer-item,.ft-drawer-field,.ftc-form-foot,.progress,.step,.plan-info,.done-note,.delivery-file,.delivery-link,.delivery-flow,.delivery-progress,.delivery-notice,.up-card,.up-card-head,.up-progress,.up-note,.up-network,.project-model,.create-body,.modal-actions,.ftc-toolbar,.ftc-detail-actions,.sales-note,.sales-toolbar) {
+   background:var(--surface)!important;color:var(--sn-ink)!important;border-color:var(--sn-rule)!important;box-shadow:none!important;
+ }
+ & :is(.pw-card-head,.pw-info-description,.pw-folder-copy,.pw-folder-copy span,.pw-info-label,.pw-field,.pw-tab,.pw-overview-card span,.pw-config-card label,.ft-drawer-description,.ft-drawer-name,.ft-drawer-label,.delivery-title,.delivery-sub,.delivery-muted,.up-label,.up-mini,.style-btn span,.style-btn b,.hex,.style-label,.profile-style-heading span,.bill-ey,.studio-task-copy,.sales-value,.sales-small,.sales-head span,.ftc-work,.price-row,.meta-chip,.value,.ftc-person span,.stat span,.steps span,.step h2,.ft-drawer-panel h2,.ftc-drawer h2,.pw-modal-card h2) {color:var(--sn-sub)!important}
+ & :is(.style-btn.on,.tabs button.on,.tabs button.active,.pw-tab.active,.pw-tabs button[aria-selected=true]){background:#37304f!important;color:#d2c9ff!important}
+ & .studio-settings .btn.danger {color:#ffabb4!important}
+ & .project-card .project-cover img {opacity:1}
+ & .studio-task:before {background:#b3a5ff}
+}
+html body .studio-navigation dialog.sn-dialog[data-search=true] .find-line input::placeholder {color:var(--sn-sub)!important;opacity:1}
