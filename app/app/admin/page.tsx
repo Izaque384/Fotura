@@ -54,26 +54,20 @@ export default function AdminPage() {
       <div className="admin-overview-inner">
         <header className="admin-overview-heading">
           <div>
-            <div className="admin-overview-eyebrow">CENTRAL DE CONTROLE</div>
             <h1>Administração</h1>
-            <p className="admin-overview-description">
-              Acompanhe os indicadores da plataforma, os comunicados e as contas cadastradas
-              em uma única visão administrativa.
-            </p>
+            <p className="admin-overview-description">Visão geral da plataforma</p>
           </div>
-          <div className="admin-heading-badge">Acesso restrito · Fotura interno</div>
+          <div className="admin-shortcuts">
+            <a className="admin-shortcut" href="#contas">Contas</a>
+            <button className="admin-shortcut" type="button" onClick={() => router.push("/admin/saude")}>Saúde da plataforma</button>
+            <button className="admin-shortcut" type="button" onClick={() => router.push("/admin/feedback")}>Ver feedback</button>
+            <button className="admin-shortcut admin-create" type="button" onClick={() => router.push("/admin/avisos")}>Criar um aviso</button>
+          </div>
         </header>
         {erro && <div className="admin-error" role="alert">{erro}</div>}
         {!resumo && !erro && <div className="admin-loading" role="status">Carregando visão geral…</div>}
         {resumo && <>
           <section aria-label="Indicadores gerais da plataforma">
-            <div className="admin-section-head">
-              <div>
-                <div className="admin-section-kicker">PLATAFORMA</div>
-                <h2>Visão geral</h2>
-                <p>Indicadores consolidados de usuários, assinaturas e atividade.</p>
-              </div>
-            </div>
             <div className="admin-metrics">
               <div className="admin-metric"><strong className="admin-metric-value">{resumo.contas}</strong><span className="admin-metric-label">Usuários registrados</span></div>
               <div className="admin-metric"><strong className="admin-metric-value">{resumo.assinantes}</strong><span className="admin-metric-label">Assinantes pagos</span></div>
@@ -82,27 +76,17 @@ export default function AdminPage() {
               <div className="admin-metric"><strong className="admin-metric-value">{resumo.clientes}</strong><span className="admin-metric-label">Clientes cadastrados</span></div>
             </div>
           </section>
-          <section className="admin-workspace" aria-label="Comunicação e assinaturas">
+          <section className="admin-workspace" aria-label="Assinaturas">
             <div className="admin-panel">
-              <div className="admin-section-kicker">COMUNICAÇÃO</div>
-              <h3>Avisos do Fotura</h3>
-              <p>Crie comunicados personalizados e mostre novidades, orientações e avisos importantes aos fotógrafos.</p>
-              <div className="admin-shortcuts">
-                <button className="admin-shortcut" type="button" onClick={() => router.push("/admin/avisos")}>Criar um aviso</button>
-                <button className="admin-shortcut" type="button" onClick={() => router.push("/admin/saude")}>Saúde da plataforma</button>
-                <button className="admin-shortcut" type="button" onClick={() => router.push("/admin/feedback")}>Ver feedback</button>
-              </div>
-            </div>
-            <div className="admin-panel">
-              <div className="admin-section-kicker">ASSINATURAS</div>
-              <h3>Distribuição por planos</h3>
-              <p>Panorama agregado sem exibir dados particulares dos usuários.</p>
+              <h2>Distribuição por planos</h2>
               <div className="admin-split-list">
                 {Object.entries(resumo.porPlano).map(([codigo,numero]) => (
                   <div className="admin-split-row" key={codigo}><span>{NOMES[codigo] || codigo.replaceAll("_"," ")}</span><strong>{numero}</strong></div>
                 ))}
               </div>
-              <div className="admin-section-kicker" style={{ marginTop: 20 }}>SITUAÇÃO DAS ASSINATURAS</div>
+            </div>
+            <div className="admin-panel">
+              <h2>Situação das assinaturas</h2>
               <div className="admin-split-list">
                 {Object.entries(resumo.porStatus).map(([codigo,numero]) => (
                   <div className="admin-split-row" key={codigo}><span>{LABEL_STATUS[codigo] || codigo.replaceAll("_"," ")}</span><strong>{numero}</strong></div>
@@ -110,7 +94,7 @@ export default function AdminPage() {
               </div>
             </div>
           </section>
-          <AdminAccountsPanel />
+          <div id="contas"><AdminAccountsPanel /></div>
         </>}
       </div>
     </main>
