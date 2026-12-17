@@ -1,5 +1,4 @@
 "use client";
-import { PAGE_SIZE, SummaryPager } from "./SummaryPager";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { publicCoverFont } from "../components/PublicProjectHero";
@@ -57,13 +56,16 @@ const eventTitles: Record<string, string> = {
   cliente_excluido: "Cliente excluído",
   selecao_finalizada: "Seleção finalizada",
 };
-function Picture({ url }: { url?: string }) {
+function Picture({ url, onWide }: { url?: string; onWide?: () => void }) {
   return (
     <span className={s.photo}>
       <ImageIcon size={25} />
       {url && (
         <img
           src={url}
+          onLoad={({ currentTarget }) => {
+            if (currentTarget.naturalWidth > currentTarget.naturalHeight) onWide?.();
+          }}
           alt=""
           onError={(e) => {
             e.currentTarget.hidden = true;
@@ -84,8 +86,8 @@ export default function StudioDelivery({
 }) {
   const router = useRouter(),
     { locale, t } = useI18n();
-  const [finished, select] = useState(false),
-    [page, setPage] = useState(0);
+  const [finished, select] = useState(false);
+  const [wide, setWide] = useState<Record<string, boolean>>({});
   const [events, setEvents] = useState<EventRow[] | null>(null),
     [failed, fail] = useState(false);
   useEffect(() => {
@@ -96,7 +98,7 @@ export default function StudioDelivery({
         .from("atividade_auditoria")
         .select("acao,entidade,entidade_id,detalhes,criado_em")
         .order("criado_em", { ascending: false })
-        .limit(PAGE_SIZE);
+        .limit(4);
       if (!active) return;
       if (error) fail(true);
       else setEvents((data ?? []) as EventRow[]);
@@ -157,6 +159,14 @@ export default function StudioDelivery({
       path: "/dashboard/projetos/" + p.id,
     };
   });
+  // Keep the most recent covers that fit in four portrait slots.
+  let remaining = 4;
+  const featured = recent.slice(0, 4).filter(({ id }) => {
+    const span = wide[id] ? 2 : 1;
+    if (span > remaining) return false;
+    remaining -= span;
+    return true;
+  });
   const done = recent.filter((p) => p.state === "entregue").length;
   const queue = recent.filter((p) => (p.state === "entregue") === finished);
   function activityPath(e: EventRow) {
@@ -172,16 +182,18 @@ export default function StudioDelivery({
       {recent.length ? (
         <section
           className={s.featured}
-          data-size={Math.min(recent.length, 3)}
           aria-label={t("Projetos recentes")}
         >
-          {recent.slice(0, 3).map((p) => (
+          {featured.map((p) => (
             <button
               key={p.id}
+              data-wide={!!wide[p.id]}
               onClick={() => go(p.path)}
               aria-label={t("Abrir projeto") + " " + p.nome}
             >
-              <Picture url={p.capaUrl} />
+              <Picture url={p.capaUrl} onWide={() =>
+                setWide((prev) => prev[p.id] ? prev : { ...prev, [p.id]: true })
+              } />
               <span className={s.stage} data-state={p.state}>
                 {t(labels[p.state])}
               </span>
@@ -214,17 +226,14 @@ export default function StudioDelivery({
               <button
                 key={title}
                 aria-pressed={finished === !!i}
-                onClick={() => {
-                  select(!!i);
-                  setPage(0);
-                }}
+                onClick={() => select(!!i)}
               >
                 {t(title)} <span>{i ? done : recent.length - done}</span>
               </button>
             ))}
           </div>
           <div className={s.queue}>
-            {queue.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((p) => (
+            {queue.slice(0, 3).map((p) => (
               <button
                 key={p.id}
                 onClick={() =>
@@ -257,7 +266,6 @@ export default function StudioDelivery({
               </p>
             )}
           </div>
-          <SummaryPager label="Fila de entregas" total={queue.length} page={page} change={setPage} />
         </section>
         <section>
           <div className={s.heading}>
