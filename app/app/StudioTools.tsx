@@ -269,6 +269,14 @@ export default function StudioTools({
           words.every((w) => normalize(e.join(" ")).includes(w)),
       )
     : entries;
+  if (search && query.trim()) {
+    const term = normalize(query.trim());
+    function rank([title]: Entry) {
+      const name = normalize(title);
+      return name === term ? 0 : name.startsWith(term) ? 1 : name.includes(term) ? 2 : 3;
+    }
+    filtered.sort((a, b) => rank(a) - rank(b));
+  }
   const [shown, show] = useState(30);
   return (
     <dialog
