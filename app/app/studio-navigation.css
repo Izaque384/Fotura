@@ -137,6 +137,7 @@ html body .mf-shift.mf-shift[data-studio] .up-wrap {
   text-align: center;
 }
 .studio-navigation sup {
+  padding: 0 4px;
   top: 0;
 }
 .sn-bell .bell-dot {
@@ -227,9 +228,16 @@ html body .mf-shift.mf-shift[data-studio] .up-wrap {
   background: #9176f71a;
   color: var(--sn-accent);
 }
-@media (min-width:1001px) and (max-width:1440px) {
-  .studio-navigation:has(nav button:nth-child(7)) nav { margin-left: 2vw; gap: 1.45vw; }
-  .studio-navigation:has(nav button:nth-child(7)) .sn-account span {max-width: 110px}
+@media (min-width:1001px) and (max-width:1650px) {
+  .studio-navigation:has(nav button:nth-child(7)) nav { margin-left: 1.75vw; gap: 1.15vw; }
+}
+@media (min-width:1001px) and (max-width:1399px) {
+  .studio-navigation:has(nav button:nth-child(7)) .sn-account span {display: none}
+  .studio-navigation:has(nav button:nth-child(7)) nav {gap: 1.25vw; margin-left: 1.5vw}
+}
+@media (min-width:1001px) and (max-width:1150px) {
+  .studio-navigation:has(nav button:nth-child(7)) nav {gap: 1.05vw; margin-left: 1vw}
+  .studio-navigation:has(nav button:nth-child(7)) nav button {gap: 5px}
 }
 html body .ft-overview-premium.mf-shift .ft-studio {
   max-width: 1480px;
