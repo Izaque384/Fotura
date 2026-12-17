@@ -6,7 +6,7 @@ import { createClient } from "../lib/supabase-client";
 import { useI18n } from "./components/I18nProvider";
 import { stripLocalePrefix, withLocalePath } from "../lib/i18n";
 import "./studio-navigation.css";
-import {ChevronDownIcon,UserIcon,SettingsIcon} from "./components/FoturaIcons";
+import {ChevronDownIcon,UserIcon,SettingsIcon,ShieldIcon} from "./components/FoturaIcons";
 import AvisosFotura from "./components/AvisosFotura";
 
 type Item = { rota: string; label: string; tipo: string; exato?: boolean };
@@ -257,14 +257,22 @@ export default function MenuFotografo({children}:{children?:React.ReactNode}={})
             {item.tipo==="projetos"&&selecoesNaoLidas>0&&<sup>{selecoesNaoLidas>9?"9+":selecoesNaoLidas}</sup>}
           </button>
         })}
-          {admin && (
-            <button type="button" onClick={()=>router.push("/admin")}>
-              {t("Administração")}
-              {adminNaoLidas>0&&<sup aria-label={adminNaoLidas+" "+t("Notificações não lidas")}>{adminNaoLidas>99?"99+":adminNaoLidas}</sup>}
-            </button>
-          )}
         </nav>
         <div className="sn-tools">
+          {admin && (
+            <button
+              type="button"
+              className="sn-admin"
+              title={t("Administração")}
+              aria-label={adminNaoLidas > 0
+                ? `${t("Administração")} · ${adminNaoLidas} ${t("Notificações não lidas")}`
+                : t("Administração")}
+              onClick={()=>router.push("/admin")}
+            >
+              <ShieldIcon size={20}/>
+              {adminNaoLidas > 0 && <span className="sn-admin-dot" aria-hidden="true"/>}
+            </button>
+          )}
           <button title={t("Buscar projetos")} aria-label={t("Buscar projetos")} onClick={findProject}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
           </button>

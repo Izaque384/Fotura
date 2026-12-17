@@ -42,7 +42,8 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     for (const route of ["/dashboard","/dashboard/clientes","/dashboard/projetos","/dashboard/atividade","/dashboard/vendas","/dashboard/portfolio"])
       expect(sidebar).toContain(`rota: "${route}"`);
     expect(sidebar).toContain('body?.admin === true && body.papel === "owner"');
-    expect(sidebar.slice(sidebar.indexOf("<nav"), sidebar.indexOf("</nav>"))).toMatch(/admin &&[\s\S]*router\.push\("\/admin"\)/);
+    expect(sidebar.slice(sidebar.indexOf("<nav"), sidebar.indexOf("</nav>"))).not.toContain("/admin");
+    expect(sidebar.slice(sidebar.indexOf('className="sn-tools"'), sidebar.indexOf('className="sn-profile"'))).toMatch(/admin &&[\s\S]*router\.push\("\/admin"\)/);
     expect(settings).toContain("onClick={sair}");
     expect(settings).toContain('href="/dashboard/assinatura"');
     expect(profile).not.toContain("<PortfolioEditor");

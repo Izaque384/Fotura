@@ -28,7 +28,7 @@ Sora em toda a interface. Título de página de 28 a 38 px, peso 640. Seções d
 - Limitar a área útil a 1440 px. Alinhar título, seções e listas pelo mesmo eixo. Usar intervalos de 4, 8, 12, 16, 24 e 32 px conforme a relação entre itens.
 - No desktop, reservar quase metade da faixa de capas ao projeto mais recente. Alinhar a fila e a atividade abaixo dela. Usar fundo #FCFBFA, texto #242437 e destaque #5B41DD. Na opção escura do painel, usar fundo #121217 e texto #F7F6FC.
 - Até 1000 px, distribuir o cabeçalho em duas linhas. Permitir rolagem horizontal na navegação. Até 760 px, posicionar a primeira capa acima das outras duas e empilhar as seções.
-- O avatar abre Perfil, Configurações e Ajuda e feedback. Fechar com Escape ou ao sair da lista. Planos e Sair da conta ficam em Configurações. Portfólio tem página própria. Exibir Administração na barra principal apenas para o proprietário (owner).
+- O avatar abre Perfil, Configurações e Ajuda e feedback. Fechar com Escape ou ao sair da lista. Planos e Sair da conta ficam em Configurações. Portfólio tem página própria. Reservar o escudo ao lado da busca para o proprietário (owner). Mostrar um ponto vermelho apenas com avisos administrativos não lidos.
 - Usar os mesmos SVGs lineares da navegação, traço de 1,5 a 1,8 e ícones de 20 a 24 px. Ícones decorativos ficam fora da árvore acessível.
 
 ## Componentes e estados

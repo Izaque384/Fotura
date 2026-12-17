@@ -43,7 +43,7 @@ html body .mf-shift.mf-shift[data-studio] .up-wrap {
 .studio-navigation .sn-inner {
   width: var(--sn-width);
   margin: auto;
-  min-height: 83px;
+  min-height: 84px;
 }
 .studio-navigation button {
   background: transparent;
@@ -77,6 +77,10 @@ html body .mf-shift.mf-shift[data-studio] .up-wrap {
 .studio-navigation nav button {
   align-self: stretch;
   color: var(--sn-sub);
+  font-family: var(--font-sora), sans-serif;
+  font-weight: 480 !important;
+  letter-spacing: -0.21px !important;
+  line-height: 1.5;
   white-space: nowrap;
   border-radius: 0;
   flex-shrink: 0;
@@ -228,16 +232,29 @@ html body .mf-shift.mf-shift[data-studio] .up-wrap {
   background: #9176f71a;
   color: var(--sn-accent);
 }
-@media (min-width:1001px) and (max-width:1650px) {
-  .studio-navigation:has(nav button:nth-child(7)) nav { margin-left: 1.75vw; gap: 1.15vw; }
+.studio-navigation[data-night="false"] nav button:not([aria-current]):not(:hover) {
+  color: #656579;
 }
-@media (min-width:1001px) and (max-width:1399px) {
-  .studio-navigation:has(nav button:nth-child(7)) .sn-account span {display: none}
-  .studio-navigation:has(nav button:nth-child(7)) nav {gap: 1.25vw; margin-left: 1.5vw}
+.sn-admin-dot {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e32640;
+  box-shadow: 0 0 0 2px var(--sn-paper);
+  pointer-events: none;
 }
-@media (min-width:1001px) and (max-width:1150px) {
-  .studio-navigation:has(nav button:nth-child(7)) nav {gap: 1.05vw; margin-left: 1vw}
-  .studio-navigation:has(nav button:nth-child(7)) nav button {gap: 5px}
+@media (min-width: 1241px) and (max-width: 1399px) {
+  .sn-tools:has(.sn-admin) .sn-account span { display: none; }
+}
+@media (min-width: 1001px) and (max-width: 1080px) {
+  .studio-navigation:has(.sn-admin) .sn-inner { gap: 2px; }
+  .studio-navigation:has(.sn-admin) nav { margin-left: 12px; }
+}
+@media (max-width: 370px) {
+  .sn-admin-dot { right: 2px; }
 }
 html body .ft-overview-premium.mf-shift .ft-studio {
   max-width: 1480px;
@@ -368,7 +385,7 @@ html body .ft-overview-premium .studio-side {
     gap: 22px;
   }
   .studio-navigation nav button {
-    font-size: 12px;
+    font-size: 12px !important;
   }
   html body .mf-shift.mf-shift:has(> .studio-navigation) {
     padding-top: 119px !important;
