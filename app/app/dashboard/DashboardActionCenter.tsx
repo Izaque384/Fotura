@@ -1,5 +1,6 @@
 "use client";
 
+import { PAGE_SIZE, SummaryPager } from "./SummaryPager";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
@@ -29,6 +30,7 @@ type GaleriaResumo = {
 export default function DashboardActionCenter() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const [page, setPage] = useState(0);
   const [acoes, setAcoes] = useState<Acao[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [plano, setPlano] = useState<string | null>(null);
@@ -198,7 +200,8 @@ export default function DashboardActionCenter() {
           }
         }
 
-        setAcoes(proximas.slice(0, 4));
+        setAcoes(proximas);
+        setPage(0);
       } catch {
         // O centro de ações é auxiliar; o restante do painel continua disponível.
       } finally {
@@ -245,7 +248,7 @@ export default function DashboardActionCenter() {
                 <strong>Nenhuma pendência importante agora.</strong>
                 <span>Seus projetos, seleções e vendas estão sem ações urgentes.</span>
               </div>
-            ) : acoes.map((acao) => (
+            ) : acoes.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((acao) => (
               <article className={`studio-task ${acao.tom}`} key={acao.id}>
                 <div className="studio-task-copy">
                   <strong>{acao.titulo}</strong>
@@ -256,7 +259,8 @@ export default function DashboardActionCenter() {
             ))}
           </div>
 
-          {mostrarUpgrade && (
+          <SummaryPager label="Próximas ações" total={acoes.length + Number(mostrarUpgrade)} page={page} change={setPage} />
+          {mostrarUpgrade && (page + 1) * PAGE_SIZE > acoes.length && (
             <div className="studio-upgrade">
               <div>
                 <span>PLANO GRÁTIS</span>

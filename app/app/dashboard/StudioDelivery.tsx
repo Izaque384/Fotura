@@ -1,4 +1,5 @@
 "use client";
+import { PAGE_SIZE, SummaryPager } from "./SummaryPager";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { publicCoverFont } from "../components/PublicProjectHero";
@@ -84,7 +85,7 @@ export default function StudioDelivery({
   const router = useRouter(),
     { locale, t } = useI18n();
   const [finished, select] = useState(false),
-    [limit, setLimit] = useState(5);
+    [page, setPage] = useState(0);
   const [events, setEvents] = useState<EventRow[] | null>(null),
     [failed, fail] = useState(false);
   useEffect(() => {
@@ -95,7 +96,7 @@ export default function StudioDelivery({
         .from("atividade_auditoria")
         .select("acao,entidade,entidade_id,detalhes,criado_em")
         .order("criado_em", { ascending: false })
-        .limit(4);
+        .limit(PAGE_SIZE);
       if (!active) return;
       if (error) fail(true);
       else setEvents((data ?? []) as EventRow[]);
@@ -215,7 +216,7 @@ export default function StudioDelivery({
                 aria-pressed={finished === !!i}
                 onClick={() => {
                   select(!!i);
-                  setLimit(5);
+                  setPage(0);
                 }}
               >
                 {t(title)} <span>{i ? done : recent.length - done}</span>
@@ -223,7 +224,7 @@ export default function StudioDelivery({
             ))}
           </div>
           <div className={s.queue}>
-            {queue.slice(0, limit).map((p) => (
+            {queue.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((p) => (
               <button
                 key={p.id}
                 onClick={() =>
@@ -256,9 +257,7 @@ export default function StudioDelivery({
               </p>
             )}
           </div>
-          {queue.length > limit && (
-            <button onClick={() => setLimit((n) => n + 5)}>Mostrar mais</button>
-          )}
+          <SummaryPager label="Fila de entregas" total={queue.length} page={page} change={setPage} />
         </section>
         <section>
           <div className={s.heading}>

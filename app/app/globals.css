@@ -260,3 +260,11 @@ svg.channel-icon:has(circle[fill="#25D366"]) > * {
 @media(max-width:700px){
   :root{--ft-font-page:24px}
 }
+
+/* Títulos estáticos do site e do estúdio. Preservar seleção e edição. */
+:is(.lp2, .mf-shift) :is(h1,h2,h3,h4,h5,h6):not(:read-write) {
+  caret-color: transparent;
+}
+:is(.lp2, .mf-shift) :is(h1,h2,h3,h4,h5,h6) :read-write {
+  caret-color: auto;
+}
