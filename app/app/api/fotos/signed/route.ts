@@ -135,12 +135,13 @@ export async function GET(req: NextRequest) {
     registrarErro("gallery.signed.catalog_fallback", req, catalogoError || new Error("catalog unavailable"), { galeria, variante });
     // R2 is authoritative; a legacy-only listing can silently hide uploaded photos.
     if (isR2ReadEnabled()) return json({ error: "Não foi possível listar a galeria." }, 503);
+    const seenPages=new Set<string>();
     let offset=0;
     while(true){
       const { data: arquivos, error: listError } = await supabase.storage.from("fotos").list(base, {
         limit: LISTA_LOTE,
         offset,
-        sortBy: { column: "created_at", order: "asc" },
+        sortBy: { column: "name", order: "asc" },
       });
       if (listError) {
         registrarErro("gallery.signed.storage_list", req, listError, { galeria });
@@ -148,8 +149,10 @@ export async function GET(req: NextRequest) {
       }
       const pagina=arquivos??[];
       lista.push(...pagina.filter((item)=>item.id!==null&&item.name!=="thumbs"&&item.name!=="entrega").map((item)=>({name:item.name,criadoEm:item.created_at??null})));
-      if(pagina.length<LISTA_LOTE)break;
-      offset+=LISTA_LOTE;
+      if(!pagina.length)break;
+      if(seenPages.has(pagina[0].name))return json({error:"Catálogo alterado. Tente novamente."},503);
+      seenPages.add(pagina[0].name);
+      offset+=pagina.length;
     }
   }
 

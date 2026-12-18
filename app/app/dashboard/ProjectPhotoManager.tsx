@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {useStudioDialog} from "../components/useStudioDialog";
 import {CheckIcon, CloseIcon} from "../components/FoturaIcons";
 import {createClient} from "../../lib/supabase-client";
@@ -13,15 +13,21 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  const [alterou,setAlterou]=useState(false),[carregando,setCarregando]=useState(false),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
  const origem=pastas.find(x=>x.id===pasta);const destinos=pastas.filter(x=>x.id!==pasta&&x.etapa==="prova");
  async function token(){return (await supabase.auth.getSession()).data.session?.access_token??""}
+ const selecionadasSet=useMemo(()=>new Set(selecionadas),[selecionadas]);
+ const loadRequest=useRef<AbortController|null>(null);
  async function listar(id:string,offset=0){
+  loadRequest.current?.abort();
+  const controller=new AbortController();
+  loadRequest.current=controller;
   setCarregando(true);
-  if(offset===0){setFotos([]);setSelecionadas([])}
+  if(offset===0){setFotos([]);setSelecionadas([]);setProximo(null);setCapa(null)}
   try{const access=await token();if(!access)throw Error("Sessão expirada.");const u=new URLSearchParams({projeto:projetoId,pasta:id,offset:String(offset)});
-   const r=await fetch("/api/projeto/fotos?"+u,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});const data=await r.json();if(!r.ok)throw Error(data.error??"Não foi possível carregar.");
+   const r=await fetch("/api/projeto/fotos?"+u,{headers:{Authorization:`Bearer ${access}`},cache:"no-store",signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error??"Não foi possível carregar.");
+   if(controller.signal.aborted)return;
    setFotos(a=>offset===0?data.fotos:[...a,...data.fotos]);setProximo(data.hasMore?data.proximoOffset:null);setCapa(data.capa??null);
-  }catch(e){setErro(true);setAviso(e instanceof Error?e.message:"Erro ao listar fotos.")}finally{setCarregando(false)}
+  }catch(e){if(controller.signal.aborted)return;setErro(true);setAviso(e instanceof Error?e.message:"Erro ao listar fotos.")}finally{if(!controller.signal.aborted)setCarregando(false)}
  }
- useEffect(()=>{void listar(pasta)},[pasta,projetoId]);
+ useEffect(()=>{void listar(pasta);return ()=>loadRequest.current?.abort()},[pasta,projetoId]);
  function encerrar(){if(alterou)atualizar();fechar()}
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape"&&!busy){if(alterou)atualizar();fechar()}}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[busy,fechar,alterou,atualizar]);
  function alternar(nome:string){setSelecionadas(a=>a.includes(nome)?a.filter(n=>n!==nome):[...a,nome])}
@@ -55,7 +61,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
    {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação está bloqueada para preservar os arquivos do cliente.</p>}
    {aviso&&<p className={"ft-photo-message"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</p>}
    <div className="ft-photo-grid" aria-busy={carregando}>
-    {fotos.map(f=><button className={"ft-photo-tile"+(selecionadas.includes(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadas.includes(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadas.includes(f.nome)&&<CheckIcon size={14}/>}</span><span title={f.nome}>{f.nome}</span></div></button>)}
+    {fotos.map(f=><button className={"ft-photo-tile"+(selecionadasSet.has(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadasSet.has(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadasSet.has(f.nome)&&<CheckIcon size={14}/>}</span><span title={f.nome}>{f.nome}</span></div></button>)}
     {!carregando&&!erro&&!fotos.length&&<p>Nenhuma foto nesta galeria.</p>}
    </div>
    {proximo!==null&&<button className="ft-photo-more" type="button" disabled={carregando||busy} onClick={()=>void listar(pasta,proximo)}>{carregando?"Carregando…":"Carregar mais fotos"}</button>}

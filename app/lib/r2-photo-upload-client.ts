@@ -186,6 +186,10 @@ async function uploadMultipart(
   onProgress(arquivo.size);
 }
 
+// A lost confirmation reply is not evidence of a failed PUT. Keep the
+// ticket for the same File instance until its registration is acknowledged.
+const awaitingConfirmation = new WeakMap<File,{key:string;ticket:string;nome:string}>();
+
 export async function enviarFotoR2Piloto(options: {
   token: Access;
   galeria: string;
@@ -204,6 +208,15 @@ export async function enviarFotoR2Piloto(options: {
 
   const multipart = arquivo.size > PART_BYTES;
   const key = sessionKey(galeria, variante, arquivo);
+  const pending = awaitingConfirmation.get(arquivo);
+  if (pending?.key === key) {
+    const result = await callR2Api(token, { acao:"confirmar",ticket:pending.ticket,largura,altura });
+    if(result.ok!==true || result.nome!==pending.nome)throw new Error("Confirmação de integridade R2 inválida.");
+    awaitingConfirmation.delete(arquivo);
+    removeSession(key);
+    progresso(arquivo.size);
+    return {nome:pending.nome};
+  }
   let persisted = multipart ? readSession(key, arquivo, thumb) : null;
   let prepared: Prepared | null = null;
 
@@ -261,6 +274,7 @@ export async function enviarFotoR2Piloto(options: {
     }
 
     bothUploaded = true;
+    awaitingConfirmation.set(arquivo,{key,ticket,nome});
     const confirmPayload = { acao: "confirmar", ticket, largura, altura };
     let result: Record<string, unknown>;
     try {
@@ -277,6 +291,7 @@ export async function enviarFotoR2Piloto(options: {
       throw new Error("Confirmação de integridade R2 inválida.");
     }
     confirmed = true;
+    awaitingConfirmation.delete(arquivo);
     removeSession(key);
     return { nome };
   } finally {

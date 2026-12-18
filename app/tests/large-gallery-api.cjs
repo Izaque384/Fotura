@@ -26,12 +26,22 @@ const selection=require("../app/api/galeria/selecao/route.ts");
 const lists=require("../app/api/galeria/listas/route.ts");
 const sign=require("../app/api/fotos/selecao-proprietario/route.ts");
 const download=require("../app/api/galeria/download/route.ts");
+const delivery=require("../app/api/galeria/entrega/route.ts");
+const grid=require("../app/api/fotos/signed/route.ts");
+const covers=require("../app/api/dashboard/covers/route.ts");
 const manager=require("../app/api/projeto/fotos/route.ts");
 const galleryInfo={id:gallery,user_id:owner,prova:true,etapa:"prova",download_ativo:true,download_completo:true,visivel:true};
-let state,files,list,legacy,registry;
+let state,files,list,legacy,registry,expired,opened;
 const json=data=>Response.json(data);
 global.fetch=async(input,init={})=>{
  const url=new URL(input.url||input),q=url.searchParams;
+ if(url.hostname.endsWith(".r2.cloudflarestorage.com")||url.pathname.includes("/synthetic/")){
+   if(url.hostname!=="fixture.invalid")assert.ok(q.has("X-Amz-Signature"));
+   assert.ok(url.pathname.includes(owner+"/"+gallery+"/"));
+   if(!expired){expired=true;return new Response("expired",{status:403})}
+   opened.push(url.pathname.split("/").at(-1));
+   return new Response("abc");
+ }
  assert.equal(url.hostname,"fixture.invalid");
  const offset=Number(q.get("offset")),limit=Number(q.get("limit"));
  const rows=a=>json(a.slice(offset,offset+Math.min(317,limit||317)));
@@ -39,7 +49,13 @@ global.fetch=async(input,init={})=>{
  const body=init.body?JSON.parse(init.body):null;
  switch(url.pathname){
  case "/auth/v1/user":return json({id:new Headers(init.headers).get("authorization")==="Bearer owner"?owner:"other"});
+ case "/rest/v1/perfis":return json([]);
+ case "/rest/v1/assinaturas":return json([{plano_codigo:"studio",status:"active"}]);
  case "/rest/v1/galerias":
+   if(q.get("select")==="id,capa"){
+     assert.equal(q.get("user_id"),"eq."+owner);
+     return rows([{id:gallery,capa:files.at(-1)}]);
+   }
    if(q.get("id")==="eq."+folder){
      assert.equal(q.get("projeto_id"),"eq."+gallery);
      assert.equal(q.get("user_id"),"eq."+owner);
@@ -51,8 +67,14 @@ global.fetch=async(input,init={})=>{
    assert.equal(body.p_user,owner);
    if(body.p_galeria===folder)return rows(legacy.map(x=>({...x,nome:"second-"+x.nome})));
    assert.equal(body.p_galeria,gallery);
+   if(body.p_variante==="entrega")return rows(files.map(x=>({nome:"final-"+x,bytes:3})));
    return rows(legacy);
  case "/rest/v1/fotura_media_objects":
+   if(q.has("object_key") && q.getAll("object_key").some(x=>x.startsWith("not.like."))){
+     const cursor=q.getAll("object_key").find(x=>x.startsWith("gt."))?.slice(3)||"";
+     assert.equal(q.get("owner_id"),"eq."+owner);
+     return rows(registry.filter(x=>x.object_key>cursor).sort((a,b)=>a.object_key<b.object_key?-1:1));
+   }
    if(q.get("object_key").startsWith("in.")){
      const known=new Set(registry.map(row=>row.object_key));
      return json(q.get("object_key").slice(4,-1).split(",")
@@ -60,6 +82,7 @@ global.fetch=async(input,init={})=>{
    }
    assert.equal(q.get("owner_id"),"eq."+owner);
    if(q.get("object_key")==="like."+owner+"/"+folder+"/%")return rows([]);
+   if(q.get("object_key")==="like."+owner+"/"+gallery+"/entrega/%")return rows([]);
    assert.equal(q.get("object_key"),"like."+owner+"/"+gallery+"/%");
    return rows(registry);
  case "/rest/v1/galeria_foto_metadata":return json([]);
@@ -88,6 +111,13 @@ for(const n of [500,501,1000,3000,5000])test("routes "+n,async()=>{
  files=Array.from({length:n},(_,i)=>"photo"+i+".jpg");
  legacy=files.slice(0,n>>1).map(nome=>({nome,bytes:3}));
  registry=files.slice(n>>1).map(name=>({object_key:owner+"/"+gallery+"/"+name,bytes:3,created_at:"2026-10-01"}));
+ const grade=await (await grid.GET(request("guest","&modo=grade"))).json();
+ assert.equal(grade.fotos.length,n);
+ assert.ok(grade.fotos.every(x=>x.thumb.includes("/thumbs/")&&x.thumb===x.url));
+ assert.equal((await grid.GET(request("guest","&modo=originais"))).status,403);
+ const dashboard=await (await covers.GET(request("owner"))).json();
+ assert.equal(dashboard.covers[gallery].name,files.at(-1));
+ assert.equal(dashboard.covers[gallery].count,registry.length);
  const snapshot={fotos:files,comentarios:Object.fromEntries(files.map(x=>[x,"Favorita"]))};
  assert.equal((await send(selection,snapshot)).status,200);
  assert.equal(state.fotos.length,n);
@@ -114,6 +144,11 @@ for(const n of [500,501,1000,3000,5000])test("routes "+n,async()=>{
  assert.equal((await send(selection,{...snapshot,fotos:[...files,"foreign.jpg"],finalizada:true})).status,400);
  assert.equal((await send(selection,{...snapshot,finalizada:true})).status,200);
  assert.equal((await send(selection,snapshot)).status,409);
+ assert.equal((await delivery.GET(request("other"))).status,404);
+ const prepared=await (await delivery.GET(request("owner"))).json();
+ assert.equal(prepared.finais.length,n);
+ assert.equal(prepared.selecionadas.length,n);
+ assert.ok(prepared.selecao.finalizada);
  galleryInfo.tem_senha=true;
  assert.equal((await send(selection,snapshot)).status,401);
  galleryInfo.tem_senha=false;
@@ -122,5 +157,67 @@ for(const n of [500,501,1000,3000,5000])test("routes "+n,async()=>{
  galleryInfo.download_pin_hash=null;
  const plan=await (await download.GET(request("guest","&formato=plano"))).json();
  assert.equal(plan.total,n);assert.equal(plan.partes,Math.ceil(n/200));
+ const getZip=suffix=>download.GET(new NextRequest("https://example.test"+plan.url+suffix));
+ assert.equal((await getZip("&parte="+(plan.partes+1))).status,400);
+ expired=false;opened=[];
+ const response=await getZip("&parte="+plan.partes);
+ assert.equal(response.status,200);
+ const archive=Buffer.from(await response.arrayBuffer());
+ assert.equal(archive.readUInt32LE(),0x04034b50);
+ assert.equal(archive.readUInt32LE(archive.length-22),0x06054b50);
+ assert.ok(expired);
+ assert.equal(new Set(opened).size,n-200*(plan.partes-1));
+ const removed=registry.pop();
+ assert.equal((await getZip("")).status,409);
+ registry.push(removed);
  Object.assign(galleryInfo,{prova:true,etapa:"prova"});
+});
+
+test("R2 client: 5000 files, disconnected after PUTs, expired session, retry without duplicate",async()=>{
+ const {enviarFotoR2Piloto}=require("../lib/r2-photo-upload-client.ts");
+ const {runUploadQueue}=require("../lib/upload-queue.ts");
+ const prev=global.fetch, xhr=global.XMLHttpRequest;
+ const writes=new Set(),confirmed=new Set(),partial=[];
+ let prepared=0,connected=false,active=0,peak=0;
+ try{
+   global.XMLHttpRequest=class{
+     upload={};
+     open(method,url){assert.equal(method,"PUT");this.url=url}
+     setRequestHeader(k,v){if(k==="If-None-Match")assert.equal(v,"*")}
+     send(blob){
+       assert.ok(!writes.has(this.url));
+       writes.add(this.url);
+       peak=Math.max(peak,++active);
+       blob.text().then(value=>{
+         assert.equal(value,this.url);
+         active--;this.status=200;this.onload();
+       });
+     }
+   };
+   global.fetch=async(url,opts)=>{
+     assert.equal(url,"/api/fotos/r2");
+     const b=JSON.parse(opts.body);
+     if(b.acao==="preparar"){
+       prepared++;
+       return json({nome:b.nome,ticket:b.nome,original:{url:b.nome},thumb:{url:"thumb-"+b.nome}});
+     }
+     if(b.acao==="confirmar"){
+       if(!connected && b.ticket==="20.jpg")return new Response(null,{status:401});
+       confirmed.add(b.ticket);
+       if(!connected && b.ticket==="50.jpg")throw Error("lost acknowledgement");
+       return json({ok:true,nome:b.ticket});
+     }
+     if(b.acao==="verificar")throw Error("offline");
+     throw Error(b.acao);
+   };
+   const upload=arquivo=>enviarFotoR2Piloto({arquivo,galeria:gallery,variante:"entrega",
+     token:async()=>connected?"renewed":"initial",thumb:new Blob(["thumb-"+arquivo.name]),
+     largura:1,altura:1,progresso:()=>{}});
+   const inputs=Array.from({length:5000},(_,i)=>new File([i+".jpg"],i+".jpg",{type:"image/jpeg"}));
+   await runUploadQueue(inputs,async file=>{try{await upload(file)}catch{partial.push(file)}},async()=>{});
+   assert.equal(partial.length,2);
+   connected=true;
+   await runUploadQueue(partial,upload,async()=>{});
+   assert.deepEqual([confirmed.size,writes.size,prepared,peak],[5000,10000,5000,3]);
+ }finally{global.fetch=prev;global.XMLHttpRequest=xhr}
 });

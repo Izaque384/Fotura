@@ -1,3 +1,5 @@
+import { collectPages } from "../../../../lib/large-gallery";
+import { batchInFilter } from "../../../../lib/batch-in-filter";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { signPrivateMediaUrls } from "../../../../lib/media-storage";
@@ -22,47 +24,57 @@ export async function GET(req: NextRequest) {
   if (authError || !auth.user) return json({ error: "Não autorizado." }, 401);
   const uid = auth.user.id;
 
-  const { data: galleries, error: galleryError } = await db.from("galerias")
-    .select("id,capa").eq("user_id", uid);
-  if (galleryError) return json({ error: "Falha ao consultar galerias." }, 503);
-  if (!galleries?.length) return json({ covers: {} });
-
-  const byGallery = new Map<string, Array<{ name: string; created: string }>>();
-  const registeredPaths = new Set<string>();
-  const galleryIds = new Set(galleries.map(g => String(g.id)));
   try {
-    let pageLength=0;
-    for (let offset = 0; ; offset += pageLength) {
-      const { data, error } = await db.from("fotura_media_objects")
-        .select("object_key,created_at").eq("bucket", "fotos")
-        .eq("owner_id", uid).order("created_at", { ascending: true }).order("object_key")
-        .range(offset, offset + 499);
-      if (error) throw error;
-      const page = data ?? [];
-      for (const item of page) {
-        const key = String(item.object_key);
-        registeredPaths.add(key);
-        const segments = key.split("/");
-        if (segments.length !== 3 || segments[0] !== uid || !galleryIds.has(segments[1])) continue;
-        if (segments[2] === "entrega" || segments[2] === "thumbs") continue;
-        const list = byGallery.get(segments[1]) ?? [];
-        list.push({ name: segments[2], created: String(item.created_at ?? "") });
-        byGallery.set(segments[1], list);
+    const galleries = await collectPages<{id:string;capa:string|null}>((from,to)=>
+      db.from("galerias").select("id,capa").eq("user_id", uid).order("id").range(from,to),
+      row=>row.id);
+    if (!galleries.length) return json({ covers: {} });
+    const preferred = new Map(galleries.map(g=>[g.id,g.capa]));
+    // Keep a count and one cover per gallery rather than every studio object.
+    const byGallery = new Map<string,{name:string; created:string; count:number}>();
+    let after = "";
+    for (;;) {
+      const query = db.from("fotura_media_objects")
+        .select("object_key,created_at").eq("bucket", "fotos").eq("owner_id", uid)
+        .not("object_key","like",uid+"/%/%/%").order("object_key").limit(500);
+      const {data,error} = await (after ? query.gt("object_key",after) : query);
+      if (error || !data) throw error ?? Error("Catálogo ausente");
+      if (!data.length) break;
+      const cursor=String(data[data.length-1].object_key);
+      if(cursor===after) throw Error("Página repetida");
+      after=cursor;
+      for(const item of data){
+        const segments=String(item.object_key).split("/");
+        const [owner,id,name]=segments;
+        if(segments.length!==3 || owner!==uid || !preferred.has(id) || name==="entrega" || name==="thumbs")continue;
+        const created=String(item.created_at??"");
+        const prior=byGallery.get(id);
+        if(!prior){byGallery.set(id,{name,created,count:1});continue}
+        prior.count++;
+        const cover=preferred.get(id);
+        if(name===cover || (prior.name!==cover && (created<prior.created ||
+            (created===prior.created && name.localeCompare(prior.name)<0)))){
+          prior.name=name;
+          prior.created=created;
+        }
       }
-      pageLength=page.length;
-      if (!pageLength) break;
     }
 
     const covers: Record<string, { name: string; url: string; count: number }> = {};
     const candidates: Array<{ galleryId: string; name: string; thumb: string; original: string }> = [];
     for (const gallery of galleries) {
       const galleryId = String(gallery.id);
-      const files = byGallery.get(galleryId) ?? [];
-      if (!files.length) continue;
-      files.sort((a, b) => a.created.localeCompare(b.created) || a.name.localeCompare(b.name));
-      const selected = files.find(f => f.name === gallery.capa) ?? files[0];
+      const selected = byGallery.get(galleryId);
+      if (!selected) continue;
       const original = uid + "/" + galleryId + "/" + selected.name;
       candidates.push({ galleryId, name: selected.name, thumb: uid + "/" + galleryId + "/thumbs/" + selected.name, original });
+    }
+    const registeredPaths=new Set<string>();
+    for(const keys of batchInFilter(candidates.map(c=>c.thumb))){
+      const {data,error}=await db.from("fotura_media_objects").select("object_key")
+        .eq("bucket","fotos").eq("owner_id", uid).in("object_key",keys);
+      if(error)throw error;
+      for(const row of data??[])registeredPaths.add(row.object_key);
     }
     const lookup: Record<string, string> = {};
     // Both original and thumbnail are owned by the same studio. If the thumb
@@ -75,7 +87,7 @@ export async function GET(req: NextRequest) {
     for (const item of candidates) {
       const url = lookup[item.thumb] ?? lookup[item.original];
       if (url) covers[item.galleryId] = {
-        name: item.name, url, count: (byGallery.get(item.galleryId) ?? []).length,
+        name: item.name, url, count: byGallery.get(item.galleryId)!.count,
       };
     }
     return json({ covers });
