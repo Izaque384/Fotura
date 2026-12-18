@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-gallery-fixture";
 import { galleryZipBytes, writeGalleryZip, galleryZipVersion, galleryZipEnd } from "../../lib/gallery-zip";
 
 test("galerias grandes somam todos os originais sem divisão",()=>{

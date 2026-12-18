@@ -1,4 +1,4 @@
-import {expect,test} from "@playwright/test";
+import {expect,test} from "./local-gallery-fixture";
 import {gunzipSync} from "node:zlib";
 
 for(const width of [390,1440]){
