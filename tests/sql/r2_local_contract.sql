@@ -189,3 +189,5 @@ begin
   if n>0 then raise exception 'Feedback registration exposed to client role'; end if;
 end;
 $check$;
+
+\ir large_gallery_quota.sql
