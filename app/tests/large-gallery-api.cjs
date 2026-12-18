@@ -20,6 +20,7 @@ Object.assign(process.env,{
   R2_ACCOUNT_ID:"0".repeat(32),R2_ACCESS_KEY_ID:"1".repeat(32),R2_SECRET_ACCESS_KEY:"2".repeat(64),
   R2_MEDIA_BUCKET:"fotura-media",NEXT_PUBLIC_VAPID_PUBLIC_KEY:"",VAPID_PRIVATE_KEY:""
 });
+const folder="00000000-0000-4000-8000-000000000078";
 const gallery="00000000-0000-4000-8000-000000000077",owner="00000000-0000-4000-8000-000000000012";
 const selection=require("../app/api/galeria/selecao/route.ts");
 const lists=require("../app/api/galeria/listas/route.ts");
@@ -38,24 +39,42 @@ global.fetch=async(input,init={})=>{
  const body=init.body?JSON.parse(init.body):null;
  switch(url.pathname){
  case "/auth/v1/user":return json({id:new Headers(init.headers).get("authorization")==="Bearer owner"?owner:"other"});
- case "/rest/v1/galerias":return json(q.has("user_id")&&q.get("user_id")!=="eq."+owner?[]:[galleryInfo]);
+ case "/rest/v1/galerias":
+   if(q.get("id")==="eq."+folder){
+     assert.equal(q.get("projeto_id"),"eq."+gallery);
+     assert.equal(q.get("user_id"),"eq."+owner);
+     return json([{...galleryInfo,id:folder}]);
+   }
+   return json(q.has("user_id")&&q.get("user_id")!=="eq."+owner?[]:[galleryInfo]);
  case "/rest/v1/rpc/consume_api_rate_limit":return json(true);
  case "/rest/v1/rpc/listar_fotos_galeria_storage":
-   assert.equal(body.p_user,owner);assert.equal(body.p_galeria,gallery);
+   assert.equal(body.p_user,owner);
+   if(body.p_galeria===folder)return rows(legacy.map(x=>({...x,nome:"second-"+x.nome})));
+   assert.equal(body.p_galeria,gallery);
    return rows(legacy);
  case "/rest/v1/fotura_media_objects":
-   if(q.get("object_key").startsWith("in."))return json([]);
+   if(q.get("object_key").startsWith("in.")){
+     const known=new Set(registry.map(row=>row.object_key));
+     return json(q.get("object_key").slice(4,-1).split(",")
+       .filter(key=>known.has(key.replace("/thumbs/","/"))).map(object_key=>({object_key})));
+   }
    assert.equal(q.get("owner_id"),"eq."+owner);
+   if(q.get("object_key")==="like."+owner+"/"+folder+"/%")return rows([]);
+   assert.equal(q.get("object_key"),"like."+owner+"/"+gallery+"/%");
    return rows(registry);
  case "/rest/v1/galeria_foto_metadata":return json([]);
  case "/rest/v1/selecoes":
-   if(method==="POST")state=body;
+   if(method==="PATCH"){
+     assert.equal(q.get("finalizada"),"not.is.true");
+     if(state.finalizada)return json([]);
+     state={...state,...body};
+   }else if(method==="POST")state=body;
    return json(state?[state]:[]);
  case "/rest/v1/selecao_listas":list=body;return json([body]);
  case "/rest/v1/produto_eventos":return json({});
  case "/storage/v1/object/sign/fotos":
    assert.ok(body.paths.length<=200);
-   assert.ok(body.paths.every(key=>key.startsWith(owner+"/"+gallery+"/")));
+   assert.ok(body.paths.every(key=>key.startsWith(owner+"/"+gallery+"/")||key.startsWith(owner+"/"+folder+"/")));
    return json(body.paths.map(path=>({path,signedURL:"/synthetic/"+path})));
  default:throw Error(url.pathname);
  }
@@ -78,9 +97,15 @@ for(const n of [500,501,1000,3000,5000])test("routes "+n,async()=>{
  assert.equal((await sign.GET(request("other"))).status,404);
  const result=await (await sign.GET(request("owner"))).json();
  assert.deepEqual(result.fotos.map(x=>x.nome),files);
+ assert.ok(result.fotos[0].original.includes("/synthetic/"));
+ assert.ok(result.fotos.at(-1).original.includes("X-Amz-Signature"));
  const last=await manager.GET(request("owner","&projeto="+gallery+"&pasta="+gallery+"&offset="+(n-1)));
  const data=await last.json();
  assert.equal(data.fotos.length,1);assert.equal(data.hasMore,false);
+ const second=await manager.GET(request("owner","&projeto="+gallery+"&pasta="+folder+"&offset="+(legacy.length-1)));
+ const lastLegacy=await second.json();
+ assert.equal(lastLegacy.fotos.length,1);assert.equal(lastLegacy.hasMore,false);
+ assert.ok(lastLegacy.fotos[0].nome.startsWith("second-"));
  galleryInfo.limite=10;
  assert.equal((await send(selection,snapshot)).status,400);
  Object.assign(galleryInfo,{venda_extras_ativa:true,preco_foto_extra_centavos:200});

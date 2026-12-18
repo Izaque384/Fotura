@@ -119,7 +119,8 @@ export async function POST(req: NextRequest) {
   if (finalizada && limite > 0 && fotos.length > limite && vendaExtrasAtiva) return NextResponse.json({ error: "As fotos extras precisam ser pagas antes da finalização.", pagamentoNecessario: true }, { status: 402 });
   if (finalizada && fotos.length === 0) return NextResponse.json({ error: "Selecione ao menos uma foto." }, { status: 400 });
 
-  const { data: anterior } = await supabase.from("selecoes").select("finalizada").eq("galeria", galeria).maybeSingle();
+  const { data: anterior, error: readError } = await supabase.from("selecoes").select("finalizada").eq("galeria", galeria).maybeSingle();
+  if (readError) return NextResponse.json({ error: "Não foi possível verificar a seleção." }, { status: 503 });
   if (anterior?.finalizada) return NextResponse.json({ error: "A seleção já foi finalizada." }, { status: 409 });
 
   // No fechamento, confirme no Storage que todos os nomes enviados pertencem realmente à galeria.
@@ -136,7 +137,15 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const { error } = await supabase.from("selecoes").upsert({ galeria, fotos, finalizada, comentarios, atualizado_em: new Date().toISOString() });
+  // A slow draft must never reopen a selection finalized by another request.
+  const changes = { fotos, finalizada, comentarios, atualizado_em: new Date().toISOString() };
+  const write = anterior
+    ? supabase.from("selecoes").update(changes).eq("galeria", galeria).not("finalizada","is",true)
+    : supabase.from("selecoes").insert({ galeria, ...changes });
+  const { data: saved, error } = await write.select("galeria").maybeSingle();
+  if (error?.code === "23505" || (!error && !saved)) {
+    return NextResponse.json({ error: "A seleção mudou em outra sessão. Atualize a galeria." }, { status: 409 });
+  }
   if (error) return NextResponse.json({ error: "Não foi possível salvar a seleção." }, { status: 500 });
 
   if (!anterior && fotos.length > 0) {
