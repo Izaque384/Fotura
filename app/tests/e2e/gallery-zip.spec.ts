@@ -61,7 +61,7 @@ test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel"
    if(format==="zip"){downloads++;return r.fulfill({status:200,headers:{"Content-Disposition":"attachment; filename=fotura.zip","Content-Type":"application/zip"},body:Buffer.from("PK-test")});}
    individual++;return r.fulfill({status:500});
  });
- await page.goto("/g/"+id);
+ await page.goto("/pt/g/"+id);
  await page.getByLabel("Mais opções").click();
  await page.getByRole("button",{name:"Baixar todas"}).click();
  await expect(page.getByRole("heading",{name:"PIN para download"})).toBeVisible();

@@ -6,7 +6,7 @@ import { test as base, expect } from "@playwright/test";
 export const test=base.extend({
   page:async({page,browserName},use)=>{
     if(browserName==="webkit"){
-      await page.route("http://localhost:3000/g/**",async route=>{
+      await page.route("http://localhost:3000/pt/g/**",async route=>{
         if(route.request().resourceType()!=="document")return route.fallback();
         const response=await route.fetch({maxRedirects:0});
         const headers=response.headers();

@@ -19,7 +19,7 @@ for(const width of [390,1440]){
       saved=JSON.parse((data[0]===31?gunzipSync(data):data).toString()).fotos;
       await r.fulfill({json:{ok:true}});
     });
-    await page.goto("/g/00000000-0000-4000-8000-000000000001");
+    await page.goto("/pt/g/00000000-0000-4000-8000-000000000001");
     await expect(page.locator(".gc-card").first()).toBeAttached();
     expect(await page.locator(".gc-card").count()).toBeLessThan(5000);
     await page.getByLabel("Mais opções").click();
