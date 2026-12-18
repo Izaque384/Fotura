@@ -1,5 +1,7 @@
 "use client";
 
+import {motion as M} from "motion/react";
+import {useDirectoryMotion} from "../../StudioMotion";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -85,12 +87,14 @@ export default function ProjetosPage(){
  }
  function clienteNome(id:string|null){return clientes.find(c=>c.id===id)?.nome||"Sem cliente vinculado"}
  const totalPastas=pastas.length,comPastas=projetos.filter(p=>pastas.some(g=>g.projeto_id===p.id)).length;
+ const fx=useDirectoryMotion();
+  const [az,sort]=useState(false);
  const visiveis=useMemo(()=>{const termo=busca.trim().toLocaleLowerCase("pt-BR");return projetos.filter(p=>{const ps=pastas.filter(g=>g.projeto_id===p.id),okFiltro=filtro==="todos"||(filtro==="modelo_selecao"&&p.prova)||(filtro==="modelo_entrega"&&!p.prova)||(filtro==="modelo_pastas"&&p.modelo==="casamento")||filtro===statusProjeto(ps,p.prova,p.modelo).filtro,okBusca=!termo||p.nome.toLocaleLowerCase("pt-BR").includes(termo)||(p.descricao??"").toLocaleLowerCase("pt-BR").includes(termo)||clienteNome(p.cliente_id).toLocaleLowerCase("pt-BR").includes(termo)||ps.some(g=>g.titulo.toLocaleLowerCase("pt-BR").includes(termo));return okFiltro&&okBusca})},[busca,filtro,pastas,projetos,clientes]);
 
- return <div className="dash mf-shift projects-page" data-studio="projects"><MenuFotografo/><style>{css}</style><main className="dash-body">
-  <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><button className="btn" onClick={abrirModal}>+ Novo projeto</button></StudioHeader>
+ return <div className="dash mf-shift projects-page" data-studio="projects"><MenuFotografo/><style>{css}</style><M.main {...fx} className="dash-body">
+  <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><M.button whileTap={fx.initial?{scale:.96}:undefined} className="btn" onClick={abrirModal}>+ Novo projeto</M.button></StudioHeader>
   <section className="stats"><div className="stat"><InternalMetricIcon name="projects"/><strong>{projetos.length}</strong><span>Projetos</span></div><div className="stat"><InternalMetricIcon name="folders"/><strong>{comPastas}</strong><span>Projetos com galerias</span></div><div className="stat"><InternalMetricIcon name="photos"/><strong>{totalPastas}</strong><span>Galerias criadas</span></div></section>
-  <div className="toolbar"><label className="search-box"><SearchIcon/><input className="search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/></label><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div></div>
+  <div className="toolbar"><label className="search-box"><SearchIcon/><input className="search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/></label><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
   {aviso&&<div className={"notice"+(avisoErro?" err":"")}><span>{aviso}</span>{avisoErro&&<button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button>}</div>}
   {(busca.trim() || filtro !== "todos") && (
         <div className="studio-filter-state">
@@ -98,7 +102,7 @@ export default function ProjetosPage(){
           <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>
         </div>
       )}
-      <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div className="project-list project-grid">{visiveis.map(p=>{
+      <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map(p=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
    return <Link className="project-card" href={`/dashboard/projetos/${p.id}`} aria-label={`Abrir projeto ${p.nome}`} key={p.id}>
      <div className="project-main">
@@ -110,10 +114,10 @@ export default function ProjetosPage(){
      </div>
    </Link>;
  })}</div>}</section>
- </main>
+ </M.main>
 
  {modalAberto&&<div className="modal" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)fecharModal()}}>
-   <form ref={createDialog} role="dialog" aria-modal="true" className="panel create-panel" onSubmit={criar} aria-labelledby="create-project-title">
+   <M.form {...fx} ref={createDialog} role="dialog" aria-modal="true" className="panel create-panel" onSubmit={criar} aria-labelledby="create-project-title">
      <div className="modal-head">
        <div className="modal-heading">
          <span>NOVO PROJETO</span>
@@ -170,7 +174,7 @@ export default function ProjetosPage(){
          <button className="btn" type="submit" disabled={!nome.trim()||criando||!fluxoProjeto||!estruturaProjeto||etapaCriacao!=="estrutura"}>{criando?"Criando…":"Criar projeto"}<ArrowRightIcon size={15}/></button>
        </div>
      </div>
-   </form>
+   </M.form>
  </div>}
   </div>
 }

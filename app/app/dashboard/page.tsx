@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartBar } from "../StudioMotion";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
@@ -168,9 +169,7 @@ if(caminhosProjetos.length){
                           role="img"
                           aria-label={`${mes.label}: ${mes.qtd} ${mes.qtd === 1 ? nomeUnidade : pluralUnidade}`}
                         >
-                          <div style={{ height: `${(mes.qtd / graficos.maximoMes) * 100}%` }}>
-                            <b>{mes.qtd}</b>
-                          </div>
+                          <ChartBar height={`${(mes.qtd / graficos.maximoMes) * 100}%`}><b>{mes.qtd}</b></ChartBar>
                           <span>{mes.label}</span>
                         </div>
                       ))}

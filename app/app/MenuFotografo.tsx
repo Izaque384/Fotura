@@ -1,5 +1,8 @@
 "use client";
 
+import { ActiveLine,useDirectoryMotion } from "./StudioMotion";
+import {motion as M, AnimatePresence} from "motion/react";
+import "./approved-directories.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "../lib/supabase-client";
@@ -15,6 +18,7 @@ type Item = { rota: string; label: string; tipo: string; exato?: boolean };
 
 export default function MenuFotografo() {
   const router = useRouter();
+  const fx=useDirectoryMotion();
   const pathname = usePathname();
   const appPathname = stripLocalePrefix(pathname || "/");
   const { locale, t } = useI18n();
@@ -251,7 +255,7 @@ export default function MenuFotografo() {
         {itensPrincipais.map(item=>{
           const current = item.exato ? appPathname===item.rota : appPathname===item.rota || appPathname.startsWith(item.rota+"/");
           return <button key={item.rota} aria-current={current?"page":undefined} onClick={()=>navegar(item)}>
-            {item.label}
+            {item.label}{current&&<ActiveLine/>}
             {item.tipo==="projetos"&&selecoesNaoLidas>0&&<sup>{selecoesNaoLidas>9?"9+":selecoesNaoLidas}</sup>}
           </button>
         })}
@@ -286,8 +290,8 @@ export default function MenuFotografo() {
             <button type="button" ref={trigger} className="sn-account" aria-label={t("Menu da conta")} title={t("Menu da conta")} aria-controls={open?"sn-options":undefined} aria-expanded={open} onClick={()=>setOpen(!open)}>
               <i>{logo?<img src={logo} alt=""/>:inicial}</i><span>{nome||t("Minha conta")}</span><ChevronDownIcon size={16}/>
             </button>
-            {open && (
-              <ul id="sn-options">
+            <AnimatePresence>{open && (
+              <M.ul {...fx} exit={fx.initial||{opacity:0}} id="sn-options">
                 {itensSecundarios.map(item=>(
                   <li key={item.rota}>
                     <button type="button" aria-current={appPathname===item.rota?"page":undefined} onClick={()=>navegar(item)}>
@@ -295,8 +299,8 @@ export default function MenuFotografo() {
                     </button>
                   </li>
                 ))}
-              </ul>
-            )}
+              </M.ul>
+            )}</AnimatePresence>
           </div>
         </div>
       </div>

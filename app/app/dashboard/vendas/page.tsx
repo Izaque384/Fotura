@@ -1,5 +1,7 @@
 "use client";
 
+import {motion as M} from "motion/react";
+import {useDirectoryMotion} from "../../StudioMotion";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import StudioHeader from "../../components/StudioHeader";
@@ -96,13 +98,16 @@ export default function VendasPage(){
     if(ativo)setCarregando(false);
   })();return()=>{ativo=false}},[router,supabase]);
 
+  const fx=useDirectoryMotion();
   const vendaSelecionada=vendas.find(v=>v.id===vendaDetalhes)||null;
-  const pagas=vendas.filter(v=>v.status==="pago");
+  const [days,period]=useState(0);
+  const termo=busca.trim().toLocaleLowerCase("pt-BR");
+  const lista=vendas.filter(v=>(!days||Date.parse(v.pago_em||v.criado_em)>=Date.now()-days*86400000)&&(filtro==="todas"||v.status===filtro)&&(!termo||(titulos[v.galeria]||"Galeria").toLocaleLowerCase("pt-BR").includes(termo)));
+  const pagas=lista.filter(v=>v.status==="pago");
   const receita=pagas.reduce((s,v)=>s+v.valor_total_centavos,0);
   const fotos=pagas.reduce((s,v)=>s+v.qtd_extras,0);
-  const pendentes=vendas.filter(v=>v.status==="pendente").length;
-  const termo=busca.trim().toLocaleLowerCase("pt-BR");
-  const lista=vendas.filter(v=>(filtro==="todas"||v.status===filtro)&&(!termo||(titulos[v.galeria]||"Galeria").toLocaleLowerCase("pt-BR").includes(termo)));
+  const pendentes=lista.filter(v=>v.status==="pendente").length;
+
 
   return <main className="sales-page mf-shift" data-studio="sales">
     <MenuFotografo/>
@@ -115,35 +120,36 @@ export default function VendasPage(){
       .sales-title{font-size:12px;font-weight:800;color:#2A2F46}.sales-meta{font-size:var(--ft-font-xs);color:#7D8094;font-weight:600;margin-top:4px;line-height:1.45}.sales-state{margin-top:5px;color:#777A90;font-size:var(--ft-font-xs);line-height:1.45}.sales-value{font-size:12px;font-weight:800;color:#30354C}.sales-small{font-size:var(--ft-font-sm);color:#666C84;font-weight:600}.sales-pill{justify-self:start;border-radius:999px;padding:5px 8px;font-size:var(--ft-font-xs);font-weight:800;border:1px solid}.sales-pill.pago{color:var(--ft-success);background:#E9F5EF;border-color:#C9E4D5}.sales-pill.pendente{color:#97702D;background:#FBF2DB;border-color:#E8D4A0}.sales-pill.cancelado,.sales-pill.falhou{color:#945D64;background:#F8EDEE;border-color:#EACFD2}
       .sales-actions{display:flex;gap:5px;justify-content:flex-end}.sales-action{border:1px solid #D6D0E5;border-radius:var(--ft-radius-control);background:var(--ft-surface-soft);color:#555B73;padding:7px 8px;font-size:var(--ft-font-xs);font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}.sales-action:hover{background:#EEE9F7;border-color:#C8BEE0}.sales-action.primary{border-color:#BFB4DD;color:var(--ft-accent-ink);background:#EEE8FA}
       .sales-empty{padding:46px 20px;text-align:center;color:#7A7D92;font-size:12px;font-weight:600}.sales-error{margin:16px 0;padding:10px 12px;border:1px solid #EACFD2;border-radius:10px;background:#F8EDEE;color:#945D64;font-size:var(--ft-font-sm);font-weight:700}
-      @media(min-width:641px) and (max-width:980px){.sales-page{padding-left:5vw}@media(max-width:980px){.sales-stats{grid-template-columns:1fr 1fr}.sales-head{display:none}.sales-row{grid-template-columns:1fr 1fr 1fr}.sales-row>div:first-child{grid-column:1/-1}.sales-actions{grid-column:1/-1;justify-content:flex-start}.sales-toolbar{align-items:flex-start;flex-direction:column}}
+      @media(min-width:641px) and (max-width:980px){.sales-page{padding-left:5vw}}@media(max-width:980px){.sales-stats{grid-template-columns:1fr 1fr}.sales-head{display:none}.sales-row{grid-template-columns:1fr 1fr 1fr}.sales-row>div:first-child{grid-column:1/-1}.sales-actions{grid-column:1/-1;justify-content:flex-start}.sales-toolbar{align-items:flex-start;flex-direction:column}}
       @media(max-width:640px){.sales-page{padding:78px 12px 64px}.sales-h1{font-size:24px}.sales-stats{grid-template-columns:1fr 1fr;gap:8px}.sales-stat{padding:13px}.sales-stat strong{font-size:21px}.sales-row{grid-template-columns:1fr 1fr;padding:13px}.sales-row>div:first-child{grid-column:1/-1}.sales-row>div:nth-child(5){grid-column:1/-1}.sales-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.sales-action{min-height:42px}.sales-note{line-height:1.5}.sales-toolbar-left{width:100%;display:flex;flex-wrap:wrap}.sales-search-box{width:100%;max-width:none;flex:1 1 220px}.sales-info-pop{left:auto;right:0}.filter-wrap{width:auto;flex:none}}
       @media(max-width:390px){.sales-stats{grid-template-columns:1fr}.sales-actions{grid-template-columns:1fr}}
     `}</style>
-    <div className="sales-wrap">
+    <M.div {...fx} className="sales-wrap">
       <StudioHeader title="Vendas" description="Acompanhe as compras de fotos extras nas galerias." info={<div className="sales-info-wrap"><button type="button" className={"sales-info-btn"+(infoAberta?" open":"")} aria-label="Informações sobre vendas" aria-expanded={infoAberta} onClick={()=>setInfoAberta(v=>!v)} onKeyDown={e=>{if(e.key==="Escape")setInfoAberta(false)}}>i</button>{infoAberta&&<div className="sales-info-pop" role="note"><strong>Depois do pagamento, o Fotura fecha o ciclo automaticamente.</strong><p>A compra confirmada finaliza a seleção do cliente, registra as fotos adicionais e deixa a galeria pronta para você seguir para a entrega.</p></div>}</div>} />
-      <section className="sales-stats">
-        <div className="sales-stat"><InternalMetricIcon name="revenue"/><strong>{dinheiro(receita)}</strong><span>Volume bruto pago</span></div>
-        <div className="sales-stat"><InternalMetricIcon name="sales"/><strong>{pagas.length}</strong><span>Vendas confirmadas</span></div>
-        <div className="sales-stat"><InternalMetricIcon name="photos"/><strong>{fotos}</strong><span>Fotos extras vendidas</span></div>
-        <div className="sales-stat"><InternalMetricIcon name="pending"/><strong>{pendentes}</strong><span>Pagamentos pendentes</span></div>
-      </section>
       <div className="sales-toolbar">
         <div className="sales-toolbar-left">
           <label className="sales-search-box"><SearchIcon/><input className="sales-search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por galeria" aria-label="Buscar vendas por galeria"/></label>
           <div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" className={"filter-trigger"+(filtroAberto?" open":"")} aria-haspopup="menu" aria-expanded={filtroAberto} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todas" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span className="filter-chevron"><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu" role="menu">{opcoesFiltro.map(([valor,rotulo])=><button type="button" role="menuitem" key={valor} className={"filter-option"+(filtro===valor?" on":"")} onClick={()=>{setFiltro(valor);setFiltroAberto(false)}}><span>{rotulo}</span>{filtro===valor&&<span className="filter-check"><CheckIcon size={14}/></span>}</button>)}</div>}</div>
+          <select aria-label="Período de vendas" value={days} onChange={e=>period(+e.target.value)}><option value={0}>Todo o período</option><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option></select>
         </div>
         <div className="sales-note">Valores brutos; taxas e repasses finais são administrados pela Stripe.</div>
       </div>
-      {(busca.trim() || filtro !== "todas") && (
+      <M.section {...fx} key={lista.length+"-"+receita} className="sales-stats">
+        <div className="sales-stat"><InternalMetricIcon name="revenue"/><strong>{dinheiro(receita)}</strong><span>Volume bruto pago</span></div>
+        <div className="sales-stat"><InternalMetricIcon name="sales"/><strong>{pagas.length}</strong><span>Vendas confirmadas</span></div>
+        <div className="sales-stat"><InternalMetricIcon name="photos"/><strong>{fotos}</strong><span>Fotos extras vendidas</span></div>
+        <div className="sales-stat"><InternalMetricIcon name="pending"/><strong>{pendentes}</strong><span>Pagamentos pendentes</span></div>
+      </M.section>
+      {(days>0 || busca.trim() || filtro !== "todas") && (
         <div className="studio-filter-state">
           <span role="status">{lista.length} {lista.length === 1 ? "resultado" : "resultados"}</span>
-          <button type="button" onClick={() => { setBusca(""); setFiltro("todas"); }}>Limpar filtros</button>
+          <button type="button" onClick={() => { period(0); setBusca(""); setFiltro("todas"); }}>Limpar filtros</button>
         </div>
       )}
       {erro&&<div className="sales-error" role="alert">{erro}</div>}
       <section className="sales-card">
         <div className="sales-head"><span>Galeria</span><span>Extras</span><span>Valor</span><span>Status</span><span>Data</span><span>Ações</span></div>
-        {carregando?<div className="sales-empty" role="status">Carregando vendas…</div>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><article className="sales-row" key={v.id}>
+        {carregando?<div className="sales-empty" role="status">Carregando vendas…</div>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
           <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{v.qtd_incluidas} incluídas · {dinheiro(v.valor_unitario_centavos)} por extra</div><div className="sales-state">{descricaoStatus(v)}</div></div>
           <div className="sales-small">{v.qtd_extras} foto{v.qtd_extras===1?"":"s"}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>
@@ -154,9 +160,9 @@ export default function VendasPage(){
             <button className={"sales-action"+(v.status==="pago"?" primary":"")} onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</button>
             <button className="sales-action" onClick={()=>window.open(`/g/${v.galeria}`,"_blank","noopener,noreferrer")}>Galeria</button>
           </div>
-        </article>)}
+        </M.article>)}
       </section>
-    </div>
+    </M.div>
     {vendaSelecionada&&
       <FoturaDrawer title="Detalhes da venda" description="Informações da transação e fotos selecionadas" onClose={()=>setVendaDetalhes(null)}
         footer={<>
