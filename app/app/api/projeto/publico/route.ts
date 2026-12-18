@@ -1,3 +1,4 @@
+import {mapMediaBatches} from "../../../../lib/batch-in-filter";
 import {readAppearance} from "../../../../lib/gallery-appearance";
 import { readEvent } from "../../../../lib/project-event";
 import { projectShareVersion } from "../../../../lib/project-share-version";
@@ -77,7 +78,7 @@ export async function GET(req: NextRequest) {
   const arquivosPorGaleria = new Map<string, { nome: string; variante: "principal" | "entrega" }>();
   if (desbloqueada && !linkExpirado && (pastas?.length ?? 0) > 0) {
     try {
-      await Promise.all((pastas ?? []).map(async (galeria) => {
+      await mapMediaBatches(pastas ?? [],async (galeria) => {
         const galeriaId = String(galeria.id);
         const variante = await variantePublicaDaGaleria(supabase, {
           ...galeria, id: galeriaId,
@@ -93,7 +94,7 @@ export async function GET(req: NextRequest) {
         const capaAntiga = typeof galeria.capa === "string" ? galeria.capa : "";
         const nome = capaAntiga && nomes.includes(capaAntiga) ? capaAntiga : nomes[0];
         if (nome) arquivosPorGaleria.set(galeriaId, { nome, variante });
-      }));
+      });
     } catch {
       return baseJson({ error: "Não foi possível verificar as miniaturas publicadas." }, 503);
     }
@@ -103,7 +104,8 @@ export async function GET(req: NextRequest) {
       const base = `${p.user_id}/${galeriaId}${variante === "entrega" ? "/entrega" : ""}`;
       if(!pastaProtegida(galeriaId))caminhos.push(`${base}/thumbs/${nome}`);
     }
-    const signed = await signPrivateMediaUrls(supabase, "fotos", caminhos, 60 * 60);
+    const signed:Record<string,string>={};
+    for(let i=0;i<caminhos.length;i+=200)Object.assign(signed,await signPrivateMediaUrls(supabase,"fotos",caminhos.slice(i,i+200),3600));
     const mapa = new Map(Object.entries(signed));
     for (const [galeriaId, { nome, variante }] of arquivosPorGaleria) {
       const base = `${p.user_id}/${galeriaId}${variante === "entrega" ? "/entrega" : ""}`;

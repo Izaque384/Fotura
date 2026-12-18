@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
   // One photo needs several authenticated API calls (prepare, verify,
   // multipart parts, confirm). A single 150-request bucket blocked valid
   // batches after ~74 photographs. Keep separate per-user/IP safeguards
-  // sized for the UI's 500-photo limit and up to seven 8-MiB R2 parts.
+  // per rolling window, independent of gallery size.
   const quota = body.acao === "preparar"
     ? { scope: "r2_photo_prepare", limit: 750 }
     : body.acao?.startsWith("multipart_")
@@ -202,11 +202,13 @@ export async function POST(req: NextRequest) {
         return json({ error: "Limite de armazenamento do plano atingido." }, 403);
       }
 
-      const { data: catalog, error: catalogError } = await listarCatalogoGaleriaHibrido(
-        auth.db, auth.user.id, body.galeria, body.variante
-      );
-      if (catalogError || !catalog || !podeAdicionarFotos(context.plano, catalog.length, 1)) {
-        return json({ error: "Não foi possível validar o limite de fotos da galeria." }, 403);
+      if (context.plano.limites.fotosPorGaleria !== null) {
+        const { data: catalog, error: catalogError } = await listarCatalogoGaleriaHibrido(
+          auth.db, auth.user.id, body.galeria, body.variante
+        );
+        if (catalogError || !catalog || !podeAdicionarFotos(context.plano, catalog.length, 1)) {
+          return json({ error: "Não foi possível validar o limite de fotos da galeria." }, 403);
+        }
       }
 
       const originalName = body.nome.trim();
@@ -440,9 +442,11 @@ export async function POST(req: NextRequest) {
           current.uso.armazenamentoBytes + ticket.bytes + ticket.thumbBytes > quotaGb * 1024 ** 3) {
         return json({ error: "Limite de armazenamento atingido." }, 403);
       }
-      const counted = await listarCatalogoGaleriaHibrido(auth.db, auth.user.id, ticket.g, ticket.v);
-      if (counted.error || !counted.data || !podeAdicionarFotos(current.plano, counted.data.length, 1)) {
-        return json({ error: "Limite de fotos da galeria atingido." }, 403);
+      if (current.plano.limites.fotosPorGaleria !== null) {
+        const counted = await listarCatalogoGaleriaHibrido(auth.db, auth.user.id, ticket.g, ticket.v);
+        if (counted.error || !counted.data || !podeAdicionarFotos(current.plano, counted.data.length, 1)) {
+          return json({ error: "Limite de fotos da galeria atingido." }, 403);
+        }
       }
 
       const width = Number.isInteger(body.largura) && Number(body.largura) > 0 && Number(body.largura) <= 50000 ? body.largura : null;
@@ -452,6 +456,8 @@ export async function POST(req: NextRequest) {
         p_bytes: ticket.bytes, p_thumb_bytes: ticket.thumbBytes, p_mime_type: ticket.mime,
         p_etag: original.etag, p_thumb_etag: thumb.etag, p_largura: width, p_altura: height,
       });
+      if (registerError?.message==="fotura_storage_quota")return json({error:"Limite de armazenamento atingido."},403);
+      if (registerError?.message==="fotura_monthly_quota")return json({error:"Franquia mensal de envios atingida."},403);
       if (registerError || data !== true) throw registerError || new Error("Falha ao registrar arquivo.");
       return json({ ok: true, nome: ticket.n });
     } catch {

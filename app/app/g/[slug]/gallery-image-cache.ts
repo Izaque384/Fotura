@@ -13,6 +13,10 @@ export function getCachedGalleryGrid(galeria:string){
 }
 
 export function setCachedGalleryGrid(galeria:string,payload:GallerySignedPayload){
+  const now=Date.now();
+  gradeCache.delete(galeria);
+  for(const [key,item] of gradeCache)if(item.expiresAt<=now)gradeCache.delete(key);
+  while(gradeCache.size>=3)gradeCache.delete(gradeCache.keys().next().value!);
   gradeCache.set(galeria,{payload,expiresAt:Date.now()+TTL_MS});
 }
 

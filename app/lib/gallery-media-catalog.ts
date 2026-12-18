@@ -1,3 +1,4 @@
+import { collectPages } from "./large-gallery";
 import "server-only";
 import { createServiceClient } from "./supabase-server";
 import { isR2ReadEnabled } from "./r2-storage";
@@ -32,30 +33,22 @@ export async function listarCatalogoGaleriaHibrido(
   db: DB,
   userId: string,
   galeriaId: string,
-  variante: Variante
+  variante: Variante,
+  withDimensions = false
 ): Promise<{ data: FotoCatalogo[] | null; error: unknown }> {
-  const legacy = await db.rpc("listar_fotos_galeria_storage", {
-    p_galeria: galeriaId, p_user: userId, p_variante: variante,
-  });
-  if (legacy.error || !isR2ReadEnabled()) {
-    return { data: (legacy.data as FotoCatalogo[] | null) ?? null, error: legacy.error };
-  }
-
   try {
+    const legacy = await collectPages<FotoCatalogo>((offset,end) =>
+      db.rpc("listar_fotos_galeria_storage", {
+        p_galeria: galeriaId, p_user: userId, p_variante: variante,
+      }).order("criado_em").order("nome").range(offset,end), row=>row.nome);
+    if(!isR2ReadEnabled())return {data:legacy,error:null};
     const prefix = userId + "/" + galeriaId + "/" + (variante === "entrega" ? "entrega/" : "");
-    const records: Array<{ object_key: string; bytes: number | null; content_type: string | null; created_at: string }> = [];
-    for (let offset = 0; ; offset += 500) {
-      const { data, error } = await db.from("fotura_media_objects")
+    const records=await collectPages<{object_key:string;bytes:number|null;content_type:string|null;created_at:string}>(
+      (offset,end)=>db.from("fotura_media_objects")
         .select("object_key,bytes,content_type,created_at")
-        .eq("bucket", "fotos").eq("owner_id", userId)
-        .like("object_key", prefix + "%")
-        .order("object_key", { ascending: true })
-        .range(offset, offset + 499);
-      if (error) throw error;
-      const rows = (data ?? []) as typeof records;
-      records.push(...rows);
-      if (rows.length < 500) break;
-    }
+        .eq("bucket","fotos").eq("owner_id",userId)
+        .like("object_key",prefix+"%").order("object_key").range(offset,end),
+      row=>row.object_key);
 
     const novos = records
       .map((item) => ({ item, nome: item.object_key.slice(prefix.length) }))
@@ -63,7 +56,7 @@ export async function listarCatalogoGaleriaHibrido(
         (variante === "entrega" || (nome !== "thumbs" && nome !== "entrega")));
 
     const metadata = new Map<string, { largura: number | null; altura: number | null; thumb_bytes: number | null }>();
-    const metadados = await mapMediaBatches(batchInFilter(novos.map((x) => x.nome)), async nomes => {
+    const metadados = await mapMediaBatches(batchInFilter(withDimensions ? novos.map((x) => x.nome) : []), async nomes => {
       const { data, error } = await db.from("galeria_foto_metadata")
         .select("nome,largura,altura,thumb_bytes")
         .eq("galeria_id", galeriaId).eq("user_id", userId).eq("variante", variante)
@@ -76,7 +69,7 @@ export async function listarCatalogoGaleriaHibrido(
     // Preserva informações e ordenação originais em arquivos já presentes nos
     // dois provedores. Nenhum objeto existente é alterado.
     const byName = new Map<string, FotoCatalogo>();
-    for (const item of (legacy.data ?? []) as FotoCatalogo[]) {
+    for (const item of legacy) {
       if (nomeArquivoValido(item.nome)) byName.set(item.nome, item);
     }
     for (const { item, nome } of novos) {

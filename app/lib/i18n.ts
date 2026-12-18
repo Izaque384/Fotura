@@ -550,7 +550,6 @@ const messages: Record<string, Pair> = {
   "O cliente não precisa informar esses dados ao abrir a galeria. O vínculo é apenas para sua organização interna.": { en: "The client does not need to provide this information when opening the gallery. The link is only for your internal organization.", es: "El cliente no necesita proporcionar estos datos al abrir la galería. La vinculación es solo para tu organización interna." },
   "Cliente vinculado:": { en: "Linked client:", es: "Cliente vinculado:" },
   "Fotos": { en: "Photos", es: "Fotos" },
-  "JPG, PNG ou WebP · até 50 MB por foto · até 500 fotos por lote": { en: "JPG, PNG, or WebP · up to 50 MB per photo · up to 500 photos per batch", es: "JPG, PNG o WebP · hasta 50 MB por foto · hasta 500 fotos por lote" },
   "Visualizar galeria": { en: "View gallery", es: "Ver galería" },
   "Continuar para compartilhar": { en: "Continue to sharing", es: "Continuar para compartir" },
   "Algumas fotos deixaram de ser válidas. Revise a seleção antes de enviar.": { en: "Some photos are no longer valid. Review the selection before uploading.", es: "Algunas fotos dejaron de ser válidas. Revisa la selección antes de subirlas." },

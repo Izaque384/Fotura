@@ -6,7 +6,7 @@ import { temAcessoGaleria } from "../../../../lib/gallery-access";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { uuidValido } from "../../../../lib/validation";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
-import { galleryZipBytes, galleryZipVersion, safeZipName, writeGalleryZip, ZIP_MAX_ENTRY_BYTES } from "../../../../lib/gallery-zip";
+import { galleryZipParts, galleryZipBytes, galleryZipVersion, safeZipName, writeGalleryZip, ZIP_MAX_ENTRY_BYTES } from "../../../../lib/gallery-zip";
 import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
 import { signPrivateMediaUrls } from "../../../../lib/media-storage";
 import { signPrivateMediaUrl } from "../../../../lib/media-storage";
@@ -51,17 +51,25 @@ export async function GET(req: NextRequest) {
     const { data: catalogo, error } = await listarCatalogoGaleriaHibrido(supabase, String(g.user_id), galeria, variante);
     if (error || !catalogo) return NextResponse.json({error:"Não foi possível preparar as fotografias."},{status:503});
     if (!catalogo.length) return NextResponse.json({error:"Não há fotografias para baixar."},{status:404});
-    const photos = catalogo.map(f=>({nome:f.nome,bytes:f.bytes===null?null:Number(f.bytes)}));
+    let photos = catalogo.map(f=>({nome:f.nome,bytes:f.bytes===null?null:Number(f.bytes)}));
     try { for(const f of photos) safeZipName(f.nome); } catch {return NextResponse.json({error:"Há um nome de arquivo incompatível com ZIP. Contate o fotógrafo."},{status:422});}
     const version=galleryZipVersion(galeria,variante,photos);
     const bytes=galleryZipBytes(photos);
     const nomeBase=String(g.titulo||"Fotura").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,90)||"fotura";
-    const nome=nomeBase+".zip";
+    let nome=nomeBase+".zip";
+    const parts=galleryZipParts(photos);
     if(photos.some(f=>f.bytes!==null&&f.bytes>ZIP_MAX_ENTRY_BYTES))return NextResponse.json({error:"Uma fotografia excede o limite de tamanho do arquivo individual."},{status:422});
     if(formato==="plano"){
-      return NextResponse.json({total:photos.length,bytes,nome,url:"/api/galeria/download?"+new URLSearchParams({galeria,formato:"zip",versao:version}).toString()},{headers:{"Cache-Control":"private, no-store"}});
+      return NextResponse.json({total:photos.length,bytes,nome,partes:parts.length,url:"/api/galeria/download?"+new URLSearchParams({galeria,formato:"zip",versao:version}).toString()},{headers:{"Cache-Control":"private, no-store"}});
     }
     if(req.nextUrl.searchParams.get("versao")!==version)return NextResponse.json({error:"As fotos mudaram. Prepare o download novamente."},{status:409});
+    const part=req.nextUrl.searchParams.get("parte");
+    if(part!==null){
+      const index=Number(part)-1;
+      if(!Number.isSafeInteger(index)||!parts[index])return NextResponse.json({error:"Parte inválida."},{status:400});
+      photos=photos.slice(parts[index].start,parts[index].end);
+      nome=nomeBase+"-"+(index+1)+"-de-"+parts.length+".zip";
+    }
     // Sign small batches as they are consumed, so long archives don't depend on stale links.
     let urls:Record<string,string>={};
     const batchSize=30;
@@ -79,7 +87,12 @@ export async function GET(req: NextRequest) {
     if(req.signal.aborted)cancel();else req.signal.addEventListener("abort",cancel,{once:true});
     const iterator=writeGalleryZip(photos.map((f,index)=>({name:f.nome,bytes:f.bytes,open:async()=>{
       const url=await originalUrl(index);
-      const response=await fetch(url,{cache:"no-store",signal:abort.signal});
+      let response=await fetch(url,{cache:"no-store",signal:abort.signal});
+      if([401,403].includes(response.status)){
+        await response.body?.cancel();
+        urls={};
+        response=await fetch(await originalUrl(index),{cache:"no-store",signal:abort.signal});
+      }
       if(!response.ok||!response.body)throw new Error("Fotografia original indisponível.");
       const length=Number(response.headers.get("content-length"));
       if(length>ZIP_MAX_ENTRY_BYTES){await response.body.cancel();throw new Error("Arquivo excede o limite.");}

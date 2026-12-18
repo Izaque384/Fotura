@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {useStudioDialog} from "../components/useStudioDialog";
 import {CheckIcon, CloseIcon} from "../components/FoturaIcons";
 import {createClient} from "../../lib/supabase-client";
@@ -13,41 +13,59 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  const [alterou,setAlterou]=useState(false),[carregando,setCarregando]=useState(false),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
  const origem=pastas.find(x=>x.id===pasta);const destinos=pastas.filter(x=>x.id!==pasta&&x.etapa==="prova");
  async function token(){return (await supabase.auth.getSession()).data.session?.access_token??""}
+ const selecionadasSet=useMemo(()=>new Set(selecionadas),[selecionadas]);
+ const loadRequest=useRef<AbortController|null>(null);
  async function listar(id:string,offset=0){
+  loadRequest.current?.abort();
+  const controller=new AbortController();
+  loadRequest.current=controller;
   setCarregando(true);
-  if(offset===0){setFotos([]);setSelecionadas([])}
+  if(offset===0){setFotos([]);setSelecionadas([]);setProximo(null);setCapa(null)}
   try{const access=await token();if(!access)throw Error("Sessão expirada.");const u=new URLSearchParams({projeto:projetoId,pasta:id,offset:String(offset)});
-   const r=await fetch("/api/projeto/fotos?"+u,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});const data=await r.json();if(!r.ok)throw Error(data.error??"Não foi possível carregar.");
+   const r=await fetch("/api/projeto/fotos?"+u,{headers:{Authorization:`Bearer ${access}`},cache:"no-store",signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error??"Não foi possível carregar.");
+   if(controller.signal.aborted)return;
    setFotos(a=>offset===0?data.fotos:[...a,...data.fotos]);setProximo(data.hasMore?data.proximoOffset:null);setCapa(data.capa??null);
-  }catch(e){setErro(true);setAviso(e instanceof Error?e.message:"Erro ao listar fotos.")}finally{setCarregando(false)}
+  }catch(e){if(controller.signal.aborted)return;setErro(true);setAviso(e instanceof Error?e.message:"Erro ao listar fotos.")}finally{if(!controller.signal.aborted)setCarregando(false)}
  }
- useEffect(()=>{void listar(pasta)},[pasta,projetoId]);
+ useEffect(()=>{void listar(pasta);return ()=>loadRequest.current?.abort()},[pasta,projetoId]);
  function encerrar(){if(alterou)atualizar();fechar()}
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape"&&!busy){if(alterou)atualizar();fechar()}}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[busy,fechar,alterou,atualizar]);
  function alternar(nome:string){setSelecionadas(a=>a.includes(nome)?a.filter(n=>n!==nome):[...a,nome])}
  async function acao(operacao:"capa"|"mover"){
   setErro(false);setAviso("");setBusy(true);
   try{
-   if(operacao==="mover"&&(galeriaUnica||!destino||selecionadas.length>25))throw Error("Escolha a galeria de destino e até 25 fotos por operação.");
-   const access=await token();
-   const r=await fetch("/api/projeto/fotos",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(operacao==="capa"?{acao:"capa",projeto:projetoId,pasta,foto:selecionadas[0]}:{acao:"mover",projeto:projetoId,pasta,destino,fotos:selecionadas})});
-   const data=await r.json();if(!r.ok){if((data.movidas??[]).length){setAviso(`${data.movidas.length} fotos foram movidas, mas houve uma falha. Atualize o painel.`);await listar(pasta);setAlterou(true)}throw Error(data.error||"Não foi possível concluir.")}
-   setAviso(operacao==="capa"?"Capa da galeria atualizada.":`${data.movidas.length} foto(s) movida(s) com sucesso.`);setSelecionadas([]);await listar(pasta);setAlterou(true);
-  }catch(e){setErro(true);setAviso(e instanceof Error?e.message:"Erro.")}finally{setBusy(false)}
+   if(operacao==="mover"&&(galeriaUnica||!destino))throw Error("Escolha a galeria de destino.");
+   let moved=0;
+   for(let start=0;start<selecionadas.length;start+=25){
+     const access=await token();
+     if(!access)throw Error("Sessão expirada.");
+     const batch=selecionadas.slice(start,start+25);
+     const body=operacao==="capa"?{acao:"capa",projeto:projetoId,pasta,foto:batch[0]}:{acao:"mover",projeto:projetoId,pasta,destino,fotos:batch};
+     const r=await fetch("/api/projeto/fotos",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+access},body:JSON.stringify(body)});
+     const data=await r.json();
+     moved+=data.movidas?.length??0;
+     if(moved)setAlterou(true);
+     if(!r.ok)throw Error((moved?moved+" fotos movidas. ":"")+(data.error||"Não foi possível concluir."));
+     if(operacao==="capa")break;
+     setAviso(moved+" de "+selecionadas.length+" fotos movidas.");
+   }
+   setSelecionadas([]);await listar(pasta);setAlterou(true);
+   setAviso(operacao==="capa"?"Capa da galeria atualizada.":moved+" foto(s) movida(s) com sucesso.");
+  }catch(e){if(operacao==="mover"){await listar(pasta);setAlterou(true)}setErro(true);setAviso(e instanceof Error?e.message:"Erro.")}finally{setBusy(false)}
  }
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
   <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
    <header><div><h2>Gerenciar fotos</h2><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{x.titulo} · {x.qtd} fotos</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
-   <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : `${selecionadas.length} de ${fotos.length} selecionadas`}</span><button type="button" onClick={()=>setSelecionadas(fotos.slice(0,25).map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar até 25</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
+   <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : `${selecionadas.length} de ${fotos.length} selecionadas`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
    {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação está bloqueada para preservar os arquivos do cliente.</p>}
    {aviso&&<p className={"ft-photo-message"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</p>}
    <div className="ft-photo-grid" aria-busy={carregando}>
-    {fotos.map(f=><button className={"ft-photo-tile"+(selecionadas.includes(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadas.includes(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadas.includes(f.nome)&&<CheckIcon size={14}/>}</span><span title={f.nome}>{f.nome}</span></div></button>)}
+    {fotos.map(f=><button className={"ft-photo-tile"+(selecionadasSet.has(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadasSet.has(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadasSet.has(f.nome)&&<CheckIcon size={14}/>}</span><span title={f.nome}>{f.nome}</span></div></button>)}
     {!carregando&&!erro&&!fotos.length&&<p>Nenhuma foto nesta galeria.</p>}
    </div>
    {proximo!==null&&<button className="ft-photo-more" type="button" disabled={carregando||busy} onClick={()=>void listar(pasta,proximo)}>{carregando?"Carregando…":"Carregar mais fotos"}</button>}
-   <footer><small>{galeriaUnica?"A imagem selecionada pode ser usada como capa da galeria.":"Movimentações: até 25 fotos por vez, apenas antes de seleções, vendas e entregas."}</small><div><button type="button" onClick={()=>void acao("capa")} disabled={busy||selecionadas.length!==1}>Definir como capa</button>{!galeriaUnica&&<button type="button" className="primary" onClick={()=>void acao("mover")} disabled={busy||!destino||!selecionadas.length||selecionadas.length>25||origem?.etapa!=="prova"}>{busy?"Processando…":"Mover fotos"}</button>}</div></footer>
+   <footer><small>{galeriaUnica?"A imagem selecionada pode ser usada como capa da galeria.":"Movimentações em lotes, apenas antes de seleções, vendas e entregas."}</small><div><button type="button" onClick={()=>void acao("capa")} disabled={busy||selecionadas.length!==1}>Definir como capa</button>{!galeriaUnica&&<button type="button" className="primary" onClick={()=>void acao("mover")} disabled={busy||!destino||!selecionadas.length||origem?.etapa!=="prova"}>{busy?"Processando…":"Mover fotos"}</button>}</div></footer>
   </section><style>{`
 .ft-photo-overlay{position:fixed;inset:0;z-index:145;padding:20px;display:grid;place-items:center;background:#151321aa;backdrop-filter:blur(5px)}
 .ft-photo-manager{width:min(860px,100%);max-height:93vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid #dcd4eb;background:#fff;color:#282c42;box-shadow:0 30px 90px #17112866}

@@ -1,3 +1,5 @@
+import {mapMediaBatches} from "../../../../lib/batch-in-filter";
+import {galleryResponse} from "../../../../lib/large-gallery";
 import { planoFotura } from "../../../../lib/billing-plans";
 import { estiloHeroEfetivo } from "../../../../lib/gallery-hero";
 import {appearance,readAppearance} from "../../../../lib/gallery-appearance";
@@ -123,22 +125,11 @@ export async function GET(req: NextRequest) {
     if (!nomes.length) return json({ fotos: [] });
 
     const base = `${user.id}/${capaPasta}${variante === "entrega" ? "/entrega" : ""}`;
-    const caminhos = nomes.map((nome) => `${base}/thumbs/${nome}`);
-    const mapa = new Map<string, string>();
-    for (let i = 0; i < caminhos.length; i += 200) {
-      try {
-        const assinadas = await signPrivateMediaUrls(supabase, "fotos", caminhos.slice(i, i + 200), 15 * 60);
-        for (const [path, signedUrl] of Object.entries(assinadas)) mapa.set(path, signedUrl);
-      } catch {
-        return json({ error: "Não foi possível carregar as prévias." }, 500);
-      }
-    }
-    return json({
-      fotos: nomes.map((nome) => ({
-        nome,
-        url: mapa.get(`${base}/thumbs/${nome}`) || "",
-      })).filter((item) => item.url),
-    });
+    return galleryResponse("fotos",{},nomes,async page=>{
+      const paths=page.map(nome=>base+"/thumbs/"+nome);
+      const signed=await signPrivateMediaUrls(supabase,"fotos",paths,15*60);
+      return page.map((nome,i)=>({nome,url:signed[paths[i]]??""}));
+    },req.signal);
   }
 
   const { data: pastas, error: pastasError } = await supabase.from("galerias")
@@ -164,9 +155,9 @@ export async function GET(req: NextRequest) {
 
   let contagens: number[];
   try {
-    contagens = await Promise.all((pastas ?? []).map((g) => contarFotos(user.id, {
+    contagens = await mapMediaBatches(pastas ?? [],(g) => contarFotos(user.id, {
       ...g, id: String(g.id),
-    })));
+    }));
   } catch (error) {
     registrarErro("project.workspace.photo_count", req, error, { projeto });
     return json({ error: "Não foi possível conferir a quantidade de fotos. Atualize a página e tente novamente." }, 503);

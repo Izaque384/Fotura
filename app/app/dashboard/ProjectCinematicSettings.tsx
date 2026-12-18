@@ -25,6 +25,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
   const publicadas = pastas.filter((p) => p.visivel && p.qtd > 0);
   const idsPublicadas = publicadas.map((p) => p.id).join("|");
   const [pasta, setPasta] = useState(publicadas[0]?.id ?? "");
+  const [visible,setVisible]=useState(90);
   const [fotos, setFotos] = useState<Preview[]>([]);
   const [cache, setCache] = useState<Record<string, Preview[]>>({});
   const [carregando, setCarregando] = useState(false);
@@ -59,7 +60,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
     setCarregando(true); setAviso("");
     void buscar(pasta).then((lista) => {
       if (ativo) {
-        setFotos(lista);
+        setVisible(90);setFotos(lista);
         setCache((prev) => ({ ...prev, [pasta]: lista }));
       }
     }).catch((e: unknown) => {
@@ -312,7 +313,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
         </label>
         <div className="fcs-photos" role="group" aria-label="Escolher fotografias da abertura">
           {carregando ? <p>Carregando fotografias…</p> : fotos.length
-            ? fotos.slice(0, 90).map((foto) => {
+            ? fotos.slice(0, visible).map((foto) => {
               const marcada = value.fotos.some((f) => f.pastaId === pasta && f.arquivo === foto.nome);
               return <button key={foto.nome} type="button" className={marcada ? "selected" : ""}
                 aria-label={`${marcada ? "Remover" : "Escolher"} foto ${foto.nome}`} aria-pressed={marcada}
@@ -323,6 +324,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
             })
             : <p>Adicione fotografias a uma galeria publicada para escolher imagens.</p>}
         </div>
+        {!carregando&&visible<fotos.length&&<button type="button" onClick={()=>setVisible(n=>n+90)}>Mostrar mais fotos ({visible} de {fotos.length})</button>}
       </> : <p className="pw-note">Publique uma galeria com fotografias antes de ativar a abertura.</p>}
       {value.fotos.length > 0 && <div className="fcs-selected">
         {value.fotos.map((f, i) => <button key={`${f.pastaId}/${f.arquivo}`} type="button" onClick={() => alternarFoto(f)}>

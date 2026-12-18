@@ -1,3 +1,5 @@
+import {listarCatalogoGaleriaHibrido} from "../../../../lib/gallery-media-catalog";
+import {selectionBody,RequestBodyTooLargeError} from "../../../../lib/selection-body";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { temAcessoGaleria } from "../../../../lib/gallery-access";
@@ -16,11 +18,10 @@ function nomeArquivoValido(valor: unknown): valor is string {
 
 function comentariosValidos(valor: unknown) {
   if (!valor || typeof valor !== "object" || Array.isArray(valor)) return null;
-  const saida: Record<string, string> = {};
+  const saida: Record<string, string> = Object.create(null);
   for (const [chave, texto] of Object.entries(valor as Record<string, unknown>)) {
     if (!nomeArquivoValido(chave) || typeof texto !== "string" || texto.length > 2000) return null;
     saida[chave] = texto;
-    if (Object.keys(saida).length > 500) return null;
   }
   return saida;
 }
@@ -69,19 +70,29 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   if (!requisicaoMesmoOrigin(req)) return json({ error: "Origem inválida." }, 403);
   let body: { galeria?: string; id?: string; fotos?: unknown; comentarios?: unknown; nome?: string; finalizada?: boolean };
-  try { body = await req.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
+  try { body = await selectionBody<typeof body>(req); } catch (e) {
+    return NextResponse.json({error:e instanceof RequestBodyTooLargeError?"Dados muito grandes. Reduza o texto dos comentários.":"Dados inválidos."},{status:e instanceof RequestBodyTooLargeError?413:400});
+  }
   if (!uuidValido(body.galeria) || !uuidValido(body.id)) return json({ error: "Dados inválidos." }, 400);
   const ctx = await contexto(req, body.galeria);
   if (ctx.erro || !ctx.g) return ctx.erro!;
   const update: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
   if (body.fotos !== undefined) {
-    if (!Array.isArray(body.fotos) || body.fotos.length > 500 || !body.fotos.every(nomeArquivoValido)) return json({ error: "Seleção inválida." }, 400);
+    if (!Array.isArray(body.fotos) || !body.fotos.every(nomeArquivoValido)) return json({ error: "Seleção inválida." }, 400);
     update.fotos = Array.from(new Set(body.fotos as string[]));
   }
   if (body.comentarios !== undefined) {
     const comentarios = comentariosValidos(body.comentarios);
     if (!comentarios) return json({ error: "Comentários inválidos." }, 400);
     update.comentarios = comentarios;
+  }
+  const refs=new Set([...(update.fotos as string[]??[]),...Object.keys(update.comentarios??{})]);
+  if(refs.size){
+    if(!await consumirRateLimit(req,"gallery_list_updates",body.galeria,600,180))return json({error:"Aguarde para salvar."},429);
+    const {data,error}=await listarCatalogoGaleriaHibrido(ctx.supabase,ctx.g.user_id,body.galeria,"principal");
+    if(error||!data)return json({error:"Não foi possível conferir a galeria."},503);
+    for(const row of data)refs.delete(row.nome);
+    if(refs.size)return json({error:"Foto indisponível nesta galeria."},400);
   }
   if (body.nome !== undefined) {
     const nome = body.nome.trim().slice(0, 80);
