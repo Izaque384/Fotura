@@ -1,3 +1,4 @@
+import {galleryResponse} from "../../../../lib/large-gallery";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { protectedPhotoUrl } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
@@ -119,7 +120,7 @@ export async function GET(req: NextRequest) {
 
   type FotoListada={name:string;largura?:number;altura?:number;bytes?:number;thumbBytes?:number;mimeType?:string|null;criadoEm?:string|null};
   let lista:FotoListada[]=[];
-  const { data: catalogo, error: catalogoError } = await listarCatalogoGaleriaHibrido(supabase, dono, galeria, variante);
+  const { data: catalogo, error: catalogoError } = await listarCatalogoGaleriaHibrido(supabase, dono, galeria, variante, true);
   if (!catalogoError && Array.isArray(catalogo)) {
     lista = catalogo.map((item: {nome?:unknown;largura?:unknown;altura?:unknown;bytes?:unknown;thumb_bytes?:unknown;mime_type?:unknown;criado_em?:unknown}) => ({
       name: String(item.nome || ""),
@@ -163,7 +164,7 @@ export async function GET(req: NextRequest) {
   if(protection.active){
     const fotos=lista.map(f=>{const url=protectedPhotoUrl(galeria,f.name);return {nome:f.name,url,thumb:url,largura:f.largura,altura:f.altura,bytes:f.bytes,thumbBytes:f.thumbBytes,mimeType:f.mimeType};});
     const capaUrl=usarFotoHero&&capaNome?protectedPhotoUrl(galeria,capaNome):usarHeroEstudio?heroPresetDataUrl(heroCor,heroEstilo):null;
-    return json({fotos,capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true});
+    return galleryResponse("fotos",{capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true},fotos,async page=>page,req.signal);
   }
 
   const assinar = async (entrada: string[]) => {
@@ -189,14 +190,25 @@ export async function GET(req: NextRequest) {
     return { mapa, erroAssinatura };
   };
 
+  const cover=usarFotoHero&&capaNome?await assinar([base+"/thumbs/"+capaNome]):null;
+  if(cover?.erroAssinatura)return json({error:"Não foi possível assinar a capa."},503);
+  const mapa=cover?.mapa??{};
+  const fotoCapaUrl = usarFotoHero && capaNome ? (mapa[`${base}/thumbs/${capaNome}`] ?? mapa[`${base}/${capaNome}`] ?? null) : null;
+  const marcadorPreset = usarHeroEstudio ? `#fotura-hero-${heroEstilo}` : "";
+  const capaUrl = usarFotoHero && fotoCapaUrl
+    ? `${fotoCapaUrl}${marcadorPreset}`
+    : usarHeroEstudio
+      ? heroPresetDataUrl(heroCor, heroEstilo)
+      : null;
+  return galleryResponse("fotos",{capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false },lista,async(page,start)=>{
   let caminhos: string[] = [];
   if (modo === "grade") {
-    caminhos = lista.map((f) => `${base}/thumbs/${f.name}`);
-    caminhos.push(...lista.slice(0, ORIGINAIS_PREASSINADOS_GRADE).map((f) => `${base}/${f.name}`));
+    caminhos = page.map((f) => `${base}/thumbs/${f.name}`);
+    caminhos.push(...page.slice(0, Math.max(0,ORIGINAIS_PREASSINADOS_GRADE-start)).map((f) => `${base}/${f.name}`));
   } else if (modo === "originais") {
-    caminhos = lista.map((f) => `${base}/${f.name}`);
+    caminhos = page.map((f) => `${base}/${f.name}`);
   } else {
-    for (const f of lista) {
+    for (const f of page) {
       caminhos.push(`${base}/${f.name}`);
       caminhos.push(`${base}/thumbs/${f.name}`);
     }
@@ -205,11 +217,11 @@ export async function GET(req: NextRequest) {
   const assinaturaInicial = await assinar(caminhos);
   if (assinaturaInicial.erroAssinatura) {
     registrarErro("gallery.signed.sign_urls", req, assinaturaInicial.erroAssinatura, { galeria, modo });
-    return json({ error: "Não foi possível assinar os arquivos." }, 500);
+    throw assinaturaInicial.erroAssinatura;
   }
   const mapa = assinaturaInicial.mapa;
 
-  const fotos = lista.map((f) => {
+  return page.map((f) => {
     const original = mapa[`${base}/${f.name}`] ?? "";
     const thumbAssinada = mapa[`${base}/thumbs/${f.name}`] ?? "";
     if (modo === "grade") {
@@ -222,12 +234,5 @@ export async function GET(req: NextRequest) {
     return { nome: f.name, url: original, thumb: thumbAssinada || original, largura:f.largura, altura:f.altura, bytes:f.bytes, mimeType:f.mimeType };
   });
 
-  const fotoCapaUrl = usarFotoHero && capaNome ? (mapa[`${base}/thumbs/${capaNome}`] ?? mapa[`${base}/${capaNome}`] ?? null) : null;
-  const marcadorPreset = usarHeroEstudio ? `#fotura-hero-${heroEstilo}` : "";
-  const capaUrl = usarFotoHero && fotoCapaUrl
-    ? `${fotoCapaUrl}${marcadorPreset}`
-    : usarHeroEstudio
-      ? heroPresetDataUrl(heroCor, heroEstilo)
-      : null;
-  return json({ fotos, capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false });
+  },req.signal);
 }

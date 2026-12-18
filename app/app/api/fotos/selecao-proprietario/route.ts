@@ -1,3 +1,4 @@
+import {galleryResponse} from "../../../../lib/large-gallery";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { uuidValido } from "../../../../lib/validation";
@@ -48,8 +49,9 @@ export async function GET(req: NextRequest) {
     );
     if (catalogError) throw catalogError;
     const available = new Set((catalog ?? []).map(item => String(item.nome)));
-    const names = [...allowedNames].filter(name => available.has(name)).slice(0, 500);
-    const keys = names.flatMap(name => [
+    const names = [...allowedNames].filter(name => available.has(name));
+    return galleryResponse("fotos",{},names,async page=>{
+    const keys = page.flatMap(name => [
       session.user.id + "/" + galleryId + "/thumbs/" + name,
       session.user.id + "/" + galleryId + "/" + name,
     ]);
@@ -57,13 +59,15 @@ export async function GET(req: NextRequest) {
     for (let i = 0; i < keys.length; i += 200) {
       Object.assign(signed, await signPrivateMediaUrls(db, "fotos", keys.slice(i, i + 200), 3600));
     }
-    return json({
-      fotos: names.map(nome => ({
+    return page.map(nome => ({
         nome,
         thumb: signed[session.user.id + "/" + galleryId + "/thumbs/" + nome] ?? "",
         original: signed[session.user.id + "/" + galleryId + "/" + nome] ?? "",
-      })).filter(item => item.original),
-    });
+      })).map(item=>{
+        if(!item.original)throw new Error("Original indisponível.");
+        return item;
+      });
+    },req.signal);
   } catch {
     return json({ error: "Não foi possível assinar as fotos da seleção." }, 503);
   }

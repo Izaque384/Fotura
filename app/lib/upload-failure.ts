@@ -5,6 +5,7 @@
 export function explicarFalhaUpload(erro: unknown): string {
   const mensagem = erro instanceof Error ? erro.message : "";
 
+  if (/Sessão expirada/i.test(mensagem)) return "Sessão expirada. Entre novamente e tente os arquivos pendentes.";
   const conhecidas = [
     "Franquia mensal de envios indisponível.",
     "Franquia mensal de envios atingida.",

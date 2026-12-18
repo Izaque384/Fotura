@@ -31,10 +31,11 @@ export async function GET(req: NextRequest) {
   const registeredPaths = new Set<string>();
   const galleryIds = new Set(galleries.map(g => String(g.id)));
   try {
-    for (let offset = 0; offset < 10000; offset += 500) {
+    let pageLength=0;
+    for (let offset = 0; ; offset += pageLength) {
       const { data, error } = await db.from("fotura_media_objects")
         .select("object_key,created_at").eq("bucket", "fotos")
-        .eq("owner_id", uid).order("created_at", { ascending: true })
+        .eq("owner_id", uid).order("created_at", { ascending: true }).order("object_key")
         .range(offset, offset + 499);
       if (error) throw error;
       const page = data ?? [];
@@ -48,7 +49,8 @@ export async function GET(req: NextRequest) {
         list.push({ name: segments[2], created: String(item.created_at ?? "") });
         byGallery.set(segments[1], list);
       }
-      if (page.length < 500) break;
+      pageLength=page.length;
+      if (!pageLength) break;
     }
 
     const covers: Record<string, { name: string; url: string; count: number }> = {};

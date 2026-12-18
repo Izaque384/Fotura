@@ -12,7 +12,7 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(route).toContain("listarCatalogoGaleriaHibrido");
     expect(route).toContain('supabase, userId, galeria, "principal"');
     expect(route).not.toContain('supabase.storage');
-    expect(route).toContain('if (finalizada)');
+    expect(route).toMatch(/if \(finalizada \|\| [^\n]+\) \{\s*const \{ nomes/);
     expect(route).toContain('if ([...referencias].some((nome) => !nomes.has(nome)))');
     expect(catalog).toContain('fotura_media_objects');
   });

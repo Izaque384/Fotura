@@ -1,3 +1,4 @@
+import {galleryResponse} from "../../../../lib/large-gallery";
 import { projectShareVersion } from "../../../../lib/project-share-version";
 import { versionProjectShareUrl } from "../../../../lib/project-share-url";
 import { NextRequest, NextResponse } from "next/server";
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest) {
   // in this exact gallery. Verified R2 objects and legacy Supabase objects
   // are resolved per key by the server-side private media registry.
   const nomesSelecionados = Array.isArray(selecao?.fotos) ? selecao.fotos as string[] : [];
-  let selecionadas: Array<{ nome: string; url: string }> = [];
+  let names:string[]=[];
   if (nomesSelecionados.length) {
     try {
       const { data: catalogo, error: catalogError } = await listarCatalogoGaleriaHibrido(
@@ -84,28 +85,17 @@ export async function GET(req: NextRequest) {
       );
       if (catalogError) throw catalogError;
       const allow = new Set((catalogo ?? []).map(item => String(item.nome || "")));
-      const nomes = [...new Set(nomesSelecionados.filter(nome =>
+      names = [...new Set(nomesSelecionados.filter(nome =>
         typeof nome === "string" && /^[A-Za-z0-9._-]{1,230}$/.test(nome) &&
         nome !== "." && nome !== ".." && allow.has(nome)
       ))];
-      const paths = nomes.map(nome => auth.user.id + "/" + galeria + "/" + nome);
-      const urls: Record<string, string> = {};
-      for (let i = 0; i < paths.length; i += 200) {
-        Object.assign(urls, await signPrivateMediaUrls(
-          auth.supabase, "fotos", paths.slice(i, i + 200), 3600
-        ));
-      }
-      selecionadas = nomes.map(nome => ({
-        nome, url: urls[auth.user.id + "/" + galeria + "/" + nome] || "",
-      })).filter(item => Boolean(item.url));
     } catch (error) {
       registrarErro("gallery.delivery.selected_sign", req, error, { galeria });
       return NextResponse.json({ error: "Não foi possível assinar a seleção privada." }, { status: 503 });
     }
   }
 
-  return NextResponse.json({
-    selecionadas,
+  return galleryResponse("selecionadas",{
     galeria: {
       id: g.id,
       titulo: (g.titulo as string) || "Galeria",
@@ -122,7 +112,15 @@ export async function GET(req: NextRequest) {
     },
     finais,
     projeto: projeto ? { id: String(projeto.id), nome: String(projeto.nome || "Projeto"), publicRef: publicProjectRef(String(projeto.slug || "projeto"), String(projeto.id)), shareVersion: projectShareVersion(projeto) } : null,
-  }, { headers: { "Cache-Control": "no-store, private" } });
+  },names,async page=>{
+    const keys=page.map(nome=>auth.user.id+"/"+galeria+"/"+nome);
+    const urls=await signPrivateMediaUrls(auth.supabase,"fotos",keys,3600);
+    return page.map((nome,i)=>{
+      const url=urls[keys[i]];
+      if(!url)throw new Error("Original indisponível.");
+      return {nome,url};
+    });
+  },req.signal);
 }
 
 type Body = { galeria?: string; acao?: "iniciar" | "publicar" };

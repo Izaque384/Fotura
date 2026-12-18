@@ -41,7 +41,9 @@ export async function r2PilotAvailable(): Promise<boolean> {
   return true;
 }
 
-async function callR2Api(token: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+type Access = string | (()=>Promise<string>);
+async function callR2Api(access: Access, body: Record<string, unknown>, attempt=0): Promise<Record<string, unknown>> {
+  const token=typeof access==="string"?access:await access();
   const response = await fetch("/api/fotos/r2", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
@@ -49,6 +51,12 @@ async function callR2Api(token: string, body: Record<string, unknown>): Promise<
     body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+  // Only retry an explicit refusal before any operation was performed.
+  if(response.status===429 && result.code==="UPLOAD_RATE_LIMIT" && attempt<12){
+    await new Promise(resolve=>setTimeout(resolve,55000+Math.random()*5000));
+    return callR2Api(access,body,attempt+1);
+  }
+  if(response.status===401)throw new Error("Sessão expirada");
   if (!response.ok) throw new Error(
     typeof result.error === "string" ? result.error : "Falha na comunicação com o armazenamento."
   );
@@ -128,7 +136,7 @@ function removeSession(key: string) {
 }
 
 async function uploadMultipart(
-  token: string,
+  token: Access,
   arquivo: File,
   ticket: string,
   status: MultipartStatus,
@@ -179,7 +187,7 @@ async function uploadMultipart(
 }
 
 export async function enviarFotoR2Piloto(options: {
-  token: string;
+  token: Access;
   galeria: string;
   variante: Variant;
   arquivo: File;

@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef} from "react";
-export type GalleryZipPlan={total:number;bytes:number|null;nome:string;url:string};
+export type GalleryZipPlan={partes?:number;total:number;bytes:number|null;nome:string;url:string};
 export default function GalleryZipDialog({plan,loading,error,requested,onClose,onRetry,onRequest}:{plan:GalleryZipPlan|null;loading:boolean;error:string;requested:boolean;onClose:()=>void;onRetry:()=>void;onRequest:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const el=dialog.current;if(!el)return;el.showModal();return()=>{if(el.open)el.close()}},[]);
@@ -9,7 +9,12 @@ export default function GalleryZipDialog({plan,loading,error,requested,onClose,o
   <div className="gc-zip-content">
    <button type="button" className="gc-zip-close" aria-label="Fechar downloads" onClick={onClose}>×</button>
    <h2 id="gc-zip-title">Baixar todas as fotos</h2>
-   {loading?<p role="status">Preparando o arquivo ZIP…</p>:error?<><p role="alert">{error}</p><button className="gc-zip-action" type="button" onClick={onRetry}>Tentar novamente</button></>:plan?<><p>{plan.total} fotos originais{size} · 1 arquivo ZIP</p><a className="gc-zip-action" href={plan.url} download={plan.nome} onClick={onRequest}>{requested?"Baixar ZIP novamente":"Baixar ZIP"}</a>{requested&&<p role="status">Download solicitado. Confira o progresso no navegador.</p>}<small>No iPhone, abra o ZIP no aplicativo Arquivos para extrair as fotos.</small></>:null}
+   {loading?<p role="status">Preparando o arquivo ZIP…</p>:error?<><p role="alert">{error}</p><button className="gc-zip-action" type="button" onClick={onRetry}>Tentar novamente</button></>:plan?<><p>{plan.total} fotos originais{size} · 1 arquivo ZIP</p><a className="gc-zip-action" href={plan.url} download={plan.nome} onClick={onRequest}>{requested?"Baixar ZIP novamente":"Baixar ZIP"}</a>{requested&&<p role="status">Download solicitado. Confira o progresso no navegador.</p>}{plan.partes && plan.partes>1?<details>
+     <summary style={{cursor:"pointer"}}>Conexão lenta? Baixar em partes</summary>
+     <div style={{maxHeight:"24vh",overflowY:"auto",display:"grid",gap:8,padding:8}}>
+       {Array.from({length:plan.partes},(_,i)=><a key={i} href={plan.url+"&parte="+(i+1)} download>Parte {i+1} de {plan.partes}</a>)}
+     </div>
+   </details>:null}<small>No iPhone, abra o ZIP no aplicativo Arquivos para extrair as fotos.</small></>:null}
   </div>
   <style>{`
 .gc-zip-dialog{position:fixed;inset:0;margin:auto;width:min(380px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:1px solid #e1dce9;border-radius:18px;background:#fff;color:#26233b;box-shadow:0 16px 56px #17132335;overflow:auto;box-sizing:border-box}

@@ -27,7 +27,8 @@ async function nomesNaPasta(db:ReturnType<typeof createServiceClient>,uid:string
 export async function GET(req:NextRequest){
  const user=await session(req);if(!user)return json({error:"Não autorizado."},401);
  const projeto=req.nextUrl.searchParams.get("projeto")??"",pasta=req.nextUrl.searchParams.get("pasta")??"";
- const offset=Math.max(0,Math.min(3000,Number(req.nextUrl.searchParams.get("offset")??"0")||0));
+ const offset=Number(req.nextUrl.searchParams.get("offset")??0);
+ if(!Number.isSafeInteger(offset)||offset<0)return json({error:"Posição inválida."},400);
  if(!uuidValido(projeto)||!uuidValido(pasta))return json({error:"Parâmetros inválidos."},400);
  const db=createServiceClient();const source=await pastaDoProjeto(db,user.id,projeto,pasta);
  if(!source)return json({error:"Galeria não encontrada."},404);
@@ -81,7 +82,7 @@ export async function POST(req:NextRequest){
   },409);
  }
  const thumbNames=new Set<string>();
- for(let offset=0;offset<4000;offset+=100){const r=await db.storage.from("fotos").list(`${user.id}/${origem.id}/thumbs`,{limit:100,offset});if(r.error)return json({error:"Não foi possível verificar as miniaturas."},500);for(const x of r.data??[])if(x.id!==null)thumbNames.add(x.name);if((r.data??[]).length<100)break}
+ for(let offset=0;;offset+=100){const r=await db.storage.from("fotos").list(`${user.id}/${origem.id}/thumbs`,{limit:100,offset});if(r.error)return json({error:"Não foi possível verificar as miniaturas."},500);for(const x of r.data??[])if(x.id!==null)thumbNames.add(x.name);if((r.data??[]).length<100)break}
  const movidas:string[]=[];
  for(const nome of b.fotos){
   const de=`${user.id}/${origem.id}/${nome}`,para=`${user.id}/${dest.id}/${nome}`;

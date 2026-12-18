@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
 
   const bytes = typeof body.bytes === "number" ? body.bytes : Number(body.bytes);
-  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > 30 * 1024 * 1024 * 1024) {
+  if (!Number.isSafeInteger(bytes) || bytes <= 0) {
     return NextResponse.json({ error: "Volume inválido." }, { status: 400 });
   }
 
