@@ -48,6 +48,7 @@ test("não gera ZIP aparentemente válido se uma foto falhar",async()=>{
  expect(chunks).toHaveLength(0);
 });
 test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel",async({page})=>{
+ page.on("pageerror",error=>console.warn("Gallery runtime:",error.message.slice(0,160)));
  const id="00000000-0000-4000-8000-000000000077";
  const image="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>');
  let allowed=false,individual=0,downloads=0;
@@ -75,6 +76,7 @@ test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel"
  await expect(link).toBeVisible();
  const pending=page.waitForEvent("download");await link.click();const download=await pending;
  expect(download.suggestedFilename()).toBe("fotura.zip");
+ expect(await download.failure()).toBeNull();
  expect(downloads).toBe(1);expect(individual).toBe(0);
 });
 test("requisição ZIP inválida não inicia transferência",async({request})=>{

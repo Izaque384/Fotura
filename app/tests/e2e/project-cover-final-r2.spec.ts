@@ -15,7 +15,9 @@ test("seletor de capa mostra o catálogo final R2 em galerias com entrega public
   expect(api).toContain("variante = await variantePublicaDaGaleria(supabase, pasta)");
   expect(api).toContain('listarCatalogoGaleriaHibrido(supabase, user.id, capaPasta, variante)');
   expect(api).toContain('variante === "entrega" ? "/entrega" : ""');
-  expect(api).toContain("mapa.get(`${base}/thumbs/${nome}`)");
+  expect(api).toContain('galleryResponse("fotos",{},nomes');
+  expect(api).toContain('page.map(nome=>base+"/thumbs/"+nome)');
+  expect(api).toContain('signed[paths[i]]');
   expect(variant).toContain('if (finais?.length) return "entrega"');
 });
 

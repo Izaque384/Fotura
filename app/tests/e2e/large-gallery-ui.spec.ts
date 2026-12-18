@@ -4,6 +4,7 @@ import {gunzipSync} from "node:zlib";
 for(const width of [390,1440]){
   test("grade progressiva e seleção de 5000 em "+width,async({page})=>{
     test.setTimeout(90000);
+    page.on("pageerror",error=>console.warn("Gallery runtime:",error.message.slice(0,160)));
     await page.setViewportSize({width,height:850});
     const img="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"/>');
     const fotos=Array.from({length:5000},(_,i)=>({nome:"evento-fotura-casamento-"+i+".jpg",thumb:img,url:img,largura:800,altura:600}));

@@ -5,14 +5,15 @@ export default function GalleryZipDialog({plan,loading,error,requested,onClose,o
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const el=dialog.current;if(!el)return;el.showModal();return()=>{if(el.open)el.close()}},[]);
  const size=plan?.bytes==null?"":plan.bytes>=1024**3?" · "+(plan.bytes/1024**3).toLocaleString("pt-BR",{maximumFractionDigits:2})+" GB aprox.":" · "+Math.max(1,Math.round(plan.bytes/1024**2))+" MB aprox.";
+ // Only successful ZIP responses carry Content-Disposition. Never force a JSON refusal into a .zip file.
  return <dialog ref={dialog} className="gc-zip-dialog" aria-labelledby="gc-zip-title" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
   <div className="gc-zip-content">
    <button type="button" className="gc-zip-close" aria-label="Fechar downloads" onClick={onClose}>×</button>
    <h2 id="gc-zip-title">Baixar todas as fotos</h2>
-   {loading?<p role="status">Preparando o arquivo ZIP…</p>:error?<><p role="alert">{error}</p><button className="gc-zip-action" type="button" onClick={onRetry}>Tentar novamente</button></>:plan?<><p>{plan.total} fotos originais{size} · 1 arquivo ZIP</p><a className="gc-zip-action" href={plan.url} download={plan.nome} onClick={onRequest}>{requested?"Baixar ZIP novamente":"Baixar ZIP"}</a>{requested&&<p role="status">Download solicitado. Confira o progresso no navegador.</p>}{plan.partes && plan.partes>1?<details>
+   {loading?<p role="status">Preparando o arquivo ZIP…</p>:error?<><p role="alert">{error}</p><button className="gc-zip-action" type="button" onClick={onRetry}>Tentar novamente</button></>:plan?<><p>{plan.total} fotos originais{size} · 1 arquivo ZIP</p><a className="gc-zip-action" href={plan.url} onClick={onRequest}>{requested?"Baixar ZIP novamente":"Baixar ZIP"}</a>{requested&&<p role="status">Download solicitado. Confira o progresso no navegador.</p>}{plan.partes && plan.partes>1?<details>
      <summary style={{cursor:"pointer"}}>Conexão lenta? Baixar em partes</summary>
      <div style={{maxHeight:"24vh",overflowY:"auto",display:"grid",gap:8,padding:8}}>
-       {Array.from({length:plan.partes},(_,i)=><a key={i} href={plan.url+"&parte="+(i+1)} download>Parte {i+1} de {plan.partes}</a>)}
+       {Array.from({length:plan.partes},(_,i)=><a key={i} href={plan.url+"&parte="+(i+1)}>Parte {i+1} de {plan.partes}</a>)}
      </div>
    </details>:null}<small>No iPhone, abra o ZIP no aplicativo Arquivos para extrair as fotos.</small></>:null}
   </div>
