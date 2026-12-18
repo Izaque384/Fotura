@@ -47,7 +47,7 @@ test("não gera ZIP aparentemente válido se uma foto falhar",async()=>{
  await expect((async()=>{for await(const chunk of writeGalleryZip([{name:"foto.jpg",open:async()=>{throw new Error("Falha")}}]))chunks.push(Buffer.from(chunk));})()).rejects.toThrow("Falha");
  expect(chunks).toHaveLength(0);
 });
-test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel",async({page})=>{
+test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel",async({page,browserName})=>{
  page.on("pageerror",error=>console.warn("Gallery runtime:",error.message.slice(0,160)));
  const id="00000000-0000-4000-8000-000000000077";
  const image="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>');
@@ -74,9 +74,21 @@ test("download em lote usa um link nativo após PIN, inclusive em WebKit móvel"
  const link=dialog.getByRole("link",{name:/Baixar ZIP/});
  await expect(link).toHaveCount(1);
  await expect(link).toBeVisible();
- const pending=page.waitForEvent("download");await link.click();const download=await pending;
- expect(download.suggestedFilename()).toBe("fotura.zip");
- expect(await download.failure()).toBeNull();
+ // WebKit does not emit a download event for intercepted attachments.
+ // Verify the native request and actual response on that engine.
+ if(browserName==="webkit"){
+   const pending=page.waitForResponse(r=>new URL(r.url()).searchParams.get("formato")==="zip");
+   await link.click();
+   const zip=await pending;
+   expect(zip.request().isNavigationRequest()).toBe(true);
+   expect(zip.status()).toBe(200);
+   expect(zip.headers()["content-disposition"]).toBe("attachment; filename=fotura.zip");
+   expect(zip.headers()["content-type"]).toBe("application/zip");
+ }else{
+   const pending=page.waitForEvent("download");await link.click();const download=await pending;
+   expect(download.suggestedFilename()).toBe("fotura.zip");
+   expect(await download.failure()).toBeNull();
+ }
  expect(downloads).toBe(1);expect(individual).toBe(0);
 });
 test("requisição ZIP inválida não inicia transferência",async({request})=>{

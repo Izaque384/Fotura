@@ -14,8 +14,23 @@ for(const width of [390,1440]){
     }}));
     await page.route("**/api/fotos/signed**",r=>r.fulfill({json:{fotos,capaUrl:null}}));
     let saved:string[]=[];
+    // WebKit does not expose Blob bodies to the protocol. Clone exactly
+    // the bytes submitted by fetch, without replacing its network request.
+    await page.addInitScript(()=>{
+      const send=window.fetch;
+      window.fetch=async(input,init)=>{
+        if(input==="/api/galeria/selecao" && init?.body){
+          const bytes=new Uint8Array(await new Response(init.body).arrayBuffer());
+          let binary="";
+          for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+          Object.assign(window,{fixtureSelection:btoa(binary)});
+        }
+        return send(input,init);
+      };
+    });
     await page.route("**/api/galeria/selecao",async r=>{
-      const data=r.request().postDataBuffer()!;
+      const data=r.request().postDataBuffer()??Buffer.from(await page.evaluate(()=>
+        Reflect.get(window,"fixtureSelection") as string),"base64");
       saved=JSON.parse((data[0]===31?gunzipSync(data):data).toString()).fotos;
       await r.fulfill({json:{ok:true}});
     });
