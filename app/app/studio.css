@@ -433,7 +433,7 @@ html body .mf-shift[data-studio] {
 @media(max-width:640px) {
   html body .mf-shift[data-studio="work"] {
     & .pw-head-actions {width:100%!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important}
-    & .pw-head-actions>.pw-main-action {grid-column:1/-1!important;width:100%}
+    & .pw-head-actions>:is(.pw-main-action,.pw-add-action) {grid-column:1/-1!important;width:100%}
     & .pw-head-actions>.pw-share-action {width:100%;grid-column:1}
     & .pw-tabs button {flex:1 0 auto;gap:4px!important;font-size:12px!important;padding-inline:7px!important}
     & .pw-tabs button svg {display:none}

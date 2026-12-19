@@ -102,7 +102,7 @@ html body .ft-overview-premium .studio-tools .storage-usage--alert {border-color
 .studio-ring {width:35%;max-width:145px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex:none}
 .studio-ring>div {width:74%;aspect-ratio:1;border-radius:50%;background:white;display:grid;place-content:center;text-align:center}
 .studio-ring strong {font-size:22px;line-height:1.2}
-.studio-breakdown ul {flex:1}
+.studio-breakdown ul {flex:0 1 225px;min-width:0;padding:0;margin:0}
 .studio-breakdown li {display:flex;align-items:center;gap:6px;min-height:28px;color:var(--studio-muted)}
 .studio-breakdown i {width:8px;height:8px;flex:none;border-radius:50%}
 .studio-breakdown b {margin-left:auto;color:var(--ft-internal-ink)}
@@ -130,7 +130,7 @@ html body .ft-overview-premium .studio-tools .storage-usage--alert {border-color
  html body .ft-overview-premium .studio-tools .dash-btn {padding:0 10px!important;font-size:12px!important}
  html body .ft-overview-premium .studio-tools .storage-usage {padding:5px 6px}
  .studio-breakdown {flex-direction:column}
- .studio-breakdown ul {width:100%}
+ .studio-breakdown ul {flex:none;width:min(100%,225px)}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .studio-photo img {transition:transform .2s ease}

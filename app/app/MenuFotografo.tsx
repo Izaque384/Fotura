@@ -273,7 +273,7 @@ export default function MenuFotografo() {
                 : t("Administração")}
               onClick={()=>router.push("/admin")}
             >
-              <ShieldIcon size={20}/><span className="sn-admin-label">Admin</span>
+              <ShieldIcon size={20}/>
               {adminNaoLidas > 0 && <span className="sn-admin-dot" aria-hidden="true"/>}
             </button>
           )}

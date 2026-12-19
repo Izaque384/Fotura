@@ -19,7 +19,7 @@ import ProjectSocialCropEditor from "../../ProjectSocialCropEditor";
 import { DEFAULT_SOCIAL_CROP, readSocialCrop, type SocialCrop } from "../../../../lib/project-social-crop";
 import { lerAbertura, type ConfigAbertura } from "../../../../lib/cinematic-intro";
 import ConfirmDialog from "../../../components/ConfirmDialog";
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, DragHandleIcon, ImageIcon, MoreIcon, PlusIcon, GridIcon, FolderIcon, CheckIcon, DownloadIcon, SettingsIcon, ActivityIcon, EyeIcon, LinkIcon, CopyIcon, ShareIcon, ShoppingBagIcon, SparklesIcon, PencilIcon, TrashIcon, ArrowUpIcon, ArrowDownIcon } from "../../../components/FoturaIcons";
+import { ArrowLeftIcon, CloseIcon, DragHandleIcon, ImageIcon, MoreIcon, PlusIcon, GridIcon, FolderIcon, CheckIcon, DownloadIcon, SettingsIcon, ActivityIcon, EyeIcon, CopyIcon, ShareIcon, ShoppingBagIcon, SparklesIcon, PencilIcon, TrashIcon, ArrowUpIcon, ArrowDownIcon } from "../../../components/FoturaIcons";
 import "../../project-workspace-refined.css";
 import "../../project-info-section.css";
 import { createClient } from "../../../../lib/supabase-client";
@@ -325,26 +325,7 @@ export default function ProjetoWorkspacePage(){
    return etapa==="entrega"?"Entregue":etapa==="preparando_entrega"?"Preparando entrega":etapa==="selecao_finalizada"?"Seleção finalizada":"Em andamento";
  }
  const vendasPagas=dados.vendas.filter(v=>v.status==="pago"),receita=vendasPagas.reduce((s,v)=>s+v.valor_total_centavos,0),extras=vendasPagas.reduce((s,v)=>s+v.qtd_extras,0);
- const proximoPasso = !dados.pastas.length
-   ? {titulo:"Crie sua primeira galeria",descricao:"Comece organizando as fotografias deste projeto.",botao:"Criar galeria",destino:"criar"}
-   : entregues===dados.pastas.length
-     ? {titulo:"Seu projeto está entregue",descricao:"Confira a experiência e compartilhe o link com o cliente.",botao:"Compartilhar",destino:"compartilhar"}
-   : totalFotos===0
-     ? {titulo:"Adicione as primeiras fotos",descricao:"As galerias estão prontas. Envie as fotografias para começar.",botao:galeriaUnica?"Adicionar fotos":"Abrir galerias",destino:galeriaUnica?"upload":"pastas"}
-     : p.prova&&finalizadas>0&&entregues<dados.pastas.length
-       ? {titulo:"Prepare as fotos escolhidas",descricao:"A seleção foi finalizada. Organize os arquivos para a entrega.",botao:"Ver entregas",destino:"entrega"}
-       : !p.prova&&entregues<dados.pastas.length
-         ? {titulo:"Prepare a entrega",descricao:"As fotos já foram adicionadas. Acesse a galeria para preparar a entrega.",botao:"Ver galerias",destino:"pastas"}
-         : {titulo:"Envie o link para o cliente",descricao:"As fotografias estão disponíveis. Confira e compartilhe o projeto com o cliente.",botao:"Compartilhar",destino:"compartilhar"};
  function irParaGalerias(){document.getElementById("pw-gallery-section")?.scrollIntoView({behavior:"smooth",block:"start"})}
- function abrirProximoPasso(){
-   if(proximoPasso.destino==="criar")galeriaUnica?irParaGalerias():setModalPasta(true);
-   else if(proximoPasso.destino==="upload"&&galeriaPrincipal)router.push("/upload?galeria="+galeriaPrincipal.id+"&projeto="+id);
-   else if(proximoPasso.destino==="compartilhar")setCompartilharAberto(true);
-   else if(proximoPasso.destino==="pastas")irParaGalerias();
-   else setAba(proximoPasso.destino as Aba);
- }
-
  return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><main className="pw-shell">
   <header className="pw-head">
     <div className="pw-head-copy">
@@ -354,15 +335,16 @@ export default function ProjetoWorkspacePage(){
       {aba==="resumo" && <StatusPill>{etapaProjeto}</StatusPill>}
     </div>
     <div className="pw-head-actions">
+      <PanelButton primary className="pw-main-action" onClick={()=>window.open(publicUrl,"_blank","noopener,noreferrer")} disabled={!publicUrl||!dados.pastas.length}><EyeIcon size={16}/> Ver como cliente</PanelButton>
       {galeriaUnica
-        ? <PanelButton primary={aba!=="selecao"} className="pw-main-action" onClick={()=>galeriaPrincipal&&router.push("/upload?galeria="+galeriaPrincipal.id+"&projeto="+id)} disabled={!galeriaPrincipal}><PlusIcon size={16}/> Adicionar fotos</PanelButton>
-        : <PanelButton primary={aba!=="selecao"} className="pw-main-action" onClick={()=>setModalPasta(true)}><PlusIcon size={16}/> Nova galeria</PanelButton>}
+        ? <PanelButton className="pw-add-action" onClick={()=>galeriaPrincipal&&router.push("/upload?galeria="+galeriaPrincipal.id+"&projeto="+id)} disabled={!galeriaPrincipal}><PlusIcon size={16}/> Adicionar fotos</PanelButton>
+        : <PanelButton className="pw-add-action" onClick={()=>setModalPasta(true)}><PlusIcon size={16}/> Nova galeria</PanelButton>}
       <PanelButton className="pw-share-action" onClick={()=>setCompartilharAberto(true)}><ShareIcon size={16}/> Compartilhar</PanelButton>
       <div className="pw-overflow-wrap">
         <button className={"pw-more pw-more-labeled"+(menuProjetoAberto?" open":"")} aria-label="Outras ações do projeto" aria-haspopup="menu" aria-expanded={menuProjetoAberto} onClick={()=>{setMenuProjetoAberto(v=>!v);setMenuPastaAberta(null)}}><MoreIcon size={18}/><span>Mais</span></button>
         {menuProjetoAberto&&<div className="pw-overflow-menu project" role="menu">
           <div className="pw-menu-label">APRESENTAÇÃO</div>
-          <button role="menuitem" onClick={()=>{setMenuProjetoAberto(false);if(publicUrl)window.open(publicUrl,"_blank","noopener,noreferrer")}} disabled={!dados.pastas.length}><EyeIcon size={16}/> Ver como cliente</button>
+
           <button role="menuitem" className={configuracoesAbertas?"active":""} onClick={abrirConfiguracoes}><SettingsIcon size={16}/> Configurações do projeto</button>
           <div className="pw-menu-sep"/>
           <div className="pw-menu-label">ACOMPANHAMENTO</div>
@@ -416,30 +398,6 @@ export default function ProjetoWorkspacePage(){
  </div>}</div></div></article>)}</div>:<div className="pw-empty pw-empty-guided"><FolderIcon size={27}/><strong>Comece pela primeira galeria</strong><p>Você pode separar as fotos por tema, local ou momento.</p><button className="primary" onClick={()=>setModalPasta(true)}><PlusIcon size={15}/> Criar galeria</button></div>}</section>}
 
   {aba==="resumo"&&<>
-    <section className="pw-overview-grid" aria-label="Resumo do projeto">
-      <article className="pw-overview-card pw-project-summary">
-        <div className="pw-summary-cover">{p.capaUrl?<img src={p.capaUrl} alt="Capa do projeto"/>:<span><ImageIcon size={25}/></span>}</div>
-        <div className="pw-summary-copy">
-          <span>PRÓXIMO PASSO</span>
-          {(!entregues || entregues!==dados.pastas.length) && <h2>{proximoPasso.titulo}</h2>}
-          <p>{proximoPasso.descricao}</p>
-          <button className="pw-link-button" onClick={abrirProximoPasso}>{proximoPasso.botao}<ArrowRightIcon size={15}/></button>
-        </div>
-      </article>
-      <article className="pw-overview-card pw-client-link-card">
-        <div className="pw-card-head">
-          <div><span>ACESSO DO CLIENTE</span><h2>Link do projeto</h2></div>
-          <span className="pw-client-link-symbol" aria-hidden="true"><LinkIcon size={21}/></span>
-        </div>
-        {!p.prova && <div className="panel-link-dates">
-          <p>Validade do link · {p.link_ate?p.link_ate.slice(0,10).split("-").reverse().join("/"):"Sem prazo definido"}</p>
-          {dados.pastas.filter(x=>x.etapa==="entrega" && x.entrega_publicada_em).map(x=><p key={x.id}>{galeriaUnica?"Publicação":x.titulo} · {data(x.entrega_publicada_em)}</p>)}
-        </div>}
-        <p>{galeriaUnica?"O cliente acessa as fotos diretamente, sem precisar escolher uma galeria.":"Todas as galerias publicadas ficam acessíveis pelo mesmo link."}</p>
-        <div className="pw-share"><code title={canonicalUrl}>{canonicalUrl||"Carregando link…"}</code><button onClick={()=>void copiarLinkProjeto()} disabled={!publicUrl} title="Copiar link do projeto"><CopyIcon size={16}/><span>Copiar</span></button></div>
-        <button className="pw-link-button pw-preview-link" onClick={()=>{if(publicUrl)window.open(publicUrl,"_blank","noopener,noreferrer")}} disabled={!publicUrl}><EyeIcon size={15}/> Ver como cliente <ArrowRightIcon size={14}/></button>
-      </article>
-    </section>
     <section className="pw-project-info pw-overview-card" aria-labelledby="pw-project-info-title">
       <div className="pw-project-info-heading">
         <div>

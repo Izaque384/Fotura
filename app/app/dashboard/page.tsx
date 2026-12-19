@@ -71,6 +71,7 @@ if(caminhosProjetos.length){
         {!indisponivel && <Metrics loading={carregando}>
           <Metric label="Projetos" value={projetosMetricos.length}/>
           <Metric label="Galerias" value={galerias.length}/>
+          <Metric label="Seleções aguardando cliente" value={pendentes}/>
         </Metrics>}
         {erro && (
           <div className="studio-error" role="alert">
