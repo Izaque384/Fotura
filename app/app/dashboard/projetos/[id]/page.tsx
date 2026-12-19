@@ -1,5 +1,6 @@
 "use client";
 
+import { rawName } from "../../../../lib/raw-preview";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../../components/PanelKit";
 import {readAppearance,defaults} from "../../../../lib/gallery-appearance";
 import {GalleryDesigner} from "../../../components/GalleryDesigner";
@@ -283,11 +284,11 @@ export default function ProjetoWorkspacePage(){
  function exportarSelecao(){
   if(!dados)return;
   const linhas=["galeria,arquivo,comentario"];
-  for(const p of dados.pastas)for(const nome of p.selecao?.fotos??[])linhas.push(`"${p.titulo.replace(/"/g,'""')}","${nome.replace(/"/g,'""')}","${(p.selecao?.comentarios?.[nome]||"").replace(/"/g,'""')}"`);
+  for(const p of dados.pastas)for(const nome of p.selecao?.fotos??[])linhas.push(`"${p.titulo.replace(/"/g,'""')}","${(rawName(nome)?.replace(/^[=+@-]/,"'"+'$&')??nome).replace(/"/g,'""')}","${(p.selecao?.comentarios?.[nome]||"").replace(/"/g,'""')}"`);
   baixarArquivo(`${dados.projeto.slug||"projeto"}-selecao.csv`,linhas.join("\n"),"text/csv;charset=utf-8");
  }
  async function copiarSelecao(){
-  if(!dados)return;const linhas=dados.pastas.flatMap(p=>(p.selecao?.fotos??[]).map(nome=>`${p.titulo}/${nome}`));
+  if(!dados)return;const linhas=dados.pastas.flatMap(p=>(p.selecao?.fotos??[]).map(nome=>rawName(nome)??`${p.titulo}/${nome}`));
   try{await navigator.clipboard.writeText(linhas.join("\n"));setAviso("Seleção copiada.")}catch{setAviso("Não foi possível copiar a seleção.")}
  }
 
