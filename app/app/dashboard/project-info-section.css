@@ -194,3 +194,16 @@ html body .pw-page .pw-delete-error{
   html body .pw-page.mf-shift .pw-project-info{padding:19px 17px!important}
   html body .pw-page.mf-shift .pw-project-info-heading{align-items:flex-start}
 }
+
+html body .pw-page.mf-shift .pw-project-info:has(>.pw-single-cover){
+  display:grid;grid-template-columns:clamp(150px,17vw,235px) minmax(0,1fr);gap:24px;
+}
+.pw-project-info .pw-single-cover {position:relative;min-height:220px}
+.pw-project-info .pw-single-cover img {position:absolute;inset:0;object-fit:cover}
+.pw-details-body {min-width:0}
+.pw-details-body .pw-single-actions {margin-top:18px}
+#pw-gallery-section,#pw-entrega,#pw-selecao {scroll-margin-top:100px}
+@media(max-width:760px){
+  html body .pw-page.mf-shift .pw-project-info:has(>.pw-single-cover){grid-template-columns:minmax(0,1fr);gap:16px}
+  .pw-project-info .pw-single-cover {min-height:0;height:clamp(175px,50vw,280px)}
+}

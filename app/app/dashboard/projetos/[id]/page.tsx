@@ -41,7 +41,7 @@ type Projeto={
 };
 type Comercial={planoCodigo:string;assinaturaAtiva:boolean;stripeRecebimentosAtivo:boolean;vendaFotosDisponivel:boolean};
 type Dados={projeto:Projeto;cliente:Cliente|null;clientes:Cliente[];pastas:Pasta[];vendas:Venda[];eventos:Evento[];presets:Preset[];comercial:Comercial};
-type Aba="resumo"|"selecao"|"entrega"|"atividade"|"configuracoes"|"vendas";
+type Aba="resumo"|"atividade"|"vendas";
 type ConfigSecao="projeto"|"abertura"|"selecao"|"entrega"|"vendas"|"avancado";
 type CapaFoto={nome:string;url:string};
 
@@ -89,8 +89,6 @@ export default function ProjetoWorkspacePage(){
  const[socialCrop,setSocialCrop]=useState<SocialCrop>(()=>({...DEFAULT_SOCIAL_CROP}));
  const[ogUrl,setOgUrl]=useState<string|null>(null);
  const[capaSocial,setCapaSocial]=useState(false);
- const tabNavRef=useRef<HTMLElement|null>(null);
- const[tabPill,setTabPill]=useState<{x:number;width:number}|null>(null);
 
  async function token(){const{data}=await supabase.auth.getSession();return data.session?.access_token||""}
  function aplicarForm(p:Projeto){
@@ -109,8 +107,17 @@ export default function ProjetoWorkspacePage(){
   const recebido=d as Dados;const w={...recebido,comercial:recebido.comercial??{planoCodigo:"sem_plano",assinaturaAtiva:false,stripeRecebimentosAtivo:false,vendaFotosDisponivel:false}};setDados(w);aplicarForm(w.projeto);setOrigem(window.location.origin);setCarregando(false);
  }
  useEffect(()=>{void carregar()},[id]);
- useEffect(()=>{const valor=new URLSearchParams(window.location.search).get("aba");if(valor==="configuracoes")setConfiguracoesAbertas(true);else if(valor==="pastas")setAba("resumo");else if(valor&&["resumo","selecao","entrega","atividade","vendas"].includes(valor))setAba(valor as Aba)},[id]);
- useEffect(()=>{if(dados&&!dados.projeto.prova&&(aba==="selecao"||aba==="entrega"))setAba("resumo")},[dados,aba]);
+ useEffect(()=>{
+   const valor=new URLSearchParams(window.location.search).get("aba");
+   if(valor==="configuracoes")setConfiguracoesAbertas(true);
+   setAba(valor==="atividade"||valor==="vendas"?valor:"resumo");
+ },[id]);
+ useEffect(()=>{
+   if(!dados||carregando)return;
+   const valor=new URLSearchParams(window.location.search).get("aba");
+   if(valor==="selecao"||valor==="entrega"||valor==="pastas")
+     document.getElementById(dados.projeto.prova&&valor!=="pastas"?"pw-"+valor:"pw-gallery-section")?.scrollIntoView();
+ },[id,carregando]);
  useEffect(()=>{
   function fecharMenus(event:PointerEvent){
    const alvo=event.target;
@@ -121,23 +128,6 @@ export default function ProjetoWorkspacePage(){
   document.addEventListener("pointerdown",fecharMenus);window.addEventListener("keydown",teclado);
   return()=>{document.removeEventListener("pointerdown",fecharMenus);window.removeEventListener("keydown",teclado)}
  },[]);
-
- useEffect(()=>{
-  const nav=tabNavRef.current;
-  if(!nav)return;
-  const atualizar=()=>{
-   const ativa=nav.querySelector<HTMLButtonElement>("button.on");
-   if(!ativa){setTabPill(null);return}
-   const x=ativa.offsetLeft,width=ativa.offsetWidth;
-   setTabPill(atual=>atual?.x===x&&atual.width===width?atual:{x,width});
-  };
-  atualizar();
-  const observador=typeof ResizeObserver==="undefined"?null:new ResizeObserver(atualizar);
-  observador?.observe(nav);
-  nav.querySelectorAll("button").forEach(botao=>observador?.observe(botao));
-  window.addEventListener("resize",atualizar);
-  return()=>{observador?.disconnect();window.removeEventListener("resize",atualizar)};
- },[aba,dados?.projeto.prova]);
 
  async function post(body:Record<string,unknown>){
   const access=await token();if(!access)throw new Error("Sua sessão expirou.");
@@ -315,7 +305,7 @@ export default function ProjetoWorkspacePage(){
  const galeriaUnica=p.modelo==="ensaio"||p.modelo==="entrega";
  const galeriaPrincipal=galeriaUnica?dados.pastas[0]??null:null;
  const totalFotos=dados.pastas.reduce((s,x)=>s+x.qtd,0),totalSelecionadas=dados.pastas.reduce((s,x)=>s+(x.selecao?.fotos.length??0),0),totalComentarios=dados.pastas.reduce((s,x)=>s+Object.values(x.selecao?.comentarios??{}).filter(v=>v?.trim()).length,0);
- const finalizadas=dados.pastas.filter(x=>x.selecao?.finalizada).length,entregues=dados.pastas.filter(x=>x.etapa==="entrega").length;
+ const entregues=dados.pastas.filter(x=>x.etapa==="entrega").length;
  const etapaProjeto=!dados.pastas.length?"Sem galerias"
    :dados.pastas.every(x=>x.etapa==="entrega")?"Entregue"
    :dados.pastas.some(x=>x.etapa==="preparando_entrega")?"Preparando entrega"
@@ -336,9 +326,8 @@ export default function ProjetoWorkspacePage(){
     </div>
     <div className="pw-head-actions">
       <PanelButton primary className="pw-main-action" onClick={()=>window.open(publicUrl,"_blank","noopener,noreferrer")} disabled={!publicUrl||!dados.pastas.length}><EyeIcon size={16}/> Ver como cliente</PanelButton>
-      {galeriaUnica
-        ? <PanelButton className="pw-add-action" onClick={()=>galeriaPrincipal&&router.push("/upload?galeria="+galeriaPrincipal.id+"&projeto="+id)} disabled={!galeriaPrincipal}><PlusIcon size={16}/> Adicionar fotos</PanelButton>
-        : <PanelButton className="pw-add-action" onClick={()=>setModalPasta(true)}><PlusIcon size={16}/> Nova galeria</PanelButton>}
+
+      {!galeriaUnica&&<PanelButton className="pw-add-action" onClick={()=>setModalPasta(true)}><PlusIcon size={16}/> Nova galeria</PanelButton>}
       <PanelButton className="pw-share-action" onClick={()=>setCompartilharAberto(true)}><ShareIcon size={16}/> Compartilhar</PanelButton>
       <div className="pw-overflow-wrap">
         <button className={"pw-more pw-more-labeled"+(menuProjetoAberto?" open":"")} aria-label="Outras ações do projeto" aria-haspopup="menu" aria-expanded={menuProjetoAberto} onClick={()=>{setMenuProjetoAberto(v=>!v);setMenuPastaAberta(null)}}><MoreIcon size={18}/><span>Mais</span></button>
@@ -347,10 +336,7 @@ export default function ProjetoWorkspacePage(){
 
           <button role="menuitem" className={configuracoesAbertas?"active":""} onClick={abrirConfiguracoes}><SettingsIcon size={16}/> Configurações do projeto</button>
           <div className="pw-menu-sep"/>
-          <div className="pw-menu-label">ACOMPANHAMENTO</div>
-          <button role="menuitem" className={aba==="atividade"?"active":""} onClick={()=>{setAba("atividade");setMenuProjetoAberto(false)}}><ActivityIcon size={16}/> Atividade do cliente</button>
-          <button role="menuitem" className={aba==="vendas"?"active":""} onClick={()=>{setAba("vendas");setMenuProjetoAberto(false)}}><ShoppingBagIcon size={16}/> Vendas de fotos extras</button>
-          <div className="pw-menu-sep"/>
+
           <div className="pw-menu-label">ZONA DE PERIGO</div>
           <button role="menuitem" className="pw-menu-danger" onClick={()=>{setMenuProjetoAberto(false);setConfirmacaoProjeto("");setErroExclusaoProjeto("");setModalExcluirProjeto(true)}}><TrashIcon size={16}/> Excluir projeto</button>
         </div>}
@@ -358,29 +344,15 @@ export default function ProjetoWorkspacePage(){
     </div>
   </header>
   {aviso&&<div className="pw-notice" role="status">{aviso}</div>}
-  <nav ref={tabNavRef} className="pw-tabs" aria-label="Navegação do projeto">
-     {tabPill&&<span className="pw-motion-pill" aria-hidden="true" style={{transform:"translate3d("+tabPill.x+"px,0,0)",width:tabPill.width}}/>}
-     {(["resumo",...(p.prova?["selecao","entrega"]:[])] as Aba[]).map(a=>
-       <button key={a} className={aba===a?"on":""} aria-current={aba===a?"page":undefined} onClick={()=>{setAba(a);setMenuProjetoAberto(false)}}>
-         {a==="resumo"?<FolderIcon size={17}/>:a==="selecao"?<CheckIcon size={17}/>:<DownloadIcon size={17}/>}
-         <span>{a==="resumo"?(galeriaUnica?"Minha galeria":"Galerias e fotos"):a==="selecao"?"Seleção":"Entrega"}</span>
-       </button>)}
-     {(["atividade","vendas"] as Aba[]).includes(aba)&&<span className="pw-secondary-current" aria-current="page">
-       {aba==="atividade"?<ActivityIcon size={17}/>:aba==="vendas"?<ShoppingBagIcon size={17}/>:<SettingsIcon size={17}/>}
-       <span>{aba==="atividade"?"Atividade":aba==="vendas"?"Vendas":"Configurações"}</span>
-     </span>}
-   </nav>
 
   {aba==="resumo"&&<>
     <Metrics>
       <Metric onClick={irParaGalerias} value={galeriaUnica?1:dados.pastas.length} label={galeriaUnica?"Galeria principal":"Galerias"}/>
       <Metric onClick={irParaGalerias} value={totalFotos} label="Fotos no projeto"/>
-      <Metric onClick={()=>setAba(p.prova?"selecao":"entrega")} value={p.prova?totalSelecionadas:entregues} label={p.prova?"Fotos selecionadas":"Galerias entregues"}/>
+      <Metric onClick={()=>p.prova?document.getElementById("pw-selecao")?.scrollIntoView({behavior:"smooth"}):irParaGalerias()} value={p.prova?totalSelecionadas:entregues} label={p.prova?"Fotos selecionadas":"Galerias entregues"}/>
     </Metrics>
 
   </>}
-
-  {aba==="resumo"&&galeriaUnica&&<section id="pw-gallery-section" className="pw-section pw-single-section">{galeriaPrincipal?.etapa!=="entrega" && <div className="pw-section-head"><div><span>{p.prova?"SELEÇÃO DE FOTOS":"ENTREGA DIRETA"}</span><h2>{galeriaPrincipal?.qtd?"Fotos da sua galeria":"Sua galeria, pronta para receber fotos"}</h2><p>{galeriaPrincipal?.qtd?(p.prova?"As fotos estão disponíveis para a seleção do cliente.":"As fotos estão disponíveis para preparar a entrega."):p.prova?"Adicione as fotos para seu cliente escolher as favoritas e deixar comentários.":"Adicione as fotos prontas. Seu cliente abrirá esta galeria diretamente, sem precisar navegar entre galerias."}</p></div></div>}{galeriaPrincipal?<div className="pw-single-gallery"><div className="pw-single-cover">{galeriaPrincipal.capaUrl?<img src={galeriaPrincipal.capaUrl} alt="Capa da galeria"/>:<ImageIcon size={34}/>}</div><div className="pw-single-copy"><span>GALERIA ÚNICA</span><p>{galeriaPrincipal.qtd} foto{galeriaPrincipal.qtd===1?"":"s"} {galeriaPrincipal.etapa==="entrega"?"":p.prova?"· Seleção disponível":"· Entrega sem seleção"} · Criada em {data(galeriaPrincipal.criado_em)}</p><div className="pw-single-actions"><PanelButton primary onClick={()=>router.push(`/upload?galeria=${galeriaPrincipal.id}&projeto=${id}`)}><PlusIcon size={15}/> Enviar fotos</PanelButton><PanelButton onClick={()=>setGerenciadorPasta(galeriaPrincipal.id)} disabled={!galeriaPrincipal.qtd}><ImageIcon size={15}/> Organizar fotos</PanelButton>{!p.prova&&galeriaPrincipal.qtd>0&&<button type="button" onClick={()=>router.push(`/dashboard/entrega/${galeriaPrincipal.id}`)}><DownloadIcon size={15}/> {rotuloAcaoPasta(galeriaPrincipal)}</button>}</div></div></div>:<div className="pw-empty">Não foi possível localizar a galeria principal. Atualize a página ou entre em contato com o suporte.</div>}</section>}
 
   {aba==="resumo"&&!galeriaUnica&&<section id="pw-gallery-section" className="pw-section"><div className="pw-section-head"><div><h2>Galerias do projeto</h2><p>Gerencie fotos, visibilidade e ordem de exibição para o cliente.</p></div><div className="pw-folder-summary"><small><EyeIcon size={14}/>{dados.pastas.filter(x=>x.visivel).length} publicada{dados.pastas.filter(x=>x.visivel).length===1?"":"s"}</small><small className="pw-sort-tip"><DragHandleIcon size={14}/> Arraste para ordenar</small></div></div>{dados.pastas.length?<div className="pw-folder-list">{dados.pastas.map((x,i)=><article className={"pw-folder"+(!x.visivel?" hidden":"")+(arrastandoPasta===x.id?" dragging":"")} key={x.id} draggable={!reordenandoPastas&&editandoPasta!==x.id} onDragStart={e=>{setArrastandoPasta(x.id);e.dataTransfer.effectAllowed="move"}} onDragOver={e=>{if(arrastandoPasta&&arrastandoPasta!==x.id)e.preventDefault()}} onDrop={e=>{e.preventDefault();soltarPasta(x.id)}} onDragEnd={()=>setArrastandoPasta(null)}><div className="pw-folder-cover" title="Arraste para reordenar">{x.capaUrl?<img src={x.capaUrl} alt="" loading="lazy" draggable={false}/>:<span className="pw-folder-cover-empty" aria-hidden="true"><ImageIcon size={18}/></span>}<span className="pw-folder-cover-shade"/><span className="pw-drag" aria-hidden="true"><DragHandleIcon size={16}/></span><b>{String(i+1).padStart(2,"0")}</b></div><div className="pw-folder-copy">{editandoPasta===x.id?<div className="pw-folder-edit"><input autoFocus value={nomePastaEdicao} onChange={e=>setNomePastaEdicao(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void salvarNomePasta(x)}if(e.key==="Escape"){setEditandoPasta(null);setNomePastaEdicao("")}}} maxLength={120}/><button className="save" onClick={()=>void salvarNomePasta(x)} disabled={!nomePastaEdicao.trim()||salvandoPasta===x.id}>{salvandoPasta===x.id?"Salvando…":"Salvar"}</button><button onClick={()=>{setEditandoPasta(null);setNomePastaEdicao("")}} disabled={salvandoPasta===x.id}>Cancelar</button></div>:<div className="pw-folder-title"><button type="button" className="pw-folder-open" onClick={()=>abrirDetalhesPasta(x)} aria-label={"Detalhes e configurações de "+x.titulo}>{x.titulo}</button><span className={"pw-visibility "+(x.visivel?"published":"hidden")}>{x.visivel?"Publicada":"Oculta"}</span></div>}<p>{x.qtd} foto{x.qtd===1?"":"s"}{p.prova&&<> · {x.selecao?.fotos.length??0} escolhida{(x.selecao?.fotos.length??0)===1?"":"s"}</>} · Criada em {data(x.criado_em)}</p></div><StatusPill>{x.etapa==="entrega"?"Entregue":x.etapa==="preparando_entrega"?"Preparando":x.selecao?.finalizada?"Seleção finalizada":p.prova?"Seleção aberta":"Entrega direta"}</StatusPill><div className="pw-folder-actions"><button className="pw-folder-primary" onClick={()=>abrirAcaoPasta(x)}>{x.etapa==="entrega"?<EyeIcon size={15}/>:x.etapa==="preparando_entrega"||x.selecao?.finalizada?<DownloadIcon size={15}/>:<PlusIcon size={15}/>} {rotuloAcaoPasta(x)}</button><div className="pw-overflow-wrap"><button className={"pw-more folder"+(menuPastaAberta===x.id?" open":"")} aria-label={`Mais ações de ${x.titulo}`} aria-haspopup="menu" aria-expanded={menuPastaAberta===x.id} onClick={()=>{setMenuPastaAberta(v=>v===x.id?null:x.id);setMenuProjetoAberto(false)}}><MoreIcon size={18}/></button>{menuPastaAberta===x.id&&<div className={"pw-overflow-menu folder"+(i>=2&&i>=dados.pastas.length-2?" opens-up":"")} role="menu">
   <div className="pw-menu-label">VISUALIZAR E EDITAR</div>
@@ -398,10 +370,12 @@ export default function ProjetoWorkspacePage(){
  </div>}</div></div></article>)}</div>:<div className="pw-empty pw-empty-guided"><FolderIcon size={27}/><strong>Comece pela primeira galeria</strong><p>Você pode separar as fotos por tema, local ou momento.</p><button className="primary" onClick={()=>setModalPasta(true)}><PlusIcon size={15}/> Criar galeria</button></div>}</section>}
 
   {aba==="resumo"&&<>
-    <section className="pw-project-info pw-overview-card" aria-labelledby="pw-project-info-title">
+    <section id={galeriaUnica?"pw-gallery-section":undefined} className="pw-project-info pw-overview-card" aria-labelledby="pw-project-info-title">
+      {galeriaUnica&&galeriaPrincipal&&<div className="pw-single-cover">{galeriaPrincipal.capaUrl?<img src={galeriaPrincipal.capaUrl} alt="Capa da galeria"/>:<ImageIcon size={34}/>}</div>}
+      <div className="pw-details-body">
       <div className="pw-project-info-heading">
         <div>
-          <span className="pw-info-eyebrow">INFORMAÇÕES DO PROJETO</span>
+
           <h2 id="pw-project-info-title">Detalhes do projeto</h2>
         </div>
         <button type="button" className="pw-info-edit" onClick={abrirConfiguracoes}><PencilIcon size={15}/> Editar informações</button>
@@ -430,12 +404,14 @@ export default function ProjetoWorkspacePage(){
           </dl>
         </div>
       </div>
+      {galeriaUnica&&(galeriaPrincipal?<div className="pw-single-actions"><PanelButton primary onClick={()=>router.push(`/upload?galeria=${galeriaPrincipal.id}&projeto=${id}`)}><PlusIcon size={15}/> Enviar fotos</PanelButton><PanelButton onClick={()=>setGerenciadorPasta(galeriaPrincipal.id)} disabled={!galeriaPrincipal.qtd}><ImageIcon size={15}/> Organizar fotos</PanelButton>{!p.prova&&galeriaPrincipal.qtd>0&&<button type="button" onClick={()=>router.push(`/dashboard/entrega/${galeriaPrincipal.id}`)}><DownloadIcon size={15}/> {rotuloAcaoPasta(galeriaPrincipal)}</button>}</div>:<p role="alert">Não foi possível localizar a galeria principal.</p>)}
+      </div>
     </section>
   </>}
 
-  {aba==="selecao"&&<section className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton primary onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{x.selecao?.fotos.length??0} escolhida{x.selecao?.fotos.length===1?"":"s"} · {Object.values(x.selecao?.comentarios??{}).filter(v=>v?.trim()).length} comentário(s)</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Finalizada":"Em andamento"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton></div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
+  {aba==="resumo"&&p.prova&&<section id="pw-selecao" className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton primary onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{x.selecao?.fotos.length??0} escolhida{x.selecao?.fotos.length===1?"":"s"} · {Object.values(x.selecao?.comentarios??{}).filter(v=>v?.trim()).length} comentário(s)</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Finalizada":"Em andamento"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton></div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
 
-  {aba==="entrega"&&<section className="pw-section"><div className="pw-section-head"><div><span>ENTREGA</span><h2>{galeriaUnica?"Acompanhe a entrega das fotos":"Acompanhe cada galeria até a publicação"}</h2><p>{galeriaUnica?"As fotos ficam em uma única galeria, no mesmo link do projeto.":"O cliente recebe todas as galerias pelo mesmo link."}</p></div></div><div className="panel-delivery">
+  {aba==="resumo"&&p.prova&&<section id="pw-entrega" className="pw-section"><div className="pw-section-head"><div><span>ENTREGA</span><h2>{galeriaUnica?"Acompanhe a entrega das fotos":"Acompanhe cada galeria até a publicação"}</h2><p>{galeriaUnica?"As fotos ficam em uma única galeria, no mesmo link do projeto.":"O cliente recebe todas as galerias pelo mesmo link."}</p></div></div><div className="panel-delivery">
     <div><strong>{entregues} de {dados.pastas.length} {dados.pastas.length===1?"galeria":"galerias"}</strong>
     <p>Validade do link · {p.link_ate?p.link_ate.slice(0,10).split("-").reverse().join("/"):"Sem prazo definido"}</p></div>
     <PanelButton onClick={()=>void copiarLinkProjeto()} disabled={!publicUrl}><CopyIcon size={16}/> Copiar link</PanelButton>

@@ -61,7 +61,7 @@ if(caminhosProjetos.length){
       <MenuFotografo />
       <main className="ft-studio">
         <header className="studio-head">
-          <h1>Estúdio</h1>
+          <div><h1>Estúdio</h1><p>Acompanhe seus projetos, entregas e a atividade dos clientes.</p></div>
           <div className="studio-tools">
             <PanelButton primary className="dash-btn" onClick={() => router.push("/dashboard/projetos?novo=1")}>
               + Novo projeto

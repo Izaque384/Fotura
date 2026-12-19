@@ -265,7 +265,6 @@ export default function BillingPanel() {
             <PanelButton primary={codigo==="profissional"&&!ehAtual} disabled={ehAtual||ocupado} className={`plan-btn${codigo==="profissional"&&!ehAtual?" primary":""}${ehAtual?" current":""}`} onClick={()=>void escolher(codigo)}>{ehAtual?"Plano atual":processando===codigo?"Abrindo checkout…":"Escolher plano"}</PanelButton>
           </article>; })}
         </section>
-        <p className="fine">A contratação é processada com segurança pela Stripe. O Fotura só altera o plano depois da confirmação recebida pelo webhook de cobrança.</p>
       </>}
     </div>
   </section>;

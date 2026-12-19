@@ -1,6 +1,7 @@
 "use client";
 import { diasAteDataCalendario } from "../../lib/date-only";
-import { eventTime, visibleActivity } from "./presentation";
+import { activityFeed, clientActions, type Activity as EventRow } from "./activity-feed";
+import { eventTime } from "./presentation";
 import { StatusPill } from "../components/PanelKit";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -43,14 +44,8 @@ const actions = {
   preparando: "Revisar entrega",
   sem_pastas: "Criar galeria",
 };
-type EventRow = {
-  acao: string;
-  entidade: string;
-  entidade_id: string | null;
-  criado_em: string;
-  detalhes?: { nome?: string; titulo?: string };
-};
 const eventTitles: Record<string, string> = {
+  ...clientActions,
   galeria_criada: "Galeria criada",
   galeria_atualizada: "Galeria atualizada",
   galeria_excluida: "Galeria excluída",
@@ -91,19 +86,16 @@ export default function StudioDelivery({
   const [expanded, expand] = useState(false);
   const [finished, select] = useState(false);
   const [events, setEvents] = useState<EventRow[] | null>(null),
+    [partial,setPartial]=useState(false),
     [failed, fail] = useState(false);
   useEffect(() => {
     let active = true;
     async function load() {
       const db = createClient();
-      const { data, error } = await db
-        .from("atividade_auditoria")
-        .select("acao,entidade,entidade_id,detalhes,criado_em")
-        .order("criado_em", { ascending: false })
-        .limit(4);
+      const result=await activityFeed(db,4);
       if (!active) return;
-      if (error) fail(true);
-      else setEvents(((data ?? []) as EventRow[]).filter(visibleActivity));
+      setEvents(result.items);
+      setPartial(result.partial);
     }
     load().catch(() => {
       if (active) fail(true);
@@ -280,6 +272,7 @@ export default function StudioDelivery({
             </button>
           </div>
           <div data-studio-list="" className={s.feed}>
+            {partial&&<p role="status">Parte da atividade está indisponível.</p>}
             {failed ? (
               <p role="alert">Não foi possível carregar o histórico.</p>
             ) : !events ? (
