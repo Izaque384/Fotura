@@ -1,3 +1,7 @@
+export function allowsRawProof(gallery:{prova:boolean|null; etapa:string|null}) {
+  return gallery.prova===true && gallery.etapa==="prova";
+}
+
 // Local picker only. The server and final delivery still accept images only.
 export const rawExtensions = [".cr2",".cr3",".nef",".arw",".dng",".raf",".rw2",".orf",".pef",".nrw"];
 export const isRaw = (name:string) => rawExtensions.some(ext=>name.toLowerCase().endsWith(ext));

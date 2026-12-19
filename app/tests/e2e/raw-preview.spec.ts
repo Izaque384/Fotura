@@ -1,3 +1,4 @@
+import { allowsRawProof } from "../../lib/raw-preview";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
@@ -27,4 +28,12 @@ test("RAW local: envia só pixels JPEG e recupera o nome do arquivo", async ({pa
       leaked:(await proof.text()).includes("PRIVATE-RAW"),errors:bad.filter(x=>x.status==="rejected").length};
   });
   expect(result).toEqual({width:2560,name:"João A_001.CR3",type:"image/jpeg",leaked:false,errors:2});
+});
+
+test("RAW apenas em prova aberta com seleção habilitada",()=>{
+  expect(allowsRawProof({prova:true,etapa:"prova"})).toBe(true);
+  for(const etapa of ["entrega","preparando_entrega","selecao_finalizada",null])
+    expect(allowsRawProof({prova:true,etapa})).toBe(false);
+  for(const prova of [false,null])
+    expect(allowsRawProof({prova,etapa:"prova"})).toBe(false);
 });
