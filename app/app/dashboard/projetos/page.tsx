@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useStudioDialog } from "../../components/useStudioDialog";
+import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 import InternalMetricIcon from "../../components/InternalMetricIcon";
@@ -29,7 +30,7 @@ function statusProjeto(ps:Pasta[],prova:boolean,modelo?:ModeloProjeto|null):{fil
  return{filtro:"preparando",rotulo:"Entrega direta",proxima:"Abrir projeto"};
 }
 
-function SearchIcon(){return <svg className="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>}
+
 function FolderIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.3A2.3 2.3 0 0 1 5.8 5h4l1.8 2h6.6a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3H5.8a2.3 2.3 0 0 1-2.3-2.3Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>}
 function dataCurta(v:string){const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric"}).format(d)}
 
@@ -43,7 +44,7 @@ export default function ProjetosPage(){
  useEffect(()=>{const fora=(e:PointerEvent)=>{const a=e.target;if(!(a instanceof Element)||!a.closest(".filter-wrap"))setFiltroAberto(false)};const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape")setFiltroAberto(false)};document.addEventListener("pointerdown",fora);window.addEventListener("keydown",tecla);return()=>{document.removeEventListener("pointerdown",fora);window.removeEventListener("keydown",tecla)}},[]);
  const createDialog = useStudioDialog<HTMLFormElement>(modalAberto);
  useEffect(()=>{if(!modalAberto)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!criando)setModalAberto(false)};window.addEventListener("keydown",tecla);return()=>{window.removeEventListener("keydown",tecla);document.body.style.overflow=old}},[modalAberto,criando]);
- useEffect(()=>{if(new URLSearchParams(window.location.search).get("buscar")==="1")document.querySelector<HTMLInputElement>(".projects-page input.search")?.focus(); if(new URLSearchParams(window.location.search).get("novo")==="1")setModalAberto(true)},[]);
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get("buscar")==="1")document.querySelector<HTMLInputElement>(".projects-page .studio-search input")?.focus(); if(new URLSearchParams(window.location.search).get("novo")==="1")setModalAberto(true)},[]);
 
  async function token(){const{data}=await supabase.auth.getSession();return data.session?.access_token||""}
  async function carregar(){
@@ -94,7 +95,7 @@ export default function ProjetosPage(){
  return <div className="dash mf-shift projects-page" data-studio="projects"><MenuFotografo/><style>{css}</style><M.main {...fx} className="dash-body">
   <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><M.button whileTap={fx.initial?{scale:.96}:undefined} className="btn" onClick={abrirModal}>+ Novo projeto</M.button></StudioHeader>
   <section className="stats"><div className="stat"><InternalMetricIcon name="projects"/><strong>{projetos.length}</strong><span>Projetos</span></div><div className="stat"><InternalMetricIcon name="folders"/><strong>{comPastas}</strong><span>Projetos com galerias</span></div><div className="stat"><InternalMetricIcon name="photos"/><strong>{totalPastas}</strong><span>Galerias criadas</span></div></section>
-  <div className="toolbar"><label className="search-box"><SearchIcon/><input className="search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/></label><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
+  <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
   {aviso&&<div className={"notice"+(avisoErro?" err":"")}><span>{aviso}</span>{avisoErro&&<button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button>}</div>}
   {(busca.trim() || filtro !== "todos") && (
         <div className="studio-filter-state">

@@ -10,7 +10,10 @@ import {
 } from "../../lib/portfolio";
 import { Portfolio } from "./Portfolio";
 import { CloseIcon } from "./FoturaIcons";
+import StudioHeader from "./StudioHeader";
 import s from "./portfolio.module.css";
+
+const description = "Escolha os trabalhos e contatos que deseja exibir. Os links dos clientes ficam privados.";
 
 export function PortfolioEditor({
   sample,
@@ -115,11 +118,11 @@ export function PortfolioEditor({
   }
   return (
     <div className={s.editor}>
-      {standalone ? <h1>Portfólio</h1> : <h2>Portfólio público</h2>}
-      <p>
-        Escolha os trabalhos e contatos que deseja exibir. Os links dos clientes
-        ficam privados.
-      </p>
+      {standalone ? (
+        <StudioHeader title="Portfólio" description={description} />
+      ) : (
+        <><h2>Portfólio público</h2><p>{description}</p></>
+      )}
       {!ready ? (
         <button
           type="button"

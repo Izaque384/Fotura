@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase-client";
+import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 import { CheckIcon, GridIcon, UserIcon } from "../../components/FoturaIcons";
@@ -131,7 +132,7 @@ export default function AtividadePage() {
     `}</style>
     <div className="body">
       <StudioHeader title="Histórico da conta" description="Alterações em galerias, clientes e seleções." />
-      <div className="tools"><input className="search" value={busca} onChange={(e)=>setBusca(e.target.value)} aria-label="Buscar no histórico" placeholder="Buscar no histórico"/><div className="tabs">{(["todas","galeria","cliente","selecao"] as Filtro[]).map((f)=><button type="button" key={f} aria-pressed={filtro===f} className={"tab"+(filtro===f?" on":"")} onClick={()=>setFiltro(f)}>{f==="todas"?"Todas":f==="galeria"?"Galerias":f==="cliente"?"Clientes":"Seleções"}</button>)}</div></div>
+      <div className="tools"><StudioSearch value={busca} onChange={(e)=>setBusca(e.target.value)} aria-label="Buscar no histórico" placeholder="Buscar no histórico"/><div className="tabs">{(["todas","galeria","cliente","selecao"] as Filtro[]).map((f)=><button type="button" key={f} aria-pressed={filtro===f} className={"tab"+(filtro===f?" on":"")} onClick={()=>setFiltro(f)}>{f==="todas"?"Todas":f==="galeria"?"Galerias":f==="cliente"?"Clientes":"Seleções"}</button>)}</div></div>
 
       {(busca.trim() || filtro !== "todas") && (
         <div className="studio-filter-state">

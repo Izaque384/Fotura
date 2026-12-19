@@ -232,7 +232,7 @@ export default function StudioDelivery({
               </button>
             ))}
           </div>
-          <div className={s.queue}>
+          <div data-studio-list="" className={s.queue}>
             {queue.slice(0, 3).map((p) => (
               <button
                 key={p.id}
@@ -274,7 +274,7 @@ export default function StudioDelivery({
               Ver tudo <ArrowRightIcon size={16} />
             </button>
           </div>
-          <div className={s.feed}>
+          <div data-studio-list="" className={s.feed}>
             {failed ? (
               <p role="alert">Não foi possível carregar o histórico.</p>
             ) : !events ? (

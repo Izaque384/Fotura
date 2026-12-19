@@ -4,6 +4,7 @@ import {motion as M} from "motion/react";
 import {useDirectoryMotion} from "../../StudioMotion";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 import InternalMetricIcon from "../../components/InternalMetricIcon";
@@ -46,7 +47,6 @@ function descricaoStatus(v:Venda){
   if(v.status==="cancelado") return "Checkout encerrado sem pagamento. A seleção do cliente permanece salva.";
   return "O pagamento não foi concluído. A seleção não foi liberada como compra.";
 }
-function SearchIcon(){return <svg className="sales-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>}
 
 export default function VendasPage(){
   const router=useRouter();
@@ -128,7 +128,7 @@ export default function VendasPage(){
       <StudioHeader title="Vendas" description="Acompanhe as compras de fotos extras nas galerias." info={<div className="sales-info-wrap"><button type="button" className={"sales-info-btn"+(infoAberta?" open":"")} aria-label="Informações sobre vendas" aria-expanded={infoAberta} onClick={()=>setInfoAberta(v=>!v)} onKeyDown={e=>{if(e.key==="Escape")setInfoAberta(false)}}>i</button>{infoAberta&&<div className="sales-info-pop" role="note"><strong>Depois do pagamento, o Fotura fecha o ciclo automaticamente.</strong><p>A compra confirmada finaliza a seleção do cliente, registra as fotos adicionais e deixa a galeria pronta para você seguir para a entrega.</p></div>}</div>} />
       <div className="sales-toolbar">
         <div className="sales-toolbar-left">
-          <label className="sales-search-box"><SearchIcon/><input className="sales-search" value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por galeria" aria-label="Buscar vendas por galeria"/></label>
+          <StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por galeria" aria-label="Buscar vendas por galeria"/>
           <div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" className={"filter-trigger"+(filtroAberto?" open":"")} aria-haspopup="menu" aria-expanded={filtroAberto} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todas" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span className="filter-chevron"><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu" role="menu">{opcoesFiltro.map(([valor,rotulo])=><button type="button" role="menuitem" key={valor} className={"filter-option"+(filtro===valor?" on":"")} onClick={()=>{setFiltro(valor);setFiltroAberto(false)}}><span>{rotulo}</span>{filtro===valor&&<span className="filter-check"><CheckIcon size={14}/></span>}</button>)}</div>}</div>
           <select aria-label="Período de vendas" value={days} onChange={e=>period(+e.target.value)}><option value={0}>Todo o período</option><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option></select>
         </div>

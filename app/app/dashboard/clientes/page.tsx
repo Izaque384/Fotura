@@ -5,6 +5,7 @@ import {useDirectoryMotion} from "../../StudioMotion";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase-client";
+import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 import InternalMetricIcon from "../../components/InternalMetricIcon";
@@ -575,10 +576,7 @@ export default function ClientesPage() {
           <div className="ftc-stat"><InternalMetricIcon name="selection"/><b>{aguardando}</b><span>Aguardando seleção</span></div>
         </section>
         <div className="ftc-toolbar">
-          <label className="ftc-search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></svg>
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar clientes" title="Buscar por nome, e-mail, telefone ou etiqueta" aria-label="Buscar clientes" />
-          </label>
+          <StudioSearch value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar clientes" title="Buscar por nome, e-mail, telefone ou etiqueta" aria-label="Buscar clientes" />
           <select className="ftc-select" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)} aria-label="Filtrar clientes">
             <option value="todos">Todos os clientes</option>
             <option value="com">Com trabalhos</option>
