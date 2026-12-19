@@ -1,3 +1,5 @@
+import {variantePublicaDaGaleria, type VariantePublica} from "../../../../lib/public-gallery-media-variant";
+import {ordenarFotos} from "../../../../lib/gallery-photo-order";
 import {NextRequest,NextResponse} from "next/server";
 import {createServiceClient} from "../../../../lib/supabase-server";
 import {requisicaoMesmoOrigin} from "../../../../lib/request-security";
@@ -16,11 +18,11 @@ async function session(req:NextRequest){
 }
 function nomeValido(x:unknown):x is string{return typeof x==="string"&&x.length>0&&x.length<=300&&!/[\\/\u0000-\u001f\u007f]/.test(x)&&x!=="."&&x!==".." }
 async function pastaDoProjeto(db:ReturnType<typeof createServiceClient>,uid:string,projeto:string,pasta:string){
- const {data}=await db.from("galerias").select("id,projeto_id,user_id,etapa,prova,capa,visivel").eq("id",pasta).eq("projeto_id",projeto).eq("user_id",uid).maybeSingle();
+ const {data}=await db.from("galerias").select("id,projeto_id,user_id,etapa,prova,capa,visivel,entrega_publicada_em,ordem_fotos").eq("id",pasta).eq("projeto_id",projeto).eq("user_id",uid).maybeSingle();
  return data;
 }
-async function nomesNaPasta(db:ReturnType<typeof createServiceClient>,uid:string,id:string){
- const {data,error}=await listarCatalogoGaleriaHibrido(db,uid,id,"principal");
+async function nomesNaPasta(db:ReturnType<typeof createServiceClient>,uid:string,id:string,variante:VariantePublica="principal"){
+ const {data,error}=await listarCatalogoGaleriaHibrido(db,uid,id,variante);
  if(error||!data)throw error||new Error("Não foi possível listar os arquivos da galeria.");
  return new Set(data.map(x=>x.nome).filter(nomeValido));
 }
@@ -32,13 +34,16 @@ export async function GET(req:NextRequest){
  if(!uuidValido(projeto)||!uuidValido(pasta))return json({error:"Parâmetros inválidos."},400);
  const db=createServiceClient();const source=await pastaDoProjeto(db,user.id,projeto,pasta);
  if(!source)return json({error:"Galeria não encontrada."},404);
- const {data:catalogo,error}=await listarCatalogoGaleriaHibrido(db,user.id,pasta,"principal");
+ const variante=await variantePublicaDaGaleria(db,source).catch(()=>null);
+ if(!variante)return json({error:"Não foi possível verificar a entrega publicada."},503);
+ const {data:catalogo,error}=await listarCatalogoGaleriaHibrido(db,user.id,pasta,variante);
  if(error||!catalogo)return json({error:"Não foi possível listar as fotos."},500);
- const todos=catalogo.map(x=>x.nome).filter(nomeValido).sort((a,b)=>a.localeCompare(b));
- const nomes=todos.slice(offset,offset+120);
- const urls=await signPrivateMediaUrls(db,"fotos",nomes.map(n=>`${user.id}/${pasta}/thumbs/${n}`),3600);
+ const todos=ordenarFotos(catalogo.map(x=>({name:x.nome,criadoEm:x.criado_em})),source.ordem_fotos);
+ const base= user.id+"/"+pasta+(variante==="entrega"?"/entrega":"");
+ const nomes=todos.slice(offset,offset+120).map(x=>x.name);
+ const urls=await signPrivateMediaUrls(db,"fotos",nomes.map(n=>`${base}/thumbs/${n}`),3600);
  const previews=new Map(Object.entries(urls).map(([key,url])=>[key.split("/").at(-1),url]));
- return json({fotos:nomes.map(nome=>({nome,thumb:previews.get(nome)??null})),hasMore:todos.length>offset+120,proximoOffset:offset+nomes.length,capa:source.capa,etapa:source.etapa});
+ return json({total:todos.length,fotos:nomes.map(nome=>({nome,thumb:previews.get(nome)??null})),hasMore:todos.length>offset+120,proximoOffset:offset+nomes.length,capa:source.capa,etapa:source.etapa});
 }
 export async function POST(req:NextRequest){
  if(!requisicaoMesmoOrigin(req))return json({error:"Origem inválida."},403);
@@ -50,7 +55,9 @@ export async function POST(req:NextRequest){
  if(!origem)return json({error:"Galeria não encontrada."},404);
  if(b.acao==="capa"){
   if(!nomeValido(b.foto))return json({error:"Foto inválida."},400);
-  const existentes=await nomesNaPasta(db,user.id,b.pasta);
+  const variante=await variantePublicaDaGaleria(db,origem).catch(()=>null);
+  if(!variante)return json({error:"Não foi possível verificar a entrega publicada."},503);
+  const existentes=await nomesNaPasta(db,user.id,b.pasta,variante);
   if(!existentes.has(b.foto))return json({error:"A foto não pertence a esta galeria."},404);
   const {error}=await db.from("galerias").update({capa:b.foto}).eq("id",b.pasta).eq("projeto_id",b.projeto).eq("user_id",user.id);
   return error?json({error:"Não foi possível definir a capa."},500):json({ok:true});

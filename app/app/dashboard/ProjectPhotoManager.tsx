@@ -10,6 +10,7 @@ type Foto={nome:string;thumb:string|null};
 export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fechar,atualizar,galeriaUnica=false}:{projetoId:string;pastas:Pasta[];pastaInicial:string;fechar:()=>void;atualizar:()=>void;galeriaUnica?:boolean}){
  const dialog = useStudioDialog<HTMLElement>(true);
  const supabase=useMemo(()=>createClient(),[]);
+ const [total,setTotal]=useState<number|null>(null);
  const [pasta,setPasta]=useState(pastaInicial),[destino,setDestino]=useState(""),[fotos,setFotos]=useState<Foto[]>([]),[selecionadas,setSelecionadas]=useState<string[]>([]);
  const [alterou,setAlterou]=useState(false),[carregando,setCarregando]=useState(true),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
  const origem=pastas.find(x=>x.id===pasta);const destinos=pastas.filter(x=>x.id!==pasta&&x.etapa==="prova");
@@ -21,10 +22,11 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
   const controller=new AbortController();
   loadRequest.current=controller;
   setCarregando(true);
-  if(offset===0){setFotos([]);setSelecionadas([]);setProximo(null);setCapa(null)}
+  if(offset===0){setTotal(null);setFotos([]);setSelecionadas([]);setProximo(null);setCapa(null)}
   try{const access=await token();if(!access)throw Error("Sessão expirada.");const u=new URLSearchParams({projeto:projetoId,pasta:id,offset:String(offset)});
    const r=await fetch("/api/projeto/fotos?"+u,{headers:{Authorization:`Bearer ${access}`},cache:"no-store",signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error??"Não foi possível carregar.");
    if(controller.signal.aborted)return;
+   setTotal(data.total);
    setFotos(a=>offset===0?data.fotos:[...a,...data.fotos]);setProximo(data.hasMore?data.proximoOffset:null);setCapa(data.capa??null);
   }catch(e){if(controller.signal.aborted)return;setErro(true);setAviso(e instanceof Error?e.message:"Erro ao listar fotos.")}finally{if(!controller.signal.aborted)setCarregando(false)}
  }
@@ -58,9 +60,8 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
   <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
    <header><div><h2>Gerenciar fotos</h2><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{x.titulo} · {x.qtd} fotos</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
-   <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : origem?.etapa==="entrega"
-     ? `${origem.qtd} fotos na galeria publicada · ${fotos.length} carregadas para organização · ${selecionadas.length} selecionadas`
-     : `${selecionadas.length} de ${proximo===null&&!erro?fotos.length:origem?.qtd??fotos.length} selecionadas${proximo!==null?" · "+fotos.length+" carregadas":""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
+   <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : total==null ? "Total indisponível" :
+     `${selecionadas.length} de ${total} selecionadas${proximo!==null?" · "+fotos.length+" carregadas":""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
    {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação está bloqueada para preservar os arquivos do cliente.</p>}
    {aviso&&<p className={"ft-photo-message"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</p>}
    <div className="ft-photo-grid" aria-busy={carregando}>
