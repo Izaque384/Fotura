@@ -1,5 +1,6 @@
 "use client";
 
+import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
 import {useDirectoryMotion} from "../../StudioMotion";
 import { useEffect, useMemo, useState } from "react";
@@ -7,7 +8,7 @@ import { useRouter } from "next/navigation";
 import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
-import InternalMetricIcon from "../../components/InternalMetricIcon";
+
 import FoturaDrawer from "../../components/FoturaDrawer";
 import { createClient } from "../../../lib/supabase-client";
 import { registrarEventoProduto } from "../../../lib/product-analytics";
@@ -134,12 +135,12 @@ export default function VendasPage(){
         </div>
         <div className="sales-note">Valores brutos; taxas e repasses finais são administrados pela Stripe.</div>
       </div>
-      <M.section {...fx} key={lista.length+"-"+receita} className="sales-stats">
-        <div className="sales-stat"><InternalMetricIcon name="revenue"/><strong>{dinheiro(receita)}</strong><span>Volume bruto pago</span></div>
-        <div className="sales-stat"><InternalMetricIcon name="sales"/><strong>{pagas.length}</strong><span>Vendas confirmadas</span></div>
-        <div className="sales-stat"><InternalMetricIcon name="photos"/><strong>{fotos}</strong><span>Fotos extras vendidas</span></div>
-        <div className="sales-stat"><InternalMetricIcon name="pending"/><strong>{pendentes}</strong><span>Pagamentos pendentes</span></div>
-      </M.section>
+      <Metrics loading={carregando}>
+          <Metric value={dinheiro(receita)} label="Volume bruto pago"/>
+          <Metric value={pagas.length} label="Vendas confirmadas"/>
+          <Metric value={fotos} label="Fotos extras vendidas"/>
+          <Metric value={pendentes} label="Pagamentos pendentes"/>
+        </Metrics>
       {(days>0 || busca.trim() || filtro !== "todas") && (
         <div className="studio-filter-state">
           <span role="status">{lista.length} {lista.length === 1 ? "resultado" : "resultados"}</span>
@@ -153,12 +154,12 @@ export default function VendasPage(){
           <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{v.qtd_incluidas} incluídas · {dinheiro(v.valor_unitario_centavos)} por extra</div><div className="sales-state">{descricaoStatus(v)}</div></div>
           <div className="sales-small">{v.qtd_extras} foto{v.qtd_extras===1?"":"s"}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>
-          <div><span className={"sales-pill "+v.status}>{statusLabel(v.status)}</span></div>
+          <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>
           <div className="sales-small">{dataCurta(v.pago_em||v.criado_em)}</div>
           <div className="sales-actions">
-            <button className="sales-action" type="button" onClick={()=>setVendaDetalhes(v.id)}>Detalhes</button>
-            <button className={"sales-action"+(v.status==="pago"?" primary":"")} onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</button>
-            <button className="sales-action" onClick={()=>window.open(`/g/${v.galeria}`,"_blank","noopener,noreferrer")}>Galeria</button>
+            <PanelButton className="sales-action" primary={statusLabel(v.status)==="Falhou"} onClick={()=>setVendaDetalhes(v.id)}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
+            <PanelButton className="sales-action" primary={v.status==="pago"} onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</PanelButton>
+            <PanelButton className="sales-action" onClick={()=>window.open(`/g/${v.galeria}`,"_blank","noopener,noreferrer")}>Galeria</PanelButton>
           </div>
         </M.article>)}
       </section>
@@ -166,12 +167,12 @@ export default function VendasPage(){
     {vendaSelecionada&&
       <FoturaDrawer title="Detalhes da venda" description="Informações da transação e fotos selecionadas" onClose={()=>setVendaDetalhes(null)}
         footer={<>
-          <button className="ft-drawer-button" type="button" onClick={()=>{setVendaDetalhes(null);router.push("/dashboard/selecoes?galeria="+encodeURIComponent(vendaSelecionada.galeria))}}>Ver seleção</button>
-          <button className="ft-drawer-button primary" type="button" onClick={()=>window.open("/g/"+encodeURIComponent(vendaSelecionada.galeria),"_blank","noopener,noreferrer")}>Abrir galeria <span aria-hidden="true">→</span></button>
+          <PanelButton className="ft-drawer-button" type="button" onClick={()=>{setVendaDetalhes(null);router.push("/dashboard/selecoes?galeria="+encodeURIComponent(vendaSelecionada.galeria))}}>Ver seleção</PanelButton>
+          <PanelButton primary className="ft-drawer-button primary" type="button" onClick={()=>window.open("/g/"+encodeURIComponent(vendaSelecionada.galeria),"_blank","noopener,noreferrer")}>Abrir galeria <span aria-hidden="true">→</span></PanelButton>
         </>}>
         <h3 className="ft-drawer-name">{titulos[vendaSelecionada.galeria]||"Galeria"}</h3>
         <div className="ft-drawer-badges">
-          <span className={"ft-drawer-badge"+(vendaSelecionada.status==="pago"?" ok":"")}>{statusLabel(vendaSelecionada.status)}</span>
+          <StatusPill>{statusLabel(vendaSelecionada.status)}</StatusPill>
           <span className="ft-drawer-badge">{vendaSelecionada.qtd_extras} {vendaSelecionada.qtd_extras===1?"foto extra":"fotos extras"}</span>
         </div>
         <p className="ft-drawer-description">{descricaoStatus(vendaSelecionada)}</p>

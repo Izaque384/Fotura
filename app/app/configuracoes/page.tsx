@@ -1,9 +1,10 @@
 "use client";
 
+import { PanelButton, StatusPill } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "../components/I18nProvider";
 import { withLocalePath } from "../../lib/i18n";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import { desinscreverPush, definirPreferenciaPush, inscreverPush, notificacoesPushAtivadas } from "../../lib/push-client";
 import dynamic from "next/dynamic";
@@ -37,10 +38,7 @@ const BillingPanel = dynamic(() => import("../dashboard/assinatura/BillingPanel"
 
 export default function ConfiguracoesPage() {
   const router = useRouter();
-  const [plans, setPlans] = useState(false);
-  useEffect(() => {
-    setPlans(new URLSearchParams(window.location.search).get("aba") === "planos");
-  }, []);
+  const plans = useSearchParams().get("aba") === "planos";
   const {locale} = useI18n();
   async function sair() {
     const {error} = await supabase.auth.signOut();
@@ -211,13 +209,8 @@ export default function ConfiguracoesPage() {
     `}</style>
 
     <div className="cfg-body">
-      <StudioHeader title="Conta e preferências" description="Gerencie seu acesso, suas notificações e seus dados." />
-
-      <div className="studio-settings">
-        <nav aria-label="Seções de configurações">
-          <a href="?aba=conta" aria-current={!plans ? "page" : undefined}>Conta</a>
-          <a href="?aba=planos" aria-current={plans ? "page" : undefined}>Planos e assinatura</a>
-        </nav>
+      {!plans && <StudioHeader title="Configurações" description="Gerencie seu acesso, suas notificações e seus dados." />}
+      <div className="studio-settings panel-account">
         {plans ? <BillingPanel/> : <div>
       <h2 id="conta" className="section-label">Conta</h2>
       <section className="account-card">
@@ -230,8 +223,8 @@ export default function ConfiguracoesPage() {
           </div>
         </div>
         <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-          <button className="btn" onClick={()=>router.push("/perfil")}>Abrir perfil</button>
-          <button className="btn" onClick={sair}>Sair da conta</button>
+          <PanelButton className="btn" onClick={()=>router.push("/perfil")}>Abrir perfil</PanelButton>
+          <PanelButton className="btn" onClick={sair}>Sair da conta</PanelButton>
         </div>
       </section>
 
@@ -259,9 +252,9 @@ export default function ConfiguracoesPage() {
           <div className="setting-bottom">
             <div className="setting-info">
               <div className="label">Notificações push</div>
-              <div className={"status-pill"+(pushAtivo?" on":permissao==="denied"?" warn":"")}><span className="status-dot"/>{statusPush}</div>
+              <StatusPill status={pushAtivo?"Ativas":permissao==="denied"?"Falhou":"Desativadas"}>{statusPush}</StatusPill>
             </div>
-            <button className={"btn"+(!pushAtivo?" primary":"")} disabled={alterandoPush||permissao==="unsupported"} onClick={()=>void alternarNotificacoes()}>{alterandoPush?"Salvando…":pushAtivo?"Desativar":"Ativar"}</button>
+            <PanelButton primary={!pushAtivo} disabled={alterandoPush||permissao==="unsupported"} onClick={()=>void alternarNotificacoes()}>{alterandoPush?"Salvando…":pushAtivo?"Desativar":"Ativar"}</PanelButton>
           </div>
         </section>
 
@@ -288,7 +281,7 @@ export default function ConfiguracoesPage() {
           </div>
           <div className="setting-bottom">
             <div className="setting-info"><div className="label">Histórico de atividades</div><div className="value">Acompanhe alterações e eventos relevantes.</div></div>
-            <button className="btn" onClick={()=>router.push("/dashboard/atividade")}>Ver histórico</button>
+            <PanelButton className="btn" onClick={()=>router.push("/dashboard/atividade")}>Ver histórico</PanelButton>
           </div>
         </section>
 
@@ -301,10 +294,10 @@ export default function ConfiguracoesPage() {
           {encerramentoEstado?.encerramento?.status==="confirmado"&&<div className="data-status"><strong>Encerramento confirmado.</strong> O conteúdo público foi bloqueado e a exclusão definitiva segue o fluxo administrativo de segurança.</div>}
           {encerramentoEstado?.contaAdministrativa&&<div className="data-status"><strong>Conta administrativa.</strong> Para encerrar esta conta, primeiro transfira o controle administrativo para outra conta ou remova o acesso administrativo. Isso evita deixar o Fotura sem um administrador responsável.</div>}
           <div className="data-actions">
-            <button className="btn" disabled={exportandoDados} onClick={()=>void exportarDados()}>{exportandoDados?"Preparando…":"Exportar meus dados"}</button>
+            <PanelButton className="btn" disabled={exportandoDados} onClick={()=>void exportarDados()}>{exportandoDados?"Preparando…":"Exportar meus dados"}</PanelButton>
             {(!encerramentoEstado?.encerramento||["cancelado"].includes(encerramentoEstado.encerramento.status))&&<button className="btn danger" onClick={()=>encerramentoEstado?.contaAdministrativa?setInfoEncerramentoAdmin(true):setEncerramentoModo("solicitar")}>Encerrar conta</button>}
             {encerramentoEstado?.encerramento?.status==="pendente"&&<>
-              <button className="btn" onClick={()=>setConfirmarCancelamento(true)}>Cancelar solicitação</button>
+              <PanelButton className="btn" onClick={()=>setConfirmarCancelamento(true)}>Cancelar solicitação</PanelButton>
               <button className="btn danger-strong" disabled={Date.now()<new Date(encerramentoEstado.encerramento.elegivel_em).getTime()} onClick={()=>{setEmailEncerramento(email);setEncerramentoModo("confirmar")}}>Confirmar encerramento</button>
             </>}
           </div>
@@ -316,8 +309,8 @@ export default function ConfiguracoesPage() {
             <div className="setting-copy"><h2 className="title">Privacidade e documentos</h2><p className="desc">Consulte os documentos que regem o uso do Fotura e o tratamento dos dados da plataforma.</p></div>
           </div>
           <div className="links">
-            <button className="btn" onClick={()=>router.push("/termos")}>Termos de Uso</button>
-            <button className="btn" onClick={()=>router.push("/privacidade")}>Política de Privacidade</button>
+            <PanelButton className="btn" onClick={()=>router.push("/termos")}>Termos de Uso</PanelButton>
+            <PanelButton className="btn" onClick={()=>router.push("/privacidade")}>Política de Privacidade</PanelButton>
           </div>
         </section>
       </div>
@@ -339,7 +332,7 @@ export default function ConfiguracoesPage() {
           <label className="closure-field"><span>Digite ENCERRAR</span><input value={confirmacaoEncerramento} onChange={e=>setConfirmacaoEncerramento(e.target.value)} autoComplete="off"/></label>
         </>}
         <div className="closure-actions">
-          <button className="btn" disabled={processandoEncerramento} onClick={()=>setEncerramentoModo(null)}>Voltar</button>
+          <PanelButton className="btn" disabled={processandoEncerramento} onClick={()=>setEncerramentoModo(null)}>Voltar</PanelButton>
           <button className="btn danger-strong" disabled={processandoEncerramento||(encerramentoModo==="solicitar"&&motivoEncerramento.trim().length<8)||(encerramentoModo==="confirmar"&&(confirmacaoEncerramento.trim().toUpperCase()!=="ENCERRAR"||emailEncerramento.trim().toLowerCase()!==email.trim().toLowerCase()))} onClick={()=>void acaoEncerramento(encerramentoModo)}>{processandoEncerramento?"Aguarde…":encerramentoModo==="solicitar"?"Solicitar":"Confirmar encerramento"}</button>
         </div>
       </section>

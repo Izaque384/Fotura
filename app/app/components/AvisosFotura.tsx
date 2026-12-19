@@ -15,6 +15,14 @@ type Aviso = {
 type Preferencia = { aviso_id: string; ocultar_permanentemente: boolean };
 type Props = { uid: string };
 
+// Avisos são cadastrados no painel, sem um tipo próprio para o lançamento beta.
+function beta(item: Aviso) {
+  return /\bbeta\b/i.test(item.titulo + " " + item.mensagem);
+}
+function dismissed(uid:string, item:Aviso) {
+  try { return beta(item) && localStorage.getItem("fotura:beta:"+uid+":"+item.id)==="1"; }
+  catch { return false; }
+}
 const nomesTipos = { informacao: "Comunicado", novidade: "Novidade", atencao: "Aviso importante" } as const;
 // Cada login/visita pode mostrar um anúncio. Navegação interna não repete o modal.
 // Um novo login (last_sign_in_at) ou uma nova visita com recarga permite outra exibição.
@@ -63,7 +71,7 @@ export default function AvisosFotura({ uid }: Props) {
       // Visualizações de versões anteriores não representam opt-out explícito.
       const ocultos = new Set(((preferenciasRes.data || []) as Preferencia[])
         .filter(item => item.ocultar_permanentemente).map(item => item.aviso_id));
-      const escolhido = ((avisosRes.data || []) as Aviso[]).find(item => !ocultos.has(item.id));
+      const escolhido = ((avisosRes.data || []) as Aviso[]).find(item => !ocultos.has(item.id) && !dismissed(uid,item));
       if (!escolhido || cancelado || exibidosNestaEntrada.has(chaveEntrada)) return;
 
       exibidosNestaEntrada.add(chaveEntrada);
@@ -81,6 +89,9 @@ export default function AvisosFotura({ uid }: Props) {
   // registrada no Supabase apenas após escolha explícita do fotógrafo.
   async function fecharAviso() {
     if (!aviso || salvando) return;
+    if (beta(aviso)) {
+      try { localStorage.setItem("fotura:beta:"+uid+":"+aviso.id,"1"); } catch {}
+    }
     if (!naoMostrar) {
       setAviso(null);
       return;

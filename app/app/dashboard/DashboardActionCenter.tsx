@@ -27,7 +27,7 @@ type GaleriaResumo = {
   link_ate: string | null;
 };
 
-export default function DashboardActionCenter({notifications=false,onNavigate}:{notifications?:boolean;onNavigate?:()=>void}={}) {
+export default function DashboardActionCenter({notifications=false,onNavigate,waiting=false}:{waiting?:boolean;notifications?:boolean;onNavigate?:()=>void}={}) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [page, setPage] = useState(0);
@@ -232,6 +232,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate}:{
 
   const mostrarUpgrade = !notifications && plano === "gratis" && storagePercent !== null && storagePercent >= 50;
 
+  if (waiting && !carregando && !acoes.length && !mostrarUpgrade) return null;
   return (
     <section className="studio-actions" aria-label="Próximas ações">
       <div className="studio-heading">
@@ -244,7 +245,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate}:{
       ) : (
         <>
           <div className="studio-actions-grid">
-            {acoes.length === 0 ? (
+            {acoes.length === 0 ? waiting ? null : (
               <div className="studio-actions-clear">
                 <strong>Nenhuma pendência importante agora.</strong>
                 <span>Seus projetos, seleções e vendas estão sem ações urgentes.</span>

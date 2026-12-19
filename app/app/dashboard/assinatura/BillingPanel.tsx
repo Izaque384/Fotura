@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusPill, PanelButton } from "../../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -202,7 +203,7 @@ export default function BillingPanel() {
         :statusRestrito
           ?"A assinatura paga não está ativa. Sua conta está usando os limites do plano Grátis até uma nova contratação."
           :null;
-  const classeStatus=status?.status==="past_due"?" warn":statusRestrito?" danger":"";
+
 
   return <section className="bill-page" aria-label="Planos e assinatura">
     <style>{`
@@ -219,21 +220,21 @@ export default function BillingPanel() {
       @media(max-width:640px){.bill-page{padding:78px 16px 60px}.bill-h1{font-size:25px}.plans-head{align-items:flex-start;flex-direction:column}.subscription,.usage,.plan{padding:16px}.subscription-top{align-items:flex-start}.subscription-meta{gap:6px}.plan-desc{min-height:0}}
     `}</style>
     <div className="bill-wrap">
-      <h2 className="section-label">Planos e assinatura</h2>
+      <div className="studio-page-title"><h1>Planos e assinatura</h1></div>
       {aviso && <div className="bill-notice">{aviso}</div>}
       {erro && <div className="bill-notice err">{erro}</div>}
       {avisoCobranca && <div className="bill-notice warn">{avisoCobranca}</div>}
       {carregando ? <div className="loading" role="status">Carregando assinatura…</div> : <>
         <section className="overview">
           <div className="bill-card subscription">
-            <div className="subscription-top"><div><div className="bill-ey">Sua assinatura</div><div className="subscription-plan">{planoAtual.nome}</div></div><span className={"status-tag"+classeStatus}>{rotuloStatusAtual}</span></div>
+            <div className="subscription-top"><div><div className="bill-ey">Sua assinatura</div><div className="subscription-plan">{planoAtual.nome}</div></div><StatusPill status={statusRestrito?"Cancelado":status?.status==="past_due"?"Pendente":rotuloStatusAtual}>{rotuloStatusAtual}</StatusPill></div>
             <p className="subscription-desc">{planoAtual.descricao}</p>
             <div className="subscription-meta">
               <span className="meta-chip"><strong>Armazenamento</strong>{limite(planoAtual.limites.armazenamentoGb," GB")}</span>
               {gerenciadaStripe && <span className="meta-chip"><strong>Cobrança</strong>Stripe</span>}
               {dataPeriodoFim && <span className="meta-chip"><strong>{status?.cancelarNoFim?"Encerra em":"Próximo ciclo"}</strong>{dataPeriodoFim}</span>}
             </div>
-            {gerenciadaStripe && <div className="subscription-actions"><button className="manage-btn" disabled={Boolean(processando)} onClick={()=>void gerenciar()}>{processando==="portal"?"Abrindo…":"Gerenciar assinatura"}</button></div>}
+            {gerenciadaStripe && <div className="subscription-actions"><PanelButton className="manage-btn" disabled={Boolean(processando)} onClick={()=>void gerenciar()}>{processando==="portal"?"Abrindo…":"Gerenciar assinatura"}</PanelButton></div>}
           </div>
           <div className="bill-card usage">
             <div className="usage-head"><div className="usage-title">Uso da conta</div><div className="usage-caption">Atualizado com seu consumo real</div></div>
@@ -261,7 +262,7 @@ export default function BillingPanel() {
               <li><CheckIcon size={14}/>{codigo==="essencial"?"Hero Minimal com logo, nome e cor":"Heroes Minimal, Premium e Tech"}</li>
               {p.recursos.heroFotoGaleria&&<li><CheckIcon size={14}/>Foto da galeria no fundo do hero</li>}
             </ul>
-            <button disabled={ehAtual||ocupado} className={`plan-btn${codigo==="profissional"&&!ehAtual?" primary":""}${ehAtual?" current":""}`} onClick={()=>void escolher(codigo)}>{ehAtual?"Plano atual":processando===codigo?"Abrindo checkout…":"Escolher plano"}</button>
+            <PanelButton primary={codigo==="profissional"&&!ehAtual} disabled={ehAtual||ocupado} className={`plan-btn${codigo==="profissional"&&!ehAtual?" primary":""}${ehAtual?" current":""}`} onClick={()=>void escolher(codigo)}>{ehAtual?"Plano atual":processando===codigo?"Abrindo checkout…":"Escolher plano"}</PanelButton>
           </article>; })}
         </section>
         <p className="fine">A contratação é processada com segurança pela Stripe. O Fotura só altera o plano depois da confirmação recebida pelo webhook de cobrança.</p>

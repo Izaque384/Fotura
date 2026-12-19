@@ -1,5 +1,6 @@
 "use client";
 
+import { Metric, Metrics, PanelButton } from "../components/PanelKit";
 import { ChartBar } from "../StudioMotion";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -62,13 +63,18 @@ if(caminhosProjetos.length){
       <MenuFotografo />
       <main className="ft-studio">
         <header className="studio-head">
-          <h1>Galerias recentes</h1>
+          <h1>Estúdio</h1>
           <div className="studio-tools">
-            <button className="dash-btn" onClick={() => router.push("/dashboard/projetos?novo=1")}>
+            <PanelButton primary className="dash-btn" onClick={() => router.push("/dashboard/projetos?novo=1")}>
               + Novo projeto
-            </button>
+            </PanelButton>
           </div>
         </header>
+        {!indisponivel && <Metrics loading={carregando}>
+          <Metric label="Projetos" value={projetosMetricos.length}/>
+          <Metric label="Galerias" value={galerias.length}/>
+          <Metric label="Seleções aguardando cliente" value={pendentes}/>
+        </Metrics>}
         {erro && (
           <div className="studio-error" role="alert">
             {erro}
@@ -86,7 +92,7 @@ if(caminhosProjetos.length){
             )
           )}
           <aside className="studio-side" aria-label="Rotina do estúdio">
-            <DashboardActionCenter />
+            <DashboardActionCenter waiting={carregando || pendentes>0 || Boolean(erro)} />
             {!carregando && !indisponivel && (
               <section className="studio-waiting">
                 <div className="studio-heading">

@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelButton } from "../components/PanelKit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
@@ -242,7 +243,7 @@ export default function PerfilPage() {
     `}</style>
 
     <div className="profile-body">
-      <StudioHeader title="Perfil do estúdio" description="Personalize como sua marca aparece nas galerias." />
+      <StudioHeader title="Perfil" description="Personalize como sua marca aparece nas galerias." />
 
       <div className="layout">
         <div className="profile-editor-stack">
@@ -310,7 +311,7 @@ export default function PerfilPage() {
 
         </section>
         {mensagem&&<div role={erro?"alert":"status"} className={"notice"+(erro?" err":"")}>{mensagem}</div>}
-        <div className="profile-save-dock"><div><strong>Sua identidade, em cada entrega.</strong><span>Nome, cor e apresentação são salvos juntos.</span></div><button className="btn primary save" type="button" disabled={salvando} onClick={()=>void salvar()}>{salvando?"Salvando…":"Salvar alterações"} <span aria-hidden="true">✓</span></button></div>
+        <div className="profile-save-dock"><div><strong>Sua identidade, em cada entrega.</strong><span>Nome, cor e apresentação são salvos juntos.</span></div><PanelButton primary className="btn primary save" type="button" disabled={salvando} onClick={()=>void salvar()}>{salvando?"Salvando…":"Salvar alterações"} <span aria-hidden="true">✓</span></PanelButton></div>
         </div>
 
         <aside className="panel preview-panel">

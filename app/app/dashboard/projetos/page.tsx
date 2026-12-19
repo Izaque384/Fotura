@@ -1,5 +1,6 @@
 "use client";
 
+import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
 import {useDirectoryMotion} from "../../StudioMotion";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
@@ -9,7 +10,7 @@ import { useStudioDialog } from "../../components/useStudioDialog";
 import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
-import InternalMetricIcon from "../../components/InternalMetricIcon";
+
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, FolderIcon as FolderModelIcon, ImageIcon } from "../../components/FoturaIcons";
 import { createClient } from "../../../lib/supabase-client";
 import { type ModeloProjeto } from "../../../lib/project-templates";
@@ -93,23 +94,27 @@ export default function ProjetosPage(){
  const visiveis=useMemo(()=>{const termo=busca.trim().toLocaleLowerCase("pt-BR");return projetos.filter(p=>{const ps=pastas.filter(g=>g.projeto_id===p.id),okFiltro=filtro==="todos"||(filtro==="modelo_selecao"&&p.prova)||(filtro==="modelo_entrega"&&!p.prova)||(filtro==="modelo_pastas"&&p.modelo==="casamento")||filtro===statusProjeto(ps,p.prova,p.modelo).filtro,okBusca=!termo||p.nome.toLocaleLowerCase("pt-BR").includes(termo)||(p.descricao??"").toLocaleLowerCase("pt-BR").includes(termo)||clienteNome(p.cliente_id).toLocaleLowerCase("pt-BR").includes(termo)||ps.some(g=>g.titulo.toLocaleLowerCase("pt-BR").includes(termo));return okFiltro&&okBusca})},[busca,filtro,pastas,projetos,clientes]);
 
  return <div className="dash mf-shift projects-page" data-studio="projects"><MenuFotografo/><style>{css}</style><M.main {...fx} className="dash-body">
-  <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><M.button whileTap={fx.initial?{scale:.96}:undefined} className="btn" onClick={abrirModal}>+ Novo projeto</M.button></StudioHeader>
-  <section className="stats"><div className="stat"><InternalMetricIcon name="projects"/><strong>{projetos.length}</strong><span>Projetos</span></div><div className="stat"><InternalMetricIcon name="folders"/><strong>{comPastas}</strong><span>Projetos com galerias</span></div><div className="stat"><InternalMetricIcon name="photos"/><strong>{totalPastas}</strong><span>Galerias criadas</span></div></section>
+  <StudioHeader title="Projetos" description="Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente."><PanelButton primary whileTap={fx.initial?{scale:.96}:undefined} className="btn" onClick={abrirModal}>+ Novo projeto</PanelButton></StudioHeader>
+  <Metrics loading={carregando}>
+          <Metric value={projetos.length} label="Projetos"/>
+          <Metric value={comPastas} label="Projetos com galerias"/>
+          <Metric value={totalPastas} label="Galerias criadas"/>
+        </Metrics>
   <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
   {aviso&&<div className={"notice"+(avisoErro?" err":"")}><span>{aviso}</span>{avisoErro&&<button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button>}</div>}
-  {(busca.trim() || filtro !== "todos") && (
+  {!carregando && (
         <div className="studio-filter-state">
-          <span role="status">{visiveis.length} {visiveis.length === 1 ? "resultado" : "resultados"}</span>
-          <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>
+          <span role="status">{visiveis.length} {visiveis.length === 1 ? "projeto" : "projetos"}</span>
+          {(busca.trim() || filtro !== "todos") && <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>}
         </div>
       )}
-      <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<button className="btn" onClick={abrirModal}>Criar projeto</button>}</div>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map(p=>{
+      <section className="panel list-panel">{carregando?<div className="empty" role="status">Carregando projetos…</div>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<PanelButton primary className="btn" onClick={abrirModal}>Criar projeto</PanelButton>}</div>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map(p=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
    return <Link className="project-card" href={`/dashboard/projetos/${p.id}`} aria-label={`Abrir projeto ${p.nome}`} key={p.id}>
      <div className="project-main">
        <div className="project-cover">{p.capaUrl?<img src={p.capaUrl} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.hidden=true}}/>:null}<FolderIcon/></div>
        <div className="project-copy">
-         <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span><span className={"project-stage "+estado.filtro}>{estado.rotulo}</span></div>
+         <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span><StatusPill className="project-stage">{estado.rotulo}</StatusPill></div>
          <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span><span>Atualizado {dataCurta(p.atualizado_em)}</span></div>
        </div>
      </div>
@@ -172,7 +177,7 @@ export default function ProjetosPage(){
        <span className="create-footer-note">Os detalhes podem ser ajustados depois.</span>
        <div className="create-footer-buttons">
          <button type="button" className="ghost" onClick={fecharModal} disabled={criando}>Cancelar</button>
-         <button className="btn" type="submit" disabled={!nome.trim()||criando||!fluxoProjeto||!estruturaProjeto||etapaCriacao!=="estrutura"}>{criando?"Criando…":"Criar projeto"}<ArrowRightIcon size={15}/></button>
+         <PanelButton primary className="btn" type="submit" disabled={!nome.trim()||criando||!fluxoProjeto||!estruturaProjeto||etapaCriacao!=="estrutura"}>{criando?"Criando…":"Criar projeto"}<ArrowRightIcon size={15}/></PanelButton>
        </div>
      </div>
    </M.form>

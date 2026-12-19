@@ -11,6 +11,7 @@ import { stripLocalePrefix, withLocalePath } from "../lib/i18n";
 import "./studio-navigation.css";
 import "./internal-theme.css";
 import "./studio-pages.css";
+import "./panel-kit.css";
 import {ChevronDownIcon,UserIcon,SettingsIcon,ShieldIcon} from "./components/FoturaIcons";
 import StudioTools from "./StudioTools";
 import AvisosFotura from "./components/AvisosFotura";
@@ -225,6 +226,7 @@ export default function MenuFotografo() {
   const itensSecundarios = [
     { rota: "/perfil", label: t("Perfil"), tipo: "perfil", icon: <UserIcon size={17}/> },
     { rota: "/configuracoes", label: t("Configurações"), tipo: "config", icon: <SettingsIcon size={17}/> },
+    { rota: "/dashboard/assinatura", label: t("Planos e assinatura"), tipo: "planos", icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg> },
     { rota: "/ajuda", label: t("Ajuda e feedback"), tipo: "ajuda", icon: <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.83c-.7.26-1 .67-1 1.67M12 17v.01"/></svg> },
   ];
 
@@ -265,7 +267,7 @@ export default function MenuFotografo() {
           {admin && (
             <button
               type="button"
-              className="sn-admin"
+              className="sn-admin" data-tip={t("Administração")}
               title={t("Administração")}
               aria-label={adminNaoLidas > 0
                 ? `${t("Administração")} · ${adminNaoLidas} ${t("Notificações não lidas")}`

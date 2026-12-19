@@ -1,4 +1,5 @@
 "use client";
+import { StatusPill } from "../components/PanelKit";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { publicCoverFont } from "../components/PublicProjectHero";
@@ -56,16 +57,13 @@ const eventTitles: Record<string, string> = {
   cliente_excluido: "Cliente excluído",
   selecao_finalizada: "Seleção finalizada",
 };
-function Picture({ url, onWide }: { url?: string; onWide?: () => void }) {
+function Picture({ url }: { url?: string }) {
   return (
     <span className={s.photo}>
       <ImageIcon size={25} />
       {url && (
         <img
           src={url}
-          onLoad={({ currentTarget }) => {
-            if (currentTarget.naturalWidth > currentTarget.naturalHeight) onWide?.();
-          }}
           alt=""
           onError={(e) => {
             e.currentTarget.hidden = true;
@@ -87,7 +85,6 @@ export default function StudioDelivery({
   const router = useRouter(),
     { locale, t } = useI18n();
   const [finished, select] = useState(false);
-  const [wide, setWide] = useState<Record<string, boolean>>({});
   const [events, setEvents] = useState<EventRow[] | null>(null),
     [failed, fail] = useState(false);
   useEffect(() => {
@@ -159,14 +156,7 @@ export default function StudioDelivery({
       path: "/dashboard/projetos/" + p.id,
     };
   });
-  // Keep the most recent covers that fit in four portrait slots.
-  let remaining = 4;
-  const featured = recent.slice(0, 4).filter(({ id }) => {
-    const span = wide[id] ? 2 : 1;
-    if (span > remaining) return false;
-    remaining -= span;
-    return true;
-  });
+  const featured = recent.slice(0, 3);
   const done = recent.filter((p) => p.state === "entregue").length;
   const queue = recent.filter((p) => (p.state === "entregue") === finished);
   function activityPath(e: EventRow) {
@@ -187,16 +177,11 @@ export default function StudioDelivery({
           {featured.map((p) => (
             <button
               key={p.id}
-              data-wide={!!wide[p.id]}
               onClick={() => go(p.path)}
               aria-label={t("Abrir projeto") + " " + p.nome}
             >
-              <Picture url={p.capaUrl} onWide={() =>
-                setWide((prev) => prev[p.id] ? prev : { ...prev, [p.id]: true })
-              } />
-              <span className={s.stage} data-state={p.state}>
-                {t(labels[p.state])}
-              </span>
+              <Picture url={p.capaUrl} />
+              <StatusPill className={s.stage} status={labels[p.state]}>{t(labels[p.state])}</StatusPill>
               <div className={s.label}>
                 <strong>{p.nome}</strong>
                 <small>
