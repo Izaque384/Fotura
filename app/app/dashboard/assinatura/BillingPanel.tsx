@@ -230,9 +230,9 @@ export default function BillingPanel() {
             <div className="subscription-top"><div><div className="bill-ey">Sua assinatura</div><div className="subscription-plan">{planoAtual.nome}</div></div><StatusPill status={statusRestrito?"Cancelado":status?.status==="past_due"?"Pendente":rotuloStatusAtual}>{rotuloStatusAtual}</StatusPill></div>
             <p className="subscription-desc">{planoAtual.descricao}</p>
             <div className="subscription-meta">
-              <span className="meta-chip"><strong>Armazenamento</strong>{limite(planoAtual.limites.armazenamentoGb," GB")}</span>
-              {gerenciadaStripe && <span className="meta-chip"><strong>Cobrança</strong>Stripe</span>}
-              {dataPeriodoFim && <span className="meta-chip"><strong>{status?.cancelarNoFim?"Encerra em":"Próximo ciclo"}</strong>{dataPeriodoFim}</span>}
+              <span className="meta-chip"><strong>Armazenamento</strong>{" "}{limite(planoAtual.limites.armazenamentoGb," GB")}</span>
+              {gerenciadaStripe && <span className="meta-chip"><strong>Cobrança</strong>{" "}Stripe</span>}
+              {dataPeriodoFim && <span className="meta-chip"><strong>{status?.cancelarNoFim?"Encerra em":"Próximo ciclo"}</strong>{" "}{dataPeriodoFim}</span>}
             </div>
             {gerenciadaStripe && <div className="subscription-actions"><PanelButton className="manage-btn" disabled={Boolean(processando)} onClick={()=>void gerenciar()}>{processando==="portal"?"Abrindo…":"Gerenciar assinatura"}</PanelButton></div>}
           </div>
@@ -251,12 +251,12 @@ export default function BillingPanel() {
             {ehAtual ? <span className="current-plan-tag">SEU PLANO</span> : codigo==="profissional" ? <span className="recommended">RECOMENDADO</span> : null}
             <div className="plan-name">{p.nome}</div><div className="plan-desc">{p.descricao}</div>
             <div className="price-row"><span className="price">{dinheiro(approvedMonthlyPrice(codigo, currency), currency)}</span><span className="month">/mês</span></div>
-            <div className="storage-size"><strong>{limite(p.limites.armazenamentoGb," GB")}</strong><span>de armazenamento</span></div>
+            <div className="storage-size"><strong>{limite(p.limites.armazenamentoGb," GB")}</strong>{" "}<span>de armazenamento</span></div>
             <ul className="features">
               <li><CheckIcon size={14}/>Galerias ativas ilimitadas</li>
               <li><CheckIcon size={14}/>Fotos por galeria ilimitadas</li>
               <li><CheckIcon size={14}/>Clientes ilimitados</li>
-              <li><CheckIcon size={14}/>Até {limite(p.limites.uploadMensalGb," GB")} de envios por mês (uso justo)</li>
+              <li><CheckIcon size={14}/><span>{`Até ${limite(p.limites.uploadMensalGb," GB")} de envios por mês (uso justo)`}</span></li>
               <li><CheckIcon size={14}/>Convites e avisos de entrega por e-mail</li>
               <li><CheckIcon size={14}/>Prova, comentários, senha e entrega final</li>
               <li><CheckIcon size={14}/>{codigo==="essencial"?"Hero Minimal com logo, nome e cor":"Heroes Minimal, Premium e Tech"}</li>

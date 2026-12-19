@@ -1,5 +1,6 @@
 "use client";
 
+import { visibleActivity, eventTime } from "../presentation";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase-client";
@@ -70,7 +71,7 @@ export default function AtividadePage() {
         setCarregando(false);
         return;
       }
-      setItens((data ?? []) as Atividade[]);
+      setItens(((data ?? []) as Atividade[]).filter(visibleActivity));
       setCarregando(false);
     })();
     return () => { ativo = false; };
@@ -154,7 +155,7 @@ export default function AtividadePage() {
           const Simbolo=item.entidade==="galeria"?GridIcon:item.entidade==="cliente"?UserIcon:CheckIcon;
           return <Fragment key={item.id}>
             {(!index || dia(item.criado_em)!==dia(filtrados[index-1].criado_em)) && <h2 className="panel-day">{dia(item.criado_em)}</h2>}
-            <article className={"row"+(navegavel?" click":"")} onClick={()=>navegavel&&abrir(item)} role={navegavel?"button":undefined} tabIndex={navegavel?0:undefined} onKeyDown={(e)=>{if(navegavel&&(e.key==="Enter"||e.key===" ")){e.preventDefault();abrir(item)}}}><div className="icon" aria-hidden="true"><Simbolo size={16}/></div><div><div className="title">{ROTULOS[item.acao] ?? "Atividade registrada"}</div><div className="meta">{descricao(item)}</div></div><div className="right"><div className="time">{relativo(item.criado_em)}</div><div className="actor">{ator(item)}</div></div></article></Fragment>
+            <article className={"row"+(navegavel?" click":"")} onClick={()=>navegavel&&abrir(item)} role={navegavel?"button":undefined} tabIndex={navegavel?0:undefined} onKeyDown={(e)=>{if(navegavel&&(e.key==="Enter"||e.key===" ")){e.preventDefault();abrir(item)}}}><div className="icon" aria-hidden="true"><Simbolo size={16}/></div><div><div className="title">{ROTULOS[item.acao] ?? "Atividade registrada"}</div><div className="meta">{descricao(item)}</div></div><div className="right"><div className="time">{relativo(item.criado_em)} · {eventTime(item.criado_em)}</div><div className="actor">{ator(item)}</div></div></article></Fragment>
         })}
       </section>
     </div>

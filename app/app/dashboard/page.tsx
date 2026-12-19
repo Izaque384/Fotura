@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 
-import { diasAteDataCalendario } from "../../lib/date-only";
 import { inscreverPush } from "../../lib/push-client";
 import StudioDelivery from "./StudioDelivery";
 import MenuFotografo from "../MenuFotografo";
@@ -56,7 +55,6 @@ if(caminhosProjetos.length){
  const graficos=calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos);
  const nomeUnidade=visaoGraficos==="projetos"?"projeto":"galeria";
  const pluralUnidade=visaoGraficos==="projetos"?"projetos":"galerias";
- const pendentesLista=galerias.filter(g=>g.etapa==="prova"&&!selecoes[g.id]?.finalizada).sort((a,b)=>(selecoes[b.id]?.atualizadoEm??b.criadoEm??"").localeCompare(selecoes[a.id]?.atualizadoEm??a.criadoEm??"")).slice(0,2);
   const indisponivel = erro && !projetosMetricos.length && !galerias.length;
   return (
     <div className="dash mf-shift ft-overview-premium">
@@ -73,7 +71,6 @@ if(caminhosProjetos.length){
         {!indisponivel && <Metrics loading={carregando}>
           <Metric label="Projetos" value={projetosMetricos.length}/>
           <Metric label="Galerias" value={galerias.length}/>
-          <Metric label="Seleções aguardando cliente" value={pendentes}/>
         </Metrics>}
         {erro && (
           <div className="studio-error" role="alert">
@@ -88,52 +85,12 @@ if(caminhosProjetos.length){
             </div>
           ) : (
             !indisponivel && (
-              <StudioDelivery projects={projetosRecentes} folders={galerias} selections={selecoes}/>
+              <StudioDelivery projects={projetosRecentes} folders={galerias} selections={selecoes}>
+                <DashboardActionCenter waiting={pendentes>0 || Boolean(erro)} />
+              </StudioDelivery>
             )
           )}
-          <aside className="studio-side" aria-label="Rotina do estúdio">
-            <DashboardActionCenter waiting={carregando || pendentes>0 || Boolean(erro)} />
-            {!carregando && !indisponivel && (
-              <section className="studio-waiting">
-                <div className="studio-heading">
-                  <h2>Seleções aguardando cliente</h2>
-                  <span>{pendentes}</span>
-                </div>
-                {pendentesLista.length === 0 ? (
-                  <p>Nenhuma seleção aguardando cliente.</p>
-                ) : (
-                  pendentesLista.map((g) => {
-                    const dias = diasAteDataCalendario(g.linkAte);
-                    const s = selecoes[g.id],
-                      comentarios = Object.values(s?.comentarios ?? {}).filter((x) => x?.trim()).length;
-                    return (
-                      <div className="studio-proof" key={g.id}>
-                        <div className="list-cover">
-                          {g.capaUrl ? <img src={g.capaUrl} alt="" onError={hideBrokenCover} /> : null}
-                          <CoverIcon />
-                        </div>
-                        <div>
-                          <strong>{g.titulo}</strong>
-                          <p>
-                            {s
-                              ? `${s.fotos.length} escolhida${s.fotos.length === 1 ? "" : "s"} · ${comentarios} comentário${comentarios === 1 ? "" : "s"}`
-                              : "Aguardando primeira interação do cliente"}
-                          </p>
-                          {dias !== null && dias >= 0 && dias <= 7 && (
-                            <p>
-                              {dias === 0
-                                ? "Link vence hoje"
-                                : `Link vence em ${dias} dia${dias === 1 ? "" : "s"}`}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </section>
-            )}
-          </aside>
+          {(carregando || indisponivel) && <DashboardActionCenter waiting />}
           {!carregando && !indisponivel && (
             <section className="overview-section" aria-labelledby="panorama">
               <div className="studio-heading">
@@ -208,26 +165,5 @@ if(caminhosProjetos.length){
         </div>
       </main>
     </div>
-  );
-}
-
-function hideBrokenCover(event: React.SyntheticEvent<HTMLImageElement>) {
-  event.currentTarget.hidden = true;
-}
-function CoverIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="28"
-      height="28"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
-      <rect x="3" y="4" width="18" height="16" rx="3" />
-      <circle cx="9" cy="10" r="1.5" />
-      <path d="m4 18 5-4 3 2 4-5 5 6" />
-    </svg>
   );
 }

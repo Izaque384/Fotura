@@ -298,7 +298,7 @@ export default function PerfilPage() {
               <button type="button" aria-pressed={heroEstilo==="tech"} className={"style-btn"+(heroEstilo==="tech"?" on":"")+(!podePremiumTech?" locked":"")} disabled={!podeHeroEstudio} onClick={()=>escolherEstilo("tech")}><span className="style-visual visual-modern" aria-hidden="true"><i/><b/><em/></span><span className="style-copy"><strong>Moderno</strong><small>Título à direita</small></span><span className="style-indicator" aria-hidden="true">{heroEstilo==="tech"?"✓":""}</span>{!podePremiumTech&&<span className="pro-tag">Só prévia</span>}</button>
             </div>
 
-            <div className="plan-note">Plano {planoNome}. {podePremiumTech?"Os três estilos estão disponíveis.":podeHeroEstudio?"Editorial e Moderno podem ser vistos na prévia, mas exigem Profissional ou Studio para aplicar.":"A apresentação personalizada começa no plano Essencial."}</div>
+            <div className="plan-note"><span>{`Plano ${planoNome}. `}{podePremiumTech?"Os três estilos estão disponíveis.":podeHeroEstudio?"Editorial e Moderno podem ser vistos na prévia, mas exigem Profissional ou Studio para aplicar.":"A apresentação personalizada começa no plano Essencial."}</span></div>
 
             <div className="photo-feature">
               <div><strong>Usar a foto de capa do projeto como fundo</strong><p>{podeFotoHero?"O nome do estúdio aparece no topo. O logotipo acompanha a grade de fotos.":"Disponível nos planos Profissional e Studio. A foto é escolhida nas configurações do projeto."}</p></div>

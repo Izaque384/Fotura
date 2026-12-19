@@ -1,4 +1,6 @@
 "use client";
+import { diasAteDataCalendario } from "../../lib/date-only";
+import { eventTime, visibleActivity } from "./presentation";
 import { StatusPill } from "../components/PanelKit";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -24,7 +26,7 @@ type Project = ProjetoGrafico & {
   capaUrl?: string;
   atualizadoEm: string | null;
 };
-type Folder = PastaGrafico & { capaUrl?: string; count?: number };
+type Folder = PastaGrafico & { titulo: string; linkAte:string|null; capaUrl?: string; count?: number };
 const labels = {
   entregue: "Entregue",
   aguardando: "Em seleção",
@@ -77,13 +79,16 @@ export default function StudioDelivery({
   projects,
   folders,
   selections,
+  children,
 }: {
+  children?: React.ReactNode;
   projects: Project[];
   folders: Folder[];
-  selections: Record<string, { finalizada: boolean; fotos: string[] }>;
+  selections: Record<string, { finalizada: boolean; fotos: string[]; comentarios:Record<string,string> }>;
 }) {
   const router = useRouter(),
     { locale, t } = useI18n();
+  const [expanded, expand] = useState(false);
   const [finished, select] = useState(false);
   const [events, setEvents] = useState<EventRow[] | null>(null),
     [failed, fail] = useState(false);
@@ -98,7 +103,7 @@ export default function StudioDelivery({
         .limit(4);
       if (!active) return;
       if (error) fail(true);
-      else setEvents((data ?? []) as EventRow[]);
+      else setEvents(((data ?? []) as EventRow[]).filter(visibleActivity));
     }
     load().catch(() => {
       if (active) fail(true);
@@ -110,6 +115,20 @@ export default function StudioDelivery({
   function go(path: string) {
     router.push(withLocalePath(path, locale));
   }
+  function pendingInfo(folder:Folder) {
+    const selection = selections[folder.id];
+    const comments = Object.values(selection?.comentarios ?? {}).filter(x=>x?.trim()).length;
+    const days = diasAteDataCalendario(folder.linkAte);
+    const deadline = days !== null && days >= 0 && days <= 7
+      ? days===0 ? "Link vence hoje" : `Link vence em ${days} dia${days===1?"":"s"}` : "";
+    const summary = selection
+      ? `${selection.fotos.length} escolhida${selection.fotos.length===1?"":"s"} · ${comments} comentário${comments===1?"":"s"}`
+      : "Aguardando primeira interação do cliente";
+    return [summary, deadline].filter(Boolean).join(" · ");
+  }
+  const pending = (f:Folder) => f.etapa==="prova" && !selections[f.id]?.finalizada;
+  const projectIds = new Set(projects.map(p=>p.id));
+  const standalone = folders.filter(f=>pending(f) && (!f.projetoId || !projectIds.has(f.projetoId)));
   const grouped = new Map<string, Folder[]>();
   for (const f of folders)
     if (f.projetoId) {
@@ -124,10 +143,6 @@ export default function StudioDelivery({
       group.length && group.every((g) => g.count != null)
         ? group.reduce((n, g) => n + (g.count ?? 0), 0)
         : null;
-    const selected = group.reduce(
-      (n, g) => n + (selections[g.id]?.fotos.length ?? 0),
-      0,
-    );
     const date = p.atualizadoEm || p.criadoEm;
     const updated = date
       ? new Date(date).toLocaleDateString(locale === "pt" ? "pt-BR" : locale, {
@@ -139,12 +154,7 @@ export default function StudioDelivery({
       count === null
         ? group.length + " " + t(group.length === 1 ? "galeria" : "galerias")
         : count + " " + t(count === 1 ? "foto" : "fotos");
-    const text =
-      state === "aguardando" && selected
-        ? selected +
-          " " +
-          t(selected === 1 ? "foto selecionada" : "fotos selecionadas")
-        : t(actions[state]);
+    const text = t(actions[state]);
     return {
       ...p,
       state,
@@ -158,7 +168,8 @@ export default function StudioDelivery({
   });
   const featured = recent.slice(0, 3);
   const done = recent.filter((p) => p.state === "entregue").length;
-  const queue = recent.filter((p) => (p.state === "entregue") === finished);
+  const queue = recent.filter((p) => (p.state === "entregue") === finished)
+    .sort((a,b)=> Number(b.group.some(pending))-Number(a.group.some(pending)));
   function activityPath(e: EventRow) {
     if (e.entidade === "cliente" && e.acao !== "cliente_excluido")
       return "/dashboard/clientes";
@@ -211,14 +222,14 @@ export default function StudioDelivery({
               <button
                 key={title}
                 aria-pressed={finished === !!i}
-                onClick={() => select(!!i)}
+                onClick={() => {select(!!i); expand(false)}}
               >
-                {t(title)} <span>{i ? done : recent.length - done}</span>
+                {t(title)} <span>{i ? done : recent.length - done + standalone.length}</span>
               </button>
             ))}
           </div>
           <div data-studio-list="" className={s.queue}>
-            {queue.slice(0, 3).map((p) => (
+            {queue.slice(0, expanded ? queue.length : 3).map((p) => (
               <button
                 key={p.id}
                 onClick={() =>
@@ -238,12 +249,19 @@ export default function StudioDelivery({
                     {p.group.length}{" "}
                     {t(p.group.length === 1 ? "galeria" : "galerias")}
                   </small>
+                  {p.group.filter(pending).map(folder=><small className={s.pending} key={folder.id}>
+                    {folder.titulo!==p.nome && folder.titulo+" · "}{pendingInfo(folder)}
+                  </small>)}
                 </div>
                 <span>{p.text}</span>
                 <ChevronRightIcon size={17} />
               </button>
             ))}
-            {!queue.length && (
+            {!finished && standalone.map(folder=><button key={folder.id} onClick={()=>go("/dashboard/selecoes?galeria="+encodeURIComponent(folder.id))}>
+              <Picture url={folder.capaUrl}/><div><strong>{folder.titulo}</strong><small className={s.pending}>{pendingInfo(folder)}</small></div>
+              <ChevronRightIcon size={17}/>
+            </button>)}
+            {!queue.length && (finished || !standalone.length) && (
               <p>
                 {finished
                   ? "Nenhum projeto entregue."
@@ -251,6 +269,8 @@ export default function StudioDelivery({
               </p>
             )}
           </div>
+          {queue.length>3 && <button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"Mostrar menos":"Mostrar mais"}</button>}
+          {children}
         </section>
         <section>
           <div className={s.heading}>
@@ -289,7 +309,7 @@ export default function StudioDelivery({
                       {new Date(e.criado_em).toLocaleDateString(
                         locale === "pt" ? "pt-BR" : locale,
                         { day: "numeric", month: "short" },
-                      )}
+                      )} · {eventTime(e.criado_em)}
                     </time>
                   </button>
                 );

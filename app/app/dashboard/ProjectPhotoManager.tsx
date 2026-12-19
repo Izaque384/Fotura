@@ -1,4 +1,5 @@
 "use client";
+import { photoLabel } from "./presentation";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useStudioDialog} from "../components/useStudioDialog";
 import {CheckIcon, CloseIcon} from "../components/FoturaIcons";
@@ -10,7 +11,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  const dialog = useStudioDialog<HTMLElement>(true);
  const supabase=useMemo(()=>createClient(),[]);
  const [pasta,setPasta]=useState(pastaInicial),[destino,setDestino]=useState(""),[fotos,setFotos]=useState<Foto[]>([]),[selecionadas,setSelecionadas]=useState<string[]>([]);
- const [alterou,setAlterou]=useState(false),[carregando,setCarregando]=useState(false),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
+ const [alterou,setAlterou]=useState(false),[carregando,setCarregando]=useState(true),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
  const origem=pastas.find(x=>x.id===pasta);const destinos=pastas.filter(x=>x.id!==pasta&&x.etapa==="prova");
  async function token(){return (await supabase.auth.getSession()).data.session?.access_token??""}
  const selecionadasSet=useMemo(()=>new Set(selecionadas),[selecionadas]);
@@ -57,11 +58,13 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
   <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
    <header><div><h2>Gerenciar fotos</h2><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{x.titulo} · {x.qtd} fotos</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
-   <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : `${selecionadas.length} de ${fotos.length} selecionadas`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
+   <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : origem?.etapa==="entrega"
+     ? `${origem.qtd} fotos na galeria publicada · ${fotos.length} carregadas para organização · ${selecionadas.length} selecionadas`
+     : `${selecionadas.length} de ${proximo===null&&!erro?fotos.length:origem?.qtd??fotos.length} selecionadas${proximo!==null?" · "+fotos.length+" carregadas":""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
    {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação está bloqueada para preservar os arquivos do cliente.</p>}
    {aviso&&<p className={"ft-photo-message"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</p>}
    <div className="ft-photo-grid" aria-busy={carregando}>
-    {fotos.map(f=><button className={"ft-photo-tile"+(selecionadasSet.has(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadasSet.has(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadasSet.has(f.nome)&&<CheckIcon size={14}/>}</span><span title={f.nome}>{f.nome}</span></div></button>)}
+    {fotos.map((f,index)=><button className={"ft-photo-tile"+(selecionadasSet.has(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadasSet.has(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadasSet.has(f.nome)&&<CheckIcon size={14}/>}</span><span title={photoLabel(f.nome,index)}>{photoLabel(f.nome,index)}</span></div></button>)}
     {!carregando&&!erro&&!fotos.length&&<p>Nenhuma foto nesta galeria.</p>}
    </div>
    {proximo!==null&&<button className="ft-photo-more" type="button" disabled={carregando||busy} onClick={()=>void listar(pasta,proximo)}>{carregando?"Carregando…":"Carregar mais fotos"}</button>}

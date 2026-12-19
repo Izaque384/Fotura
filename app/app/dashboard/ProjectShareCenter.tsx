@@ -3,7 +3,7 @@ import {useEffect} from "react";
 
 type Pasta={id:string;titulo:string;visivel:boolean;etapa:string;qtd:number};
 type Props={
- aberto:boolean;fechar:()=>void;nome:string;url:string;cliente:string|null;galeriaUnica?:boolean;
+ aberto:boolean;fechar:()=>void;nome:string;url:string;displayUrl:string;cliente:string|null;galeriaUnica?:boolean;
  protegido:boolean;linkAte:string|null;prova:boolean;downloadAtivo:boolean;
  downloadIndividual:boolean;downloadCompleto:boolean;downloadTamanho:"web"|"original";
  downloadPin:boolean;pastas:Pasta[];copiar:()=>void;configurar:()=>void;
@@ -33,7 +33,7 @@ export default function ProjectShareCenter(p:Props){
     {expirado&&<p className="ft-share-warning">O link expirou. Atualize a validade nas configurações.</p>}
     {vazias.length>0&&<p className="ft-share-warning">{p.galeriaUnica?"A galeria ainda não tem fotos.":`${vazias.length} galeria(s) pública(s) ainda não têm fotos.`}</p>}
     {!p.downloadAtivo&&<p className="ft-share-note">Os downloads estão desativados. Você pode habilitá-los nas configurações.</p>}
-    <label className="ft-share-link">{p.galeriaUnica?"LINK DA GALERIA":"LINK DO PROJETO"}<input value={p.url} readOnly onFocus={e=>e.currentTarget.select()}/></label>
+    <label className="ft-share-link">{p.galeriaUnica?"LINK DA GALERIA":"LINK DO PROJETO"}<input value={p.displayUrl} readOnly onFocus={e=>e.currentTarget.select()}/></label>
     <div className="ft-share-actions"><button className="secondary" onClick={p.configurar}>Configurações</button><button className="secondary" disabled={!p.url} onClick={()=>window.open(p.url,"_blank","noopener,noreferrer")}>Ver como cliente</button><button className="primary" onClick={p.copiar} disabled={!pronto}>Copiar link</button></div>
     <div className="ft-share-channels"><a href={whatsapp} target="_blank" rel="noreferrer" aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>WhatsApp ↗</a><a href={email} aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>E-mail ↗</a></div>
    </section>

@@ -688,7 +688,7 @@ export default function ClientesPage() {
                     {!projetosDoSelecionado.length && <p className="ftc-muted">Nenhum projeto vinculado a este cliente.</p>}
                     {projetosDoSelecionado.map((p) => (
                       <button key={p.id} type="button" className="ftc-work-item" onClick={() => abrirProjeto(p.id)}>
-                        <div><strong>{p.nome}</strong><small>Atualizado em {dataCurta(p.atualizado_em)}</small></div><span>›</span>
+                        <div><strong>{p.nome}</strong><small>{`Atualizado em ${dataCurta(p.atualizado_em)}`}</small></div><span>›</span>
                       </button>
                     ))}
                   </section>

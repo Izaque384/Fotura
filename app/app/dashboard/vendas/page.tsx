@@ -37,7 +37,7 @@ function dinheiro(centavos:number){
 }
 function dataCurta(valor:string|null){
   if(!valor)return "—";
-  return new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"short"}).format(new Date(valor));
+  return new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"medium"}).format(new Date(valor));
 }
 function statusLabel(status:Venda["status"]){
   return status==="pago"?"Pago":status==="pendente"?"Pendente":status==="cancelado"?"Cancelado":"Falhou";
@@ -157,7 +157,7 @@ export default function VendasPage(){
           <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>
           <div className="sales-small">{dataCurta(v.pago_em||v.criado_em)}</div>
           <div className="sales-actions">
-            <PanelButton className="sales-action" primary={statusLabel(v.status)==="Falhou"} onClick={()=>setVendaDetalhes(v.id)}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
+            <PanelButton className="sales-action" onClick={()=>setVendaDetalhes(v.id)}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
             <PanelButton className="sales-action" primary={v.status==="pago"} onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</PanelButton>
             <PanelButton className="sales-action" onClick={()=>window.open(`/g/${v.galeria}`,"_blank","noopener,noreferrer")}>Galeria</PanelButton>
           </div>

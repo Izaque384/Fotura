@@ -594,3 +594,7 @@
   .board .featured button {scroll-snap-align:start;height:clamp(245px,76cqw,350px)}
   .board .work {grid-template-columns:minmax(0,1fr);gap:20px}
 }
+.board .work .queue .pending {display:block;white-space:normal;overflow:visible;line-height:1.5}
+.board .feed time {flex-shrink:0;max-width:9em;text-align:right}
+.board .work .queue + :global(.studio-actions),
+.board .work button + :global(.studio-actions) {margin-top:24px}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelButton } from "../components/PanelKit";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import StudioHeader from "../components/StudioHeader";
@@ -274,7 +275,7 @@ export default function AjudaPage() {
             </div>
             <div className="support-strip">
               <div className="support-copy"><strong>Não encontrou o que precisava?</strong><span>Envie o problema com o máximo de contexto possível. Se necessário, entraremos em contato pelo e-mail da sua conta.</span></div>
-              <button type="button" className="support-btn" onClick={abrirSuporte}>Falar com suporte</button>
+              <PanelButton primary className="support-btn" onClick={abrirSuporte}>Falar com suporte</PanelButton>
             </div>
           </div>
         </section>
@@ -340,7 +341,7 @@ export default function AjudaPage() {
 
               <div className="form-footer">
                 <div className="context" title={origem}><span className="context-dot"/><span>Contexto técnico da página incluído automaticamente</span></div>
-                <button className="submit" disabled={enviando||assunto.trim().length<3||mensagem.trim().length<10} type="submit">{enviando?"Enviando…":"Enviar mensagem"}</button>
+                <PanelButton primary className="submit" disabled={enviando||assunto.trim().length<3||mensagem.trim().length<10} type="submit">{enviando?"Enviando…":"Enviar mensagem"}</PanelButton>
               </div>
             </form>
 

@@ -268,23 +268,22 @@ export default function MenuFotografo() {
             <button
               type="button"
               className="sn-admin" data-tip={t("Administração")}
-              title={t("Administração")}
               aria-label={adminNaoLidas > 0
                 ? `${t("Administração")} · ${adminNaoLidas} ${t("Notificações não lidas")}`
                 : t("Administração")}
               onClick={()=>router.push("/admin")}
             >
-              <ShieldIcon size={20}/>
+              <ShieldIcon size={20}/><span className="sn-admin-label">Admin</span>
               {adminNaoLidas > 0 && <span className="sn-admin-dot" aria-hidden="true"/>}
             </button>
           )}
-          <button title={t("Pesquisar no Fotura")} aria-label={t("Pesquisar no Fotura")} onClick={()=>setPanel("search")}>
+          <button data-tip={t("Pesquisar no Fotura")} aria-label={t("Pesquisar no Fotura")} onClick={()=>setPanel("search")}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
           </button>
-          <button title={t(night?"Tema claro":"Tema escuro")} aria-label={t(night?"Tema claro":"Tema escuro")} onClick={()=>{setNight(!night);try{localStorage.setItem("fotura:studio-theme",night?"light":"dark")}catch{}}}>
+          <button data-tip={t(night?"Tema claro":"Tema escuro")} aria-label={t(night?"Tema claro":"Tema escuro")} onClick={()=>{setNight(!night);try{localStorage.setItem("fotura:studio-theme",night?"light":"dark")}catch{}}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={night?"M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1":"M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"}/></svg>
           </button>
-          <button className="sn-alert" aria-label={t("Notificações")} title={t("Notificações")} aria-expanded={panel==="alerts"} onClick={()=>setPanel("alerts")}>
+          <button className="sn-alert" aria-label={t("Notificações")} data-tip={t("Notificações")} aria-expanded={panel==="alerts"} onClick={()=>setPanel("alerts")}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
             {selecoesNaoLidas>0 && <i className="sn-admin-dot"/>}
           </button>

@@ -115,7 +115,7 @@ export default function ProjetosPage(){
        <div className="project-cover">{p.capaUrl?<img src={p.capaUrl} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.hidden=true}}/>:null}<FolderIcon/></div>
        <div className="project-copy">
          <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span><StatusPill className="project-stage">{estado.rotulo}</StatusPill></div>
-         <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span><span>Atualizado {dataCurta(p.atualizado_em)}</span></div>
+         <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span><span>{`Atualizado ${dataCurta(p.atualizado_em)}`}</span></div>
        </div>
      </div>
    </Link>;
