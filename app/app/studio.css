@@ -35,7 +35,7 @@ html body .mf-shift[data-studio] {
     gap:16px;
     padding-bottom:24px!important;
     margin:0 0 22px!important;
-    border-bottom:1px solid var(--studio-line);
+    border-bottom:0!important;
   }
   & .studio-page-header>div {min-width:0}
   & .studio-page-title {display:flex;align-items:center;gap:12px}

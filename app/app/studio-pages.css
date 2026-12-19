@@ -13,7 +13,7 @@ html body .mf-shift:has(> .studio-navigation):is(.ft-overview-premium,[data-stud
   & :is(.studio-head,.studio-page-header) {
     display:flex!important; justify-content:space-between; align-items:flex-start!important;
     gap:16px; min-height:0!important; padding:0 0 var(--page-space)!important;
-    margin:0 0 var(--page-space)!important; border-bottom:1px solid var(--sn-rule)!important;
+    margin:0 0 var(--page-space)!important; border-bottom:0!important;
   }
   & :is(.studio-head,.studio-page-title) h1 {
     font:640 clamp(28px,2.6vw,38px)/1.16 var(--page-type)!important;
