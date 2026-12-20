@@ -564,7 +564,7 @@ html body .mf-shift .studio-page-header {
 }
 html body .mf-shift:has(> .studio-navigation)::before,
 html body .mf-shift > .studio-navigation::before {content:none!important}
-.cfg .gallery-defaults {display:block!important;color:var(--sn-ink)}
+.profile .gallery-defaults {display:block!important;color:var(--sn-ink)}
 .gallery-defaults summary {cursor:pointer;font-size:16px;font-weight:600}
 .gallery-options {display:grid;justify-items:start;gap:16px;padding-top:18px;font-size:14px}
 .gallery-options p {color:var(--sn-sub);margin:0}

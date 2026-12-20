@@ -266,3 +266,18 @@ html, body, body * { caret-color: transparent !important; }
 body :is(input, textarea, :read-write, [contenteditable="true"] *) {
   caret-color: auto !important;
 }
+
+/* Important declarations in a layer also override unlayered legacy panel styles. */
+@layer fotura-panel-flat {
+  :is(.mf-shift,.admin-console,.studio-navigation,.ft-drawer-overlay) {
+    &, & *, &::before, &::after, & *::before, & *::after {
+      box-shadow:none!important;
+      text-shadow:none!important;
+    }
+    & :focus-visible {
+      outline:2px solid var(--sn-accent,#5b41dd)!important;
+      outline-offset:3px!important;
+    }
+    & :is(.sn-admin-dot,.sn-dot) {outline:2px solid var(--sn-paper,#fff)}
+  }
+}

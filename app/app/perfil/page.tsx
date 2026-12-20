@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import StudioHeader from "../components/StudioHeader";
+import GalleryDefaults from "./GalleryDefaults";
 import MenuFotografo from "../MenuFotografo";
 import { useI18n } from "../components/I18nProvider";
 import { withLocalePath } from "../../lib/i18n";
@@ -201,6 +202,7 @@ export default function PerfilPage() {
           </footer>
         </section>
       </div>
+      <GalleryDefaults/>
     </div>
   </main>;
 }

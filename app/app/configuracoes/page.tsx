@@ -2,7 +2,6 @@
 
 import { PanelButton, StatusPill } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
-import GalleryDefaults from "./GalleryDefaults";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
@@ -235,7 +234,6 @@ export default function ConfiguracoesPage() {
           </div>
         </section>
 
-        <GalleryDefaults/>
       </div>
 
       <h2 id="seguranca" className="section-label">Segurança e conta</h2>

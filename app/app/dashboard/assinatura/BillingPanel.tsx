@@ -218,6 +218,21 @@ export default function BillingPanel() {
       @media(max-width:1100px){.plans{grid-template-columns:1fr 1fr}.plan:last-child{grid-column:1/-1}}
       @media(max-width:980px){.bill-page{padding-left:5vw}.overview{grid-template-columns:1fr}.plans{grid-template-columns:1fr}.plan:last-child{grid-column:auto}.plan{min-height:0}}
       @media(max-width:640px){.bill-page{padding:78px 16px 60px}.bill-h1{font-size:25px}.plans-head{align-items:flex-start;flex-direction:column}.subscription,.usage,.plan{padding:16px}.subscription-top{align-items:flex-start}.subscription-meta{gap:6px}.plan-desc{min-height:0}}
+      .bill-page .billing-summary {
+        display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+        margin-bottom:24px;padding:clamp(18px,2vw,28px);gap:clamp(20px,2.5vw,36px);
+      }
+      .billing-summary>div {min-width:0}
+      .billing-summary .billing-consumption {padding-left:clamp(20px,2.5vw,36px);border-left:1px solid var(--sn-rule)}
+      .billing-summary .subscription-top,.billing-summary .meter-head {flex-wrap:wrap;gap:6px}
+      .billing-summary .usage-head {margin:0 0 14px}
+      .billing-summary .meter {margin:0 0 12px}
+      .billing-summary .meter:last-child {margin:0}
+      .billing-summary .usage-caption {margin:8px 0 0;line-height:1.5}
+      @media(max-width:820px){
+        .bill-page .billing-summary {grid-template-columns:minmax(0,1fr);gap:16px}
+        .billing-summary .billing-consumption {border:0;border-top:1px solid var(--sn-rule);padding:16px 0 0}
+      }
     `}</style>
     <div className="bill-wrap">
       <div className="studio-page-title"><h1>Planos e assinatura</h1></div>
@@ -225,19 +240,18 @@ export default function BillingPanel() {
       {erro && <div className="bill-notice err">{erro}</div>}
       {avisoCobranca && <div className="bill-notice warn">{avisoCobranca}</div>}
       {carregando ? <div className="loading" role="status">Carregando assinatura…</div> : <>
-        <section className="overview">
-          <div className="bill-card subscription">
+        <section className="bill-card billing-summary" aria-label="Assinatura e uso da conta">
+          <div className="billing-current">
             <div className="subscription-top"><div><div className="bill-ey">Sua assinatura</div><div className="subscription-plan">{planoAtual.nome}</div></div><StatusPill status={statusRestrito?"Cancelado":status?.status==="past_due"?"Pendente":rotuloStatusAtual}>{rotuloStatusAtual}</StatusPill></div>
             <p className="subscription-desc">{planoAtual.descricao}</p>
-            <div className="subscription-meta">
-              <span className="meta-chip"><strong>Armazenamento</strong>{" "}{limite(planoAtual.limites.armazenamentoGb," GB")}</span>
+            {(gerenciadaStripe||dataPeriodoFim)&&<div className="subscription-meta">
               {gerenciadaStripe && <span className="meta-chip"><strong>Cobrança</strong>{" "}Stripe</span>}
               {dataPeriodoFim && <span className="meta-chip"><strong>{status?.cancelarNoFim?"Encerra em":"Próximo ciclo"}</strong>{" "}{dataPeriodoFim}</span>}
-            </div>
+            </div>}
             {gerenciadaStripe && <div className="subscription-actions"><PanelButton className="manage-btn" disabled={Boolean(processando)} onClick={()=>void gerenciar()}>{processando==="portal"?"Abrindo…":"Gerenciar assinatura"}</PanelButton></div>}
           </div>
-          <div className="bill-card usage">
-            <div className="usage-head"><div className="usage-title">Uso da conta</div><div className="usage-caption">Atualizado com seu consumo real</div></div>
+          <div className="billing-consumption">
+            <div className="usage-head"><div className="usage-title">Uso da conta</div></div>
             <div className="meter"><div className="meter-head"><span>Galerias ativas</span><span>{usage?.uso.galeriasAtivas ?? 0} / {limite(planoAtual.limites.galeriasAtivas)}</span></div><div className="track"><div className="fill" style={{width:`${percentual(usage?.uso.galeriasAtivas ?? 0, planoAtual.limites.galeriasAtivas)}%`}}/></div></div>
             <div className="meter"><div className="meter-head"><span>Clientes</span><span>{usage?.uso.clientes ?? 0} / {limite(planoAtual.limites.clientes)}</span></div><div className="track"><div className="fill" style={{width:`${percentual(usage?.uso.clientes ?? 0, planoAtual.limites.clientes)}%`}}/></div></div>
             <div className="meter"><div className="meter-head"><span>Armazenamento</span><span>{armazenamentoUsado.toLocaleString("pt-BR",{maximumFractionDigits:2})} GB / {limite(planoAtual.limites.armazenamentoGb," GB")}</span></div><div className="track"><div className="fill" style={{width:`${percentual(armazenamentoUsado, planoAtual.limites.armazenamentoGb)}%`}}/></div></div>
