@@ -274,6 +274,12 @@ body :is(input, textarea, :read-write, [contenteditable="true"] *) {
       box-shadow:none!important;
       text-shadow:none!important;
     }
+    /* Legacy glass filters sample the viewport edge as cards scroll past it.
+       Keep backdrop effects only on modal scrims, outside the scrolling content. */
+    & :not(.modal,.closure-modal,.ft-drawer-overlay,.ftc-backdrop,[role="presentation"]) {
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
     & :focus-visible {
       outline:2px solid var(--sn-accent,#5b41dd)!important;
       outline-offset:3px!important;
