@@ -64,11 +64,13 @@ export async function GET(req: NextRequest) {
   let capaUrl: string | null = null;
   if (desbloqueada && !linkExpirado) {
     if (usarFotoCapaPublica && p.capa_galeria_id && p.capa_arquivo) {
+      try {
       const caminhoCapa = await caminhoCapaAtual(
         supabase, String(p.user_id), String(p.capa_galeria_id), String(p.capa_arquivo)
       );
       if (caminhoCapa && (pastas??[]).some(g=>String(g.id)===String(p.capa_galeria_id))) capaUrl = pastaProtegida(String(p.capa_galeria_id))?protectedPhotoUrl(String(p.capa_galeria_id),String(p.capa_arquivo)):await signPrivateMediaUrl(supabase, "fotos", caminhoCapa, 60 * 60);
-    } else if (usarHeroEstudio) {
+      } catch { capaUrl = null; }
+    } else if (usarHeroEstudio && !usarFotoCapaPublica) {
       capaUrl = heroPresetDataUrl(heroCor, heroEstilo);
     }
   }
@@ -113,6 +115,9 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  if(usarFotoCapaPublica && desbloqueada && !linkExpirado && !capaUrl){
+    capaUrl=(pastas??[]).map(g=>miniaturas.get(String(g.id))).find(Boolean)??heroPresetDataUrl(heroCor,heroEstilo);
+  }
   // Nunca assinar ou revelar fotografias antes da senha e da validade do link.
   // Também não exibir arquivos de pastas que foram ocultadas após a configuração.
   const abertura = lerAbertura(p.abertura_config);

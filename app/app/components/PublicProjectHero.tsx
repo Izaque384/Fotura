@@ -15,7 +15,7 @@ export const publicCoverFont = Bodoni_Moda({
 
 type PublicProjectHeroProps = {
   color: string;
-  imageUrl: string | null;
+  imageUrl: string | null; fallbackUrl?:string|null;
   studioName: string | null;
   title: string;
   description: string | null;
@@ -37,7 +37,7 @@ function coverTextColor(color: string) {
 
 export default function PublicProjectHero({
   color,
-  imageUrl,
+  imageUrl,fallbackUrl,
   studioName,
   title,
   description,
@@ -63,7 +63,7 @@ export default function PublicProjectHero({
       {imageUrl && (
         <div
           className="ft-cover-bg"
-          style={{backgroundPosition:a&&(a.x!==50||a.y!==50)?a.x+"% "+a.y+"%":undefined, backgroundImage: `url("${imageUrl}")` }}
+          style={{backgroundPosition:a&&(a.x!==50||a.y!==50)?a.x+"% "+a.y+"%":undefined, backgroundImage: [imageUrl,...(fallbackUrl&&!imageUrl.startsWith("data:")&&fallbackUrl!==imageUrl?[fallbackUrl]:[])].map(url=>`url("${url}")`).join(",") }}
         />
       )}
       {imageUrl&&a?.shade?<div style={{position:"absolute",inset:0,background:"black",opacity:a.shade/100,zIndex:-1}}/>:null}

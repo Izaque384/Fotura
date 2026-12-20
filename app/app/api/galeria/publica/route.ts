@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient();
   const { data: g, error: galeriaError } = await supabase
     .from("galerias")
-    .select("id,user_id,slug,titulo,capa,visivel,prova,limite,prazo,link_ate,tem_senha,etapa,entrega_publicada_em,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,projeto_id")
+    .select("id,user_id,slug,titulo,capa,revisao_sequencia,visivel,prova,limite,prazo,link_ate,tem_senha,etapa,entrega_publicada_em,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,projeto_id")
     .eq("id", galeria)
     .maybeSingle();
 
@@ -106,6 +106,7 @@ export async function GET(req: NextRequest) {
   return json({
     galeria: {
       titulo: (g.titulo as string) || "Galeria",
+      revisaoSequencia:g.revisao_sequencia,
       capa: (g.capa as string | null) ?? null,
       prova: emProva,
       limite: (g.limite as number) ?? 0,

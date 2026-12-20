@@ -13,6 +13,7 @@ export type Perfil={heroAtivo?:boolean;heroEstilo?:import("../../../lib/gallery-
 export type Selecao={fotos:string[];finalizada:boolean;comentarios:Record<string,string>};
 
 export type Meta={
+  revisaoSequencia?:number;
   titulo:string;capa:string|null;prova:boolean;limite:number;prazo:string|null;linkAte:string|null;
   temSenha:boolean;desbloqueada:boolean;linkExpirado:boolean;vendaExtrasAtiva:boolean;
   precoFotoExtraCentavos:number|null;etapa:string;entregaPublicadaEm:string|null;
@@ -30,6 +31,7 @@ export type ProjectClientContext={
 };
 
 export type GallerySignedPayload={
+  revisaoSequencia?:number;
   fotos:Foto[];
   capaUrl:string|null;
   etapa?:string;

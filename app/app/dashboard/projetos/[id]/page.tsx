@@ -1,5 +1,6 @@
 "use client";
 
+import {PanelLoading} from "../../../components/PanelKit";
 import { rawName } from "../../../../lib/raw-preview";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../../components/PanelKit";
 import {readAppearance,defaults} from "../../../../lib/gallery-appearance";
@@ -35,7 +36,7 @@ type Evento={id:number;evento:string;entidade_id:string;detalhes:Record<string,u
 type Preset={id:string;nome:string;config:Record<string,unknown>;criado_em:string;atualizado_em:string};
 type Projeto={
  heroPreview?:{studio:string;variant:"minimal"|"premium"|"tech"|null;color:string;photo:boolean};
- id:string;user_id:string;cliente_id:string|null;nome:string;descricao:string|null;slug:string;modelo:ModeloProjeto|null;capa_galeria_id:string|null;capa_arquivo:string|null;capaUrl:string|null;
+ id:string;user_id:string;cliente_id:string|null;nome:string;descricao:string|null;slug:string;modelo:ModeloProjeto|null;capa_galeria_id:string|null;capa_arquivo:string|null;reservaUrl?:string|null;capaUrl:string|null;
  prova:boolean;limite:number;prazo:string|null;link_ate:string|null;tem_senha:boolean;venda_extras_ativa:boolean;preco_foto_extra_centavos:number|null;
  download_ativo:boolean;download_individual:boolean;download_completo:boolean;download_tamanho:"original"|"web";download_pin_configurado:boolean;
  watermark_ativo:boolean;watermark_texto:string|null;watermark_opacidade:number;assistente_ativo:boolean;abertura_config?:unknown;og_capa_autorizada:boolean;ogCapaUrl?:string|null;shareVersion?:string;criado_em:string;atualizado_em:string;publicRef:string;
@@ -88,12 +89,13 @@ export default function ProjetoWorkspacePage(){
  const[appearance,setAppearance]=useState(defaults);
  const[evento,setEvento]=useState(()=>readEvent(null));
  const[socialCrop,setSocialCrop]=useState<SocialCrop>(()=>({...DEFAULT_SOCIAL_CROP}));
+ const [individual,setIndividual]=useState(false),[zip,setZip]=useState(false);
  const[ogUrl,setOgUrl]=useState<string|null>(null);
  const[capaSocial,setCapaSocial]=useState(false);
 
  async function token(){const{data}=await supabase.auth.getSession();return data.session?.access_token||""}
  function aplicarForm(p:Projeto){
-  setNome(p.nome);setDescricao(p.descricao||"");setClienteId(p.cliente_id||"");setProva(p.prova);setLimite(String(p.limite||0));setPrazo(p.prazo||"");setLinkAte(p.link_ate||"");
+  setIndividual(p.download_ativo&&p.download_individual);setZip(p.download_ativo&&p.download_completo);setNome(p.nome);setDescricao(p.descricao||"");setClienteId(p.cliente_id||"");setProva(p.prova);setLimite(String(p.limite||0));setPrazo(p.prazo||"");setLinkAte(p.link_ate||"");
   setVendaExtras(p.venda_extras_ativa);setPrecoExtra(p.preco_foto_extra_centavos?String((p.preco_foto_extra_centavos/100).toFixed(2)).replace(".",","):"");
   setSenha("");setEditarSenha(false);
   setWatermarkAtivo(Boolean(p.watermark_ativo));setWatermark(readWatermark(p.watermark_texto));setWatermarkOpacidade(watermarkOpacity(p.watermark_opacidade));
@@ -241,6 +243,8 @@ export default function ProjetoWorkspacePage(){
    const access=await token();if(!access)throw new Error("Sua sessão expirou.");
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
    const body:Record<string,unknown>={
+    ...((individual!==Boolean(dados.projeto.download_ativo&&dados.projeto.download_individual)||zip!==Boolean(dados.projeto.download_ativo&&dados.projeto.download_completo))
+      ?{downloadAtivo:individual||zip,downloadIndividual:individual,downloadCompleto:zip}:{}),
     projeto:id,nome:nome.trim(),descricao:descricao.trim()||null,clienteId:clienteId||null,prova,limite:Math.max(0,parseInt(limite||"0",10)||0),prazo:prazo||null,linkAte:linkAte||null,
     vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,assistenteAtivo,abertura,evento,appearance,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
    };
@@ -259,7 +263,11 @@ export default function ProjetoWorkspacePage(){
      window.history.replaceState(window.history.state,"",url);
    }
    setAviso("Configurações do projeto atualizadas.");
-   await carregar();window.scrollTo({top:0});
+   const projeto={...dados.projeto,...d.alteracoes,ogCapaUrl:socialCrop.foto?ogUrl:null};
+   setDados({...dados,projeto,cliente:dados.clientes.find(c=>c.id===projeto.cliente_id)??null,
+     pastas:dados.pastas.map(g=>g.etapa==="entrega"||g.entrega_publicada_em?g:{...g,prova:projeto.prova})});
+   aplicarForm(projeto);
+   window.scrollTo({top:0});
   }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar.")}finally{setSalvando(false)}
  }
 
@@ -309,7 +317,7 @@ export default function ProjetoWorkspacePage(){
   catch{setAviso("Não foi possível copiar o link.")}
  }
 
- if(carregando)return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><div className="pw-state" role="status">Carregando projeto…</div></div>;
+ if(carregando)return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><PanelLoading label="Carregando projeto…"/></div>;
  if(erro||!dados)return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><div className="pw-state"><div className="pw-state-card" role="alert"><strong>Não foi possível abrir o projeto</strong><span>{erro||"Projeto indisponível."}</span><div><button type="button" onClick={()=>void carregar()}>Tentar novamente</button><button type="button" className="secondary" onClick={()=>router.push("/dashboard/projetos")}>Voltar para Projetos</button></div></div></div></div>;
 
  const pastaNoPainel=dados.pastas.find(x=>x.id===pastaDetalhes)||null;
@@ -383,7 +391,7 @@ export default function ProjetoWorkspacePage(){
 
   {aba==="resumo"&&<>
     <section id={galeriaUnica?"pw-gallery-section":undefined} className="pw-project-info pw-overview-card" aria-labelledby="pw-project-info-title">
-      {galeriaUnica&&galeriaPrincipal&&<div className="pw-single-cover">{galeriaPrincipal.capaUrl?<img src={galeriaPrincipal.capaUrl} alt="Capa da galeria"/>:<ImageIcon size={34}/>}</div>}
+      {galeriaUnica&&galeriaPrincipal&&<div className="pw-single-cover">{(p.capaUrl||galeriaPrincipal.capaUrl)?<img src={p.capaUrl||galeriaPrincipal.capaUrl!} onError={e=>{if(p.reservaUrl&&e.currentTarget.src!==p.reservaUrl)e.currentTarget.src=p.reservaUrl}} alt="Capa da galeria"/>:<ImageIcon size={34}/>}</div>}
       <div className="pw-details-body">
       <div className="pw-project-info-heading">
         <div>
@@ -454,7 +462,7 @@ export default function ProjetoWorkspacePage(){
 <label className="pw-field">Tipo do evento (opcional)<input type="text" name="project-event-category" autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" maxLength={80} placeholder="Ex. Casamento" value={evento.tipo} onChange={e=>setEvento({...evento,tipo:e.target.value})}/></label>
 <label className="pw-field">Data do evento (opcional)<input type="date" min="0001-01-01" max="9999-12-31" value={evento.data} onChange={e=>setEvento({...evento,data:e.target.value})}/></label>
 <p className="pw-note">A capa mostra apenas os dados preenchidos, acima do nome do projeto.</p>
-<label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt=""/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
+<label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt="" onError={e=>{if(p.reservaUrl&&e.currentTarget.src!==p.reservaUrl)e.currentTarget.src=p.reservaUrl}}/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
     <GalleryDesigner {...p.heroPreview} value={appearance} change={setAppearance} title={nome} event={evento} cover={p.capaUrl} photos={dados.pastas.map(g=>g.capaUrl||"")}/>
     <hr style={{margin:"20px 0",opacity:.2}}/><h3>Prévia de compartilhamento</h3>
     <ProjectSocialCropEditor value={socialCrop} onChange={setSocialCrop} imageUrl={socialCrop.foto?ogUrl:p.capaUrl} title={nome} description={descricao} choose={()=>void abrirCapa(undefined,false,true)} canChoose={dados.pastas.some(x=>x.visivel)} disabled={salvando} blocked={((p.tem_senha||Boolean(senha.trim()))&&!ogCapaAutorizada)||watermarkAtivo||Boolean(linkAte)}/>
@@ -463,7 +471,11 @@ export default function ProjetoWorkspacePage(){
       <p className="pw-note">Se ativar, qualquer pessoa que receber o link poderá ver somente a capa na prévia, antes de digitar a senha. Essa imagem também pode ficar salva no cache do WhatsApp depois de você desativar a opção.</p></div>
       :<p className="pw-note">Este projeto não exige senha: a capa será mostrada automaticamente na prévia. Se adicionar uma senha, escolha explicitamente se deseja continuar exibindo a capa.</p>}
     </div>
-</div><div className="pw-config-column"><div className="pw-config-card pw-config-proof"><span>ESCOLHAS DO CLIENTE</span><h3>Seleção de fotografias</h3><Toggle label="Permitir que o cliente escolha as fotos" value={prova} set={setProva}/><label className="pw-field">{galeriaUnica?"Limite de fotos":"Limite de fotos por galeria"}<input type="number" min="0" value={limite} onChange={e=>setLimite(e.target.value)}/><small>{galeriaUnica?"0 = sem limite.":"0 = sem limite. O limite vale para cada galeria."}</small></label><label className="pw-field">Prazo da seleção<input type="date" value={prazo} onChange={e=>setPrazo(e.target.value)}/></label><hr style={{margin:"20px 0",opacity:.2}}/><h3>Marca-d’água</h3><Toggle label="Proteger prévias com marca-d’água" value={watermarkAtivo} set={setWatermarkAtivo}/><p className="pw-note">Aplicada nas fotos de seleção pelo servidor. A entrega final e os originais permanecem intactos.</p>{watermarkAtivo&&<><label className="pw-field">Tipo<select value={watermark.tipo} onChange={e=>setWatermark(v=>({...v,tipo:e.target.value as WatermarkStyle["tipo"]}))}><option value="texto">Texto</option><option value="logo">Logotipo do estúdio</option></select></label><label className="pw-field">{watermark.tipo==="logo"?"Texto de segurança caso o logo não esteja disponível":"Texto da marca"}<input maxLength={64} value={watermark.texto} onChange={e=>setWatermark(v=>({...v,texto:e.target.value}))} placeholder="Nome do estúdio (automático)"/></label><label className="pw-field">Posição<select value={watermark.posicao} onChange={e=>setWatermark(v=>({...v,posicao:e.target.value as WatermarkStyle["posicao"]}))}><option value="repetida">Repetida na fotografia</option><option value="centro">Centro</option><option value="inferior">Canto inferior direito</option></select></label><label className="pw-field">Tamanho<select value={watermark.tamanho} onChange={e=>setWatermark(v=>({...v,tamanho:e.target.value as WatermarkStyle["tamanho"]}))}><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option></select></label><label className="pw-field">Opacidade — {watermarkOpacidade}%<input type="range" min={5} max={70} value={watermarkOpacidade} onChange={e=>setWatermarkOpacidade(Number(e.target.value))}/></label></>}</div>
+</div><div className="pw-config-column"><div className="pw-config-card pw-config-proof"><span>ESCOLHAS DO CLIENTE</span><h3>Seleção de fotografias</h3><Toggle label="Permitir que o cliente escolha as fotos" value={prova} set={v=>{setProva(v);setIndividual(!v);setZip(!v)}}/><label className="pw-field">{galeriaUnica?"Limite de fotos":"Limite de fotos por galeria"}<input type="number" min="0" value={limite} onChange={e=>setLimite(e.target.value)}/><small>{galeriaUnica?"0 = sem limite.":"0 = sem limite. O limite vale para cada galeria."}</small></label><label className="pw-field">Prazo da seleção<input type="date" value={prazo} onChange={e=>setPrazo(e.target.value)}/></label><hr style={{margin:"20px 0",opacity:.2}}/><h3>Marca-d’água</h3><Toggle label="Proteger prévias com marca-d’água" value={watermarkAtivo} set={setWatermarkAtivo}/><p className="pw-note">Aplicada nas fotos de seleção pelo servidor. A entrega final e os originais permanecem intactos.</p>{watermarkAtivo&&<><label className="pw-field">Tipo<select value={watermark.tipo} onChange={e=>setWatermark(v=>({...v,tipo:e.target.value as WatermarkStyle["tipo"]}))}><option value="texto">Texto</option><option value="logo">Logotipo do estúdio</option></select></label><label className="pw-field">{watermark.tipo==="logo"?"Texto de segurança caso o logo não esteja disponível":"Texto da marca"}<input maxLength={64} value={watermark.texto} onChange={e=>setWatermark(v=>({...v,texto:e.target.value}))} placeholder="Nome do estúdio (automático)"/></label><label className="pw-field">Posição<select value={watermark.posicao} onChange={e=>setWatermark(v=>({...v,posicao:e.target.value as WatermarkStyle["posicao"]}))}><option value="repetida">Repetida na fotografia</option><option value="centro">Centro</option><option value="inferior">Canto inferior direito</option></select></label><label className="pw-field">Tamanho<select value={watermark.tamanho} onChange={e=>setWatermark(v=>({...v,tamanho:e.target.value as WatermarkStyle["tamanho"]}))}><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option></select></label><label className="pw-field">Opacidade — {watermarkOpacidade}%<input type="range" min={5} max={70} value={watermarkOpacidade} onChange={e=>setWatermarkOpacidade(Number(e.target.value))}/></label></>}</div>
+<div className="pw-config-card pw-config-downloads"><h3>Download de originais</h3>
+<Toggle label="Foto individual" value={individual} set={setIndividual}/>
+<Toggle label="Galeria em ZIP" value={zip} set={setZip}/>
+{prova&&(individual||zip)&&dados.pastas.some(g=>g.etapa!=="entrega"&&!g.entrega_publicada_em)&&<p className="pw-note" role="alert">Atenção! As provas continuam bloqueadas até a entrega. Ao publicar, o cliente poderá baixar todos os originais, individualmente e em ZIP.</p>}{prova&&!individual&&!zip&&<p className="pw-note">Ao publicar a entrega, os downloads individuais e em ZIP serão ativados para as fotos finais.</p>}</div>
 <div className="pw-config-card pw-config-access"><span>PRIVACIDADE</span><h3>Link e acesso do cliente</h3><p className="pw-note">Defina até quando o link funciona e se será necessário uma senha para abrir o projeto.</p><label className="pw-field">Validade do link<input type="date" value={linkAte} onChange={e=>setLinkAte(e.target.value)}/></label>
 <div className="pw-security-actions">
   <PanelButton onClick={()=>{setSenha("");setEditarSenha(!editarSenha)}}>{editarSenha?"Cancelar":p.tem_senha?"Alterar senha":"Adicionar senha"}</PanelButton>

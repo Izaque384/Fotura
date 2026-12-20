@@ -1,5 +1,6 @@
 "use client";
 
+import {PanelLoading} from "../components/PanelKit";
 import { Metric, Metrics, PanelButton } from "../components/PanelKit";
 import { ChartBar } from "../StudioMotion";
 import { useEffect, useMemo, useState } from "react";
@@ -81,9 +82,7 @@ if(caminhosProjetos.length){
         )}
         <div className="studio-grid" data-unavailable={Boolean(indisponivel)}>
           {carregando ? (
-            <div role="status" className="studio-loading">
-              Sincronizando dados do painel…
-            </div>
+            <PanelLoading label="Sincronizando dados do painel…"/>
           ) : (
             !indisponivel && (
               <StudioDelivery projects={projetosRecentes} folders={galerias} selections={selecoes}>

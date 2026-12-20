@@ -54,7 +54,7 @@ const eventTitles: Record<string, string> = {
   cliente_excluido: "Cliente excluído",
   selecao_finalizada: "Seleção finalizada",
 };
-function Picture({ url }: { url?: string }) {
+function Picture({ url,reserva }: { url?: string;reserva?:string }) {
   return (
     <span className={s.photo}>
       <ImageIcon size={25} />
@@ -63,7 +63,7 @@ function Picture({ url }: { url?: string }) {
           src={url}
           alt=""
           onError={(e) => {
-            e.currentTarget.hidden = true;
+            if(reserva&&e.currentTarget.getAttribute("src")!==reserva)e.currentTarget.src=reserva;else e.currentTarget.hidden = true;
           }}
         />
       )}
@@ -183,7 +183,7 @@ export default function StudioDelivery({
               onClick={() => go(p.path)}
               aria-label={t("Abrir projeto") + " " + p.nome}
             >
-              <Picture url={p.capaUrl} />
+              <Picture url={p.capaUrl} reserva={folders.find(f=>f.projetoId===p.id&&f.capaUrl&&f.capaUrl!==p.capaUrl)?.capaUrl}/>
               <StatusPill className={s.stage} status={labels[p.state]}>{t(labels[p.state])}</StatusPill>
               <div className={s.label}>
                 <strong>{p.nome}</strong>
@@ -233,7 +233,7 @@ export default function StudioDelivery({
                   )
                 }
               >
-                <Picture url={p.capaUrl} />
+                <Picture url={p.capaUrl} reserva={folders.find(f=>f.projetoId===p.id&&f.capaUrl&&f.capaUrl!==p.capaUrl)?.capaUrl}/>
                 <div>
                   <strong>{p.nome}</strong>
                   <small>

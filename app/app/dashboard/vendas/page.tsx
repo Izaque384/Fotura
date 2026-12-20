@@ -1,5 +1,6 @@
 "use client";
 
+import {PanelLoading} from "../../components/PanelKit";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
 import {useDirectoryMotion} from "../../StudioMotion";
@@ -150,7 +151,7 @@ export default function VendasPage(){
       {erro&&<div className="sales-error" role="alert">{erro}</div>}
       <section className="sales-card">
         <div className="sales-head"><span>Galeria</span><span>Extras</span><span>Valor</span><span>Status</span><span>Data</span><span>Ações</span></div>
-        {carregando?<div className="sales-empty" role="status">Carregando vendas…</div>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
+        {carregando?<PanelLoading label="Carregando vendas…"/>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
           <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{v.qtd_incluidas} incluídas · {dinheiro(v.valor_unitario_centavos)} por extra</div><div className="sales-state">{descricaoStatus(v)}</div></div>
           <div className="sales-small">{v.qtd_extras} foto{v.qtd_extras===1?"":"s"}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>

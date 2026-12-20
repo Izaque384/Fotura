@@ -23,3 +23,9 @@ export function StatusPill({children, className, status}: {children:string; clas
     : /^(aguardando|em seleção|pendente|preparando|seleção disponível|seleção aberta)/i.test(code) ? "waiting" : "active";
   return <span className={className} data-panel-pill={tone}>{children}</span>;
 }
+
+export function PanelLoading({label}:{label:string}){
+  return <div role="status" aria-label={label} aria-busy="true" style={{padding:24,display:"grid",gap:16,width:"100%",boxSizing:"border-box"}}>
+    {[55,95,82,90].map(width=><div aria-hidden="true" key={width} style={{width:width+"%",borderRadius:12,height:36,background:"var(--ft-border)"}}/>)}
+  </div>;
+}

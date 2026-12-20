@@ -1,5 +1,6 @@
 "use client";
 
+import {PanelLoading} from "../../components/PanelKit";
 import { activityFeed,clientActions,type Activity as Atividade } from "../activity-feed";
 import { eventTime } from "../presentation";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -139,7 +140,7 @@ export default function AtividadePage() {
       )}
       {erro&&<div className="error" role="alert">{erro}</div>}
       <section className="card">
-        {carregando?<div className="empty" role="status">Carregando atividade…</div>:filtrados.length===0?<div className="empty">{itens.length?"Nenhum evento encontrado para este filtro.":"As próximas ações importantes aparecerão aqui."}</div>:filtrados.map((item,index)=>{
+        {carregando?<PanelLoading label="Carregando atividade…"/>:filtrados.length===0?<div className="empty">{itens.length?"Nenhum evento encontrado para este filtro.":"As próximas ações importantes aparecerão aqui."}</div>:filtrados.map((item,index)=>{
           const navegavel=(item.entidade==="selecao")||(item.entidade==="galeria"&&item.acao!=="galeria_excluida")||(item.entidade==="cliente"&&item.acao!=="cliente_excluido");
           const Simbolo=item.entidade==="galeria"?GridIcon:item.entidade==="cliente"?UserIcon:CheckIcon;
           return <Fragment key={item.id}>

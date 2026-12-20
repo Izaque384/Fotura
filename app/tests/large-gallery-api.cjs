@@ -49,9 +49,16 @@ global.fetch=async(input,init={})=>{
  const body=init.body?JSON.parse(init.body):null;
  switch(url.pathname){
  case "/auth/v1/user":return json({id:new Headers(init.headers).get("authorization")==="Bearer owner"?owner:"other"});
+ case "/rest/v1/clientes":return json([{nome:"Cliente",email:"cliente@example.test"}]);
  case "/rest/v1/perfis":return json([]);
  case "/rest/v1/assinaturas":return json([{plano_codigo:"studio",status:"active"}]);
  case "/rest/v1/galerias":
+   if(method==="PATCH"){
+     assert.equal(q.get("user_id"),"eq."+owner);
+     if(q.has("revisao_sequencia"))assert.equal(q.get("revisao_sequencia"),"eq."+galleryInfo.revisao_sequencia);
+     Object.assign(galleryInfo,body);
+     return json([{id:gallery}]);
+   }
    if(q.get("select")==="id,capa"){
      assert.equal(q.get("user_id"),"eq."+owner);
      return rows([{id:gallery,capa:files.at(-1)}]);
@@ -220,4 +227,32 @@ test("R2 client: 5000 files, disconnected after PUTs, expired session, retry wit
    await runUploadQueue(partial,upload,async()=>{});
    assert.deepEqual([confirmed.size,writes.size,prepared,peak],[5000,10000,5000,3]);
  }finally{global.fetch=prev;global.XMLHttpRequest=xhr}
+});
+
+function ownerWrite(api,method,body){
+ return api[method](new NextRequest("https://example.test/test",{method,headers:{Authorization:"Bearer owner","Content-Type":"application/json"},body:JSON.stringify(body)}));
+}
+test("upload order, drag, grid and comment on a non-selected photo",async()=>{
+ files=["c.jpg","a.jpg","b.jpg"];legacy=files.map(nome=>({nome,bytes:3}));registry=[];
+ Object.assign(galleryInfo,{prova:true,etapa:"prova",revisao_sequencia:0,ordem_fotos:"upload"});
+ const batch={acao:"lote",variante:"principal",pasta:gallery,fotos:["a.jpg","b.jpg","c.jpg"]};
+ assert.equal((await ownerWrite(manager,"PATCH",{...batch,fotos:["foreign.jpg"]})).status,409);
+ assert.equal((await ownerWrite(manager,"PATCH",batch)).status,200);
+ assert.deepEqual(galleryInfo.sequencia_principal,batch.fotos);
+ assert.equal((await ownerWrite(manager,"PATCH",{pasta:gallery,acao:"moverFoto",foto:"c.jpg",alvo:"b.jpg"})).status,200);
+ for(const result of [await grid.GET(request("guest","&modo=grade")),await manager.GET(request("owner","&projeto="+gallery+"&pasta="+gallery))]){
+   assert.deepEqual((await result.json()).fotos.map(x=>x.nome),["a.jpg","c.jpg","b.jpg"]);
+ }
+ state={fotos:["a.jpg"],comentarios:{"c.jpg":"Exemplo"}};
+ const output=await (await sign.GET(request("owner"))).json();
+ assert.equal(output.fotos.find(f=>f.nome==="c.jpg").numero,2);
+});
+test("publishing succeeds even when email cannot be delivered",async()=>{
+ Object.assign(galleryInfo,{prova:true,etapa:"preparando_entrega",cliente_id:folder,download_ativo:false,download_completo:false,download_individual:false});
+ const res=await ownerWrite(delivery,"POST",{galeria:gallery,acao:"publicar"});
+ const result=await res.json();
+ assert.equal(res.status,200);
+ assert.equal(result.ok,true);assert.equal(result.etapa,"entrega");
+ assert.equal(result.clienteNotificado,false);assert.equal(result.avisoEmail,true);
+ assert.ok(galleryInfo.download_ativo&&galleryInfo.download_completo&&galleryInfo.download_individual);
 });

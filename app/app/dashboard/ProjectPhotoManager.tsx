@@ -31,6 +31,21 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
   }catch(e){if(controller.signal.aborted)return;setErro(true);setAviso(e instanceof Error?e.message:"Erro ao listar fotos.")}finally{if(!controller.signal.aborted)setCarregando(false)}
  }
  useEffect(()=>{void listar(pasta);return ()=>loadRequest.current?.abort()},[pasta,projetoId]);
+ const arrastada=useRef("");
+ async function moverFoto(foto:string,alvo:string){
+   if(!foto||foto===alvo||busy||carregando)return;
+   const de=fotos.findIndex(f=>f.nome===foto),para=fotos.findIndex(f=>f.nome===alvo);
+   if(de<0||para<0)return;
+   setBusy(true);setErro(false);setAviso("");
+   try{
+     const r=await fetch("/api/projeto/fotos",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await token()},body:JSON.stringify({acao:"moverFoto",pasta,foto,alvo})});
+     if(!r.ok)throw Error();
+     const nova=[...fotos];
+     nova.splice(para,0,...nova.splice(de,1));
+     setFotos(nova);setAlterou(true);setAviso("Ordem salva na galeria.");
+   }catch{setErro(true);setAviso("Não foi possível salvar a ordem. Tente novamente.")}
+   finally{setBusy(false)}
+ }
  function encerrar(){if(alterou)atualizar();fechar()}
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape"&&!busy){if(alterou)atualizar();fechar()}}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[busy,fechar,alterou,atualizar]);
  function alternar(nome:string){setSelecionadas(a=>a.includes(nome)?a.filter(n=>n!==nome):[...a,nome])}
@@ -58,14 +73,20 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  }
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
   <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
-   <header><div><h2>Gerenciar fotos</h2><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
+   <header><div><h2>Gerenciar fotos</h2><p>Arraste as fotos para reordenar ou use Alt + ← ou →.</p><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{x.titulo} · {x.qtd} fotos</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
    <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : total==null ? "Total indisponível" :
      `${selecionadas.length} de ${total} selecionadas${proximo!==null?" · "+fotos.length+" carregadas":""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
    {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação está bloqueada para preservar os arquivos do cliente.</p>}
    {aviso&&<p className={"ft-photo-message"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</p>}
    <div className="ft-photo-grid" aria-busy={carregando}>
-    {fotos.map((f,index)=><button className={"ft-photo-tile"+(selecionadasSet.has(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadasSet.has(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadasSet.has(f.nome)&&<CheckIcon size={14}/>}</span><span title={photoLabel(f.nome,index)}>{photoLabel(f.nome,index)}</span></div></button>)}
+    {fotos.map((f,index)=><button draggable={!busy&&!carregando}
+      onDragStart={e=>{arrastada.current=f.nome;e.dataTransfer.setData("text/plain",photoLabel(f.nome,index));e.dataTransfer.effectAllowed="move"}}
+      onDragEnd={()=>{arrastada.current=""}}
+      onDragOver={e=>e.preventDefault()}
+      onDrop={e=>{e.preventDefault();void moverFoto(arrastada.current,f.nome)}}
+      onKeyDown={e=>{if(e.altKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();const alvo=fotos[index+(e.key==="ArrowLeft"?-1:1)];if(alvo)void moverFoto(f.nome,alvo.nome)}}}
+      className={"ft-photo-tile"+(selecionadasSet.has(f.nome)?" selected":"")} type="button" key={f.nome} onClick={()=>alternar(f.nome)} aria-pressed={selecionadasSet.has(f.nome)} disabled={busy}><div className="ft-photo-preview">{f.thumb?<img draggable={false} src={f.thumb} alt="" loading="lazy"/>:<span>Foto</span>}{capa===f.nome&&<span className="ft-photo-coverflag">Capa</span>}</div><div className="ft-photo-name"><span className="ft-photo-check" aria-hidden="true">{selecionadasSet.has(f.nome)&&<CheckIcon size={14}/>}</span><span title={photoLabel(f.nome,index)}>{photoLabel(f.nome,index)}</span></div></button>)}
     {!carregando&&!erro&&!fotos.length&&<p>Nenhuma foto nesta galeria.</p>}
    </div>
    {proximo!==null&&<button className="ft-photo-more" type="button" disabled={carregando||busy} onClick={()=>void listar(pasta,proximo)}>{carregando?"Carregando…":"Carregar mais fotos"}</button>}

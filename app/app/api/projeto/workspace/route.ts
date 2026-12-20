@@ -53,7 +53,7 @@ async function projetoDoUsuario(projeto: string, userId: string) {
   return data ?? null;
 }
 
-async function contarFotos(userId: string, pasta: {
+async function contarFotos(userId: string, pasta: { capa?:string|null;
   id: string; etapa: string | null; prova: boolean | null; entrega_publicada_em: string | null;
 }) {
   const supabase = createServiceClient();
@@ -61,7 +61,8 @@ async function contarFotos(userId: string, pasta: {
   // A entrega pode ter apenas arquivos finais no R2; o RPC legado sozinho retorna zero.
   const { data, error } = await listarCatalogoGaleriaHibrido(supabase, userId, pasta.id, variante);
   if (error || !data) throw error || new Error("Não foi possível contar as fotos da galeria.");
-  return data.length;
+  const reserva=data.find(f=>f.nome!==pasta.capa)??data[0];
+  return {qtd:data.length,path:reserva?`${userId}/${pasta.id}${variante==="entrega"?"/entrega":""}/thumbs/${reserva.nome}`:null};
 }
 
 async function urlCapa(projeto: {
@@ -133,7 +134,7 @@ export async function GET(req: NextRequest) {
   }
 
   const { data: pastas, error: pastasError } = await supabase.from("galerias")
-    .select("id,slug,titulo,capa,ordem,ordem_fotos,visivel,etapa,prova,criado_em,entrega_publicada_em")
+    .select("id,slug,titulo,capa,ordem,ordem_fotos,visivel,etapa,prova,criado_em,entrega_publicada_em,download_ativo,download_individual,download_completo")
     .eq("projeto_id", projeto).eq("user_id", user.id)
     .order("ordem", { ascending: true }).order("criado_em", { ascending: true });
   if (pastasError) return json({ error: "Não foi possível carregar as galerias." }, 500);
@@ -149,11 +150,11 @@ export async function GET(req: NextRequest) {
     supabase.from("galeria_presets").select("id,nome,config,criado_em,atualizado_em").eq("user_id", user.id).order("atualizado_em", { ascending: false }),
     supabase.from("perfis").select("stripe_recebimentos_ativo,nome_estudio,cor_hero,hero_galeria_ativo,hero_galeria_estilo,hero_foto_capa_ativo").eq("id", user.id).maybeSingle(),
     supabase.from("assinaturas").select("plano_codigo,status").eq("user_id", user.id).maybeSingle(),
-    urlCapa(p as typeof p & { user_id: string }),
+    urlCapa(p as typeof p & { user_id: string }).catch(()=>null),
     urlsCapasPastas(user.id, pastas ?? []),
   ]);
 
-  let contagens: number[];
+  let contagens: Awaited<ReturnType<typeof contarFotos>>[];
   try {
     contagens = await mapMediaBatches(pastas ?? [],(g) => contarFotos(user.id, {
       ...g, id: String(g.id),
@@ -162,6 +163,10 @@ export async function GET(req: NextRequest) {
     registrarErro("project.workspace.photo_count", req, error, { projeto });
     return json({ error: "Não foi possível conferir a quantidade de fotos. Atualize a página e tente novamente." }, 503);
   }
+  const reservas:Record<string,string>={};
+  const paths=contagens.flatMap(g=>g.path?[g.path]:[]);
+  for(let i=0;i<paths.length;i+=150)Object.assign(reservas,await signPrivateMediaUrls(supabase,"fotos",paths.slice(i,i+150),3600).catch(()=>({})));
+  const reservaProjeto=Object.values(reservas).find(url=>url!==capa)??null;
   const selecaoPorPasta = new Map((selecoesR.data ?? []).map((s) => [String(s.galeria), s]));
   const planoCodigo=String(assinaturaR.data?.plano_codigo??"sem_plano");
   const assinaturaAtiva=["active","trialing","past_due"].includes(String(assinaturaR.data?.status??""));
@@ -174,6 +179,11 @@ export async function GET(req: NextRequest) {
   return json({
     projeto: {
       ...p,
+      ...(pastas?.length && pastas.every(g=>g.entrega_publicada_em) ? {
+        download_ativo:pastas.every(g=>g.download_ativo),
+        download_individual:pastas.every(g=>g.download_individual),
+        download_completo:pastas.every(g=>g.download_completo)
+      }:{}),
       heroPreview: {
         studio: perfil?.nome_estudio || "",
         variant: heroAtivo ? estiloHeroEfetivo(perfil?.hero_galeria_estilo ?? "minimal", recursos.heroPremiumTech) : null,
@@ -185,7 +195,8 @@ export async function GET(req: NextRequest) {
       download_pin_hash: undefined,
       publicRef: publicProjectRef(String(p.slug || "projeto"), String(p.id)),
       shareVersion: projectShareVersion(p),
-      capaUrl: capa,
+      capaUrl: capa ?? capasPastas.values().next().value ?? reservaProjeto,
+      reservaUrl:reservaProjeto,
       ogCapaUrl: await (async () => {
         const foto = readSocialCrop(p.abertura_config).foto;
         if (!foto) return null;
@@ -201,9 +212,9 @@ export async function GET(req: NextRequest) {
     clientes: clientesR.data ?? [],
     pastas: (pastas ?? []).map((g, i) => ({
       ...g,
-      qtd: contagens[i] ?? 0,
+      qtd: contagens[i]?.qtd ?? 0,
       publicRef: refs[i],
-      capaUrl: capasPastas.get(String(g.id)) ?? capa ?? null,
+      capaUrl: capasPastas.get(String(g.id)) ?? capa ?? reservas[contagens[i]?.path??""] ?? null,
       selecao: selecaoPorPasta.get(String(g.id)) ?? null,
     })),
     vendas: vendasR.data ?? [],
@@ -499,7 +510,10 @@ export async function PATCH(req: NextRequest) {
     await supabase.from("galeria_projetos").update({ tem_senha: true, atualizado_em: new Date().toISOString() }).eq("id", body.projeto).eq("user_id", user.id);
   }
 
-  return json({ ok: true });
+  const alteracoes = { ...update, download_pin_hash: undefined,
+    shareVersion: projectShareVersion({...p,...update}),
+    tem_senha: body.removerSenha ? false : Boolean(body.senha?.trim() || p.tem_senha) };
+  return json({ ok: true, alteracoes });
 }
 
 type PostBody =
@@ -549,7 +563,7 @@ export async function POST(req: NextRequest) {
       configuracao=validado;
     }
     // A finalidade escolhida prevalece sobre presets, sem alterar os demais ajustes.
-    configuracao = { ...configuracao, prova: usaSelecao, download_ativo:true, download_individual:true, download_completo:true };
+    configuracao = { ...configuracao, prova: usaSelecao, download_ativo:!usaSelecao, download_individual:!usaSelecao, download_completo:!usaSelecao };
     const { data, error } = await supabase.from("galeria_projetos").insert({
       ...configuracao,
       tem_senha: false,
@@ -609,9 +623,9 @@ export async function POST(req: NextRequest) {
       limite: p.limite,
       prazo: p.prazo,
       link_ate: p.link_ate,
-      download_ativo: true,
-      download_individual: true,
-      download_completo: true,
+      download_ativo: p.download_ativo,
+      download_individual: p.download_individual,
+      download_completo: p.download_completo,
       download_tamanho: "original",
       download_pin_hash: null,
       watermark_ativo: p.watermark_ativo,

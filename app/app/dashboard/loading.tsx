@@ -1,5 +1,9 @@
-import FoturaLoadingScreen from "../components/FoturaLoadingScreen";
+"use client";
+import MenuFotografo from "../MenuFotografo";
+import {PanelLoading} from "../components/PanelKit";
 
 export default function Loading() {
-  return <FoturaLoadingScreen />;
+  return <div className="mf-shift"><MenuFotografo/><main style={{paddingTop:80}}>
+    <PanelLoading label="Carregando painel"/>
+  </main></div>;
 }

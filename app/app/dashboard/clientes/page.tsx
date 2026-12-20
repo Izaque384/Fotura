@@ -1,5 +1,6 @@
 "use client";
 
+import {PanelLoading} from "../../components/PanelKit";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
 import {useDirectoryMotion} from "../../StudioMotion";
@@ -599,7 +600,7 @@ export default function ClientesPage() {
         </div>
       )}
       {aviso && <div role={avisoErro ? "alert" : "status"} className={avisoErro ? "ftc-alert" : "ftc-notice"}>{aviso}</div>}
-        {carregando ? <div className="ftc-empty" role="status">Carregando seus clientes…</div> :
+        {carregando ? <PanelLoading label="Carregando seus clientes…"/> :
           filtrados.length === 0 ?
             <div className="ftc-empty">
               <strong>{clientes.length ? "Nenhum cliente corresponde à busca." : "Sua base de clientes começa aqui."}</strong>
