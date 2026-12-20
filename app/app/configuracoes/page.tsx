@@ -2,8 +2,8 @@
 
 import { PanelButton, StatusPill } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
-import { useI18n } from "../components/I18nProvider";
-import { withLocalePath } from "../../lib/i18n";
+import GalleryDefaults from "./GalleryDefaults";
+
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import { desinscreverPush, definirPreferenciaPush, inscreverPush, notificacoesPushAtivadas } from "../../lib/push-client";
@@ -39,17 +39,12 @@ const BillingPanel = dynamic(() => import("../dashboard/assinatura/BillingPanel"
 export default function ConfiguracoesPage() {
   const router = useRouter();
   const plans = useSearchParams().get("aba") === "planos";
-  const {locale} = useI18n();
-  async function sair() {
-    const {error} = await supabase.auth.signOut();
-    if(error){setErro(true);setMensagem("Não foi possível sair. Tente novamente.");return}
-    router.replace(withLocalePath("/login",locale));
-  }
+
   const supabase = useMemo(() => createClient(), []);
   const [carregando, setCarregando] = useState(true);
   const [uid, setUid] = useState("");
   const [email, setEmail] = useState("");
-  const [avatarConta,setAvatarConta]=useState<string|null>(null);
+
   const [permissao, setPermissao] = useState<Permissao>("default");
   const [pushAtivo,setPushAtivo]=useState(false);
   const [alterandoPush, setAlterandoPush] = useState(false);
@@ -74,22 +69,18 @@ export default function ConfiguracoesPage() {
       if (!ativo) return;
       setUid(data.user.id);
       setEmail(data.user.email ?? "");
-      const metadataAvatar=(data.user.user_metadata?.avatar_url||data.user.user_metadata?.picture) as string|undefined;
-      setAvatarConta(metadataAvatar||null);
+
       const p=typeof Notification === "undefined" ? "unsupported" : Notification.permission;
       setPermissao(p);
       setPushAtivo(p==="granted"&&notificacoesPushAtivadas());
       const {data:{session}}=await supabase.auth.getSession();
       if(session?.access_token){
         const headers={Authorization:`Bearer ${session.access_token}`};
-        const [perfilRes,encerramentoRes]=await Promise.allSettled([
-          supabase.from("perfis").select("logo_url").eq("id",data.user.id).maybeSingle(),
+        const [encerramentoRes]=await Promise.allSettled([
+
           fetch("/api/account/closure",{headers,cache:"no-store"}),
         ]);
-        // A foto exibida nas configurações vem do perfil Fotura.
-        if(perfilRes.status==="fulfilled"&&perfilRes.value.data?.logo_url&&ativo) {
-          setAvatarConta(perfilRes.value.data.logo_url as string);
-        }
+
         if(encerramentoRes.status==="fulfilled"&&encerramentoRes.value.ok){
           const encerramento=await encerramentoRes.value.json() as EncerramentoEstado;
           if(ativo)setEncerramentoEstado(encerramento);
@@ -178,8 +169,9 @@ export default function ConfiguracoesPage() {
 
   useEffect(()=>{
     const id=window.location.hash.slice(1);
-    if(!carregando && ["preferencias","seguranca","conta"].includes(id)) document.getElementById(id)?.scrollIntoView();
-  },[carregando]);
+    if(id==="conta"){router.replace("/perfil#conta");return}
+    if(!carregando && ["preferencias","seguranca"].includes(id)) document.getElementById(id)?.scrollIntoView();
+  },[carregando,router]);
   if (carregando) return <div className="cfg-loading" role="status">Carregando configurações…<style>{`.cfg-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
 
   return <main className="cfg mf-shift" data-studio="settings">
@@ -212,21 +204,6 @@ export default function ConfiguracoesPage() {
       {!plans && <StudioHeader title="Configurações" description="Gerencie seu acesso, suas notificações e seus dados." />}
       <div className="studio-settings panel-account">
         {plans ? <BillingPanel/> : <div>
-      <h2 id="conta" className="section-label">Conta</h2>
-      <section className="account-card">
-        <div className="account-main">
-          <div className="avatar" aria-hidden="true">{avatarConta?<img src={avatarConta} alt=""/>:(email||"F")[0].toUpperCase()}</div>
-          <div className="account-copy">
-            <div className="account-title">Sua conta Fotura</div>
-            <div className="account-email">{email||"E-mail não informado"}</div>
-            <div className="account-note">Nome, logo e identidade visual do estúdio são gerenciados no perfil.</div>
-          </div>
-        </div>
-        <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-          <PanelButton className="btn" onClick={()=>router.push("/perfil")}>Abrir perfil</PanelButton>
-          <PanelButton className="btn" onClick={sair}>Sair da conta</PanelButton>
-        </div>
-      </section>
 
       <h2 id="preferencias" className="section-label">Preferências e integrações</h2>
       <div className="grid">
@@ -258,7 +235,7 @@ export default function ConfiguracoesPage() {
           </div>
         </section>
 
-
+        <GalleryDefaults/>
       </div>
 
       <h2 id="seguranca" className="section-label">Segurança e conta</h2>

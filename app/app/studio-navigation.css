@@ -553,3 +553,20 @@ html body .cfg .studio-settings .bill-page {min-height:0!important;padding:0!imp
   html body .cfg .studio-settings nav a {padding:10px 12px}
   html body .cfg .studio-settings nav {gap:4px}
 }
+
+/* Keep page edges flat while scrolling, without changing popovers or dialogs. */
+html body .mf-shift:has(> .studio-navigation),
+html body .mf-shift > .studio-navigation,
+html body .mf-shift .studio-page-header {
+  box-shadow:none!important;
+  filter:none!important;
+  background-attachment:scroll!important;
+}
+html body .mf-shift:has(> .studio-navigation)::before,
+html body .mf-shift > .studio-navigation::before {content:none!important}
+.cfg .gallery-defaults {display:block!important;color:var(--sn-ink)}
+.gallery-defaults summary {cursor:pointer;font-size:16px;font-weight:600}
+.gallery-options {display:grid;justify-items:start;gap:16px;padding-top:18px;font-size:14px}
+.gallery-options p {color:var(--sn-sub);margin:0}
+.gallery-options input {accent-color:var(--sn-accent)}
+.gallery-options select {display:block;margin-top:8px;padding:10px;border:1px solid var(--sn-rule);border-radius:10px;background:var(--surface,#fff);color:inherit}

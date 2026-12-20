@@ -272,7 +272,7 @@ html body .mf-shift[data-studio] {
   & :is(.profile-editor-stack,.layout,.overview,.plans,.steps,.delivery-grid) {gap:var(--studio-gap)!important}
   & :is(.panel-title,.card-title,.usage-title,.delivery-card h2,.step h2) {font-size:19px!important;letter-spacing:-.035em!important}
   & :is(.panel-desc,.card-desc,.setting-copy .desc,.faq-answer,.step p,.delivery-card p,.usage-caption,.plan-desc) {color:var(--studio-muted)!important;font-size:13px!important;line-height:1.6!important}
-  & .profile-save-dock {background:white!important;box-shadow:0 -6px 20px #27263709!important;border:1px solid var(--studio-line)!important}
+  & .profile-save-dock {background:white!important;box-shadow:none!important;border:1px solid var(--studio-line)!important}
   & .layout .faq-card,& .profile-editor-stack>.editor {
     padding-inline:0!important;background:transparent!important;border:none!important;
   }
