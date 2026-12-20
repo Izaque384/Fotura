@@ -51,7 +51,7 @@ export default function PublicProjectHero({
   return (
     <header
       className={`ft-cover ${publicCoverFont.variable}`}
-      data-layout={layout} data-font={a?.font} data-mini={miniature}
+      data-layout={layout} data-font={a?.font} data-mini={miniature} data-designed={Boolean(a)}
       data-preview={preview}
       style={{
         backgroundColor: color,
@@ -117,16 +117,45 @@ html body .ft-cover .ft-cover-copy button:hover{background:#f0edf7!important}
 .ft-cover-name{font-size:10px;letter-spacing:.16em}
 .ft-cover-bg{background-position:62% 50%}.ft-cover-bg:after{background:linear-gradient(#20111855,transparent 34%,#1a1014c4)}
 .ft-cover-event{font-size:11px}
-html body .ft-cover:not([data-preview=true]) .ft-cover-copy h1{font-size:clamp(38px,10.8vw,60px)!important;margin-bottom:20px}
+html body .ft-cover:not([data-preview=true]):not([data-designed=true]) .ft-cover-copy h1{font-size:clamp(38px,10.8vw,60px)!important;margin-bottom:20px}
 }
 .ft-cover[data-preview=true]{min-height:100%;padding:30px 56px 48px}
 html body .ft-cover[data-font=sora] .ft-cover-copy h1{font-family:var(--font-sora),sans-serif!important}
 html body .ft-cover[data-font=classic] .ft-cover-copy h1{font-family:Georgia,serif!important}
-.ft-cover[data-mini]{padding:4cqw 5cqw;gap:3cqw}
-.ft-cover[data-mini] .ft-cover-name,.ft-cover[data-mini] .ft-cover-event{font-size:clamp(6px,1.4cqw,11px);line-height:1.3}
-html body .ft-cover[data-mini] .ft-cover-copy h1{font-size:7.6cqw!important;margin:1cqw 0 3cqw}
-html body .ft-cover[data-mini=phone] .ft-cover-copy h1{font-size:11cqw!important}
-html body .ft-cover[data-mini] .ft-cover-copy button{min-height:0;padding:1.2cqw 2.4cqw;font-size:max(6px,1.3cqw);gap:1cqw;cursor:default}
-.ft-cover[data-mini] button svg{width:1.6cqw;height:1.6cqw}
+
+/* Project covers use the same proportions at gallery and designer widths. */
+.ft-cover[data-designed=true] {
+  padding:calc(4vw + env(safe-area-inset-top,0px)) 5vw 4vw;
+  gap:3vw;
+}
+.ft-cover[data-designed=true][data-mini]{padding:4cqw 5cqw;gap:3cqw}
+.ft-cover[data-designed=true] .ft-cover-name,
+.ft-cover[data-designed=true] .ft-cover-event{
+  font-size:clamp(11px,1.4cqw,18px);line-height:1.3;
+}
+html body .ft-cover[data-designed=true] .ft-cover-copy h1{
+  font-size:min(7.6cqw,144px)!important; margin:1cqw 0 3cqw!important;
+}
+html body .ft-cover[data-designed=true] .ft-cover-copy button{
+  min-height:44px;padding:1.2cqw 2.4cqw;font-size:clamp(13px,1.3cqw,18px);gap:1cqw;
+}
+.ft-cover[data-designed=true] button svg{width:clamp(15px,1.6cqw,22px);height:auto}
+.ft-cover[data-designed=true][data-mini] .ft-cover-name,
+.ft-cover[data-designed=true][data-mini] .ft-cover-event {font-size:1.4cqw}
+html body .ft-cover[data-designed=true][data-mini] .ft-cover-copy button{
+  min-height:0;font-size:1.3cqw;cursor:default;
+}
+.ft-cover[data-designed=true][data-mini] button svg{width:1.6cqw}
+.ft-cover[data-mini=desktop] .ft-cover-bg{background-position:center 46%}
+.ft-cover[data-mini=desktop] .ft-cover-name{letter-spacing:.26em}
 .ft-cover[data-mini=phone] .ft-cover-bg{background-position:62% 50%}
+.ft-cover[data-mini=phone] .ft-cover-name{letter-spacing:.16em}
+@media(max-width:600px){
+  html body .ft-cover[data-designed=true]:not([data-mini]) .ft-cover-copy h1{font-size:11cqw!important}
+  .ft-cover[data-designed=true]:not([data-mini]) .ft-cover-copy button{padding:3cqw 5cqw;gap:2cqw}
+}
+html body .ft-cover[data-designed=true][data-mini=phone] .ft-cover-copy h1{font-size:11cqw!important}
+html body .ft-cover[data-designed=true][data-mini=phone] .ft-cover-copy button{padding:3cqw 5cqw;gap:2cqw;font-size:3.33cqw;min-height:11.3cqw}
+.ft-cover[data-designed=true][data-mini=phone] button svg{width:3.85cqw}
+.ft-cover[data-designed=true][data-mini=phone] .ft-cover-name,.ft-cover[data-designed=true][data-mini=phone] .ft-cover-event{font-size:2.82cqw}
 `;

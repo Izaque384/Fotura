@@ -92,8 +92,7 @@
 .pw-page .pw-config-grid[data-active="projeto"] .pw-config-access,
 .pw-page .pw-config-grid[data-active="abertura"] .pw-config-intro,
 .pw-page .pw-config-grid[data-active="selecao"] .pw-config-proof,
-.pw-page .pw-config-grid[data-active="entrega"] .pw-config-downloads,
-.pw-page .pw-config-grid[data-active="entrega"] .pw-config-protection,
+.pw-page .pw-config-grid[data-active="selecao"] .pw-config-protection,
 .pw-page .pw-config-grid[data-active="vendas"] .pw-config-extras{display:block}
 .pw-page .pw-config-intro{min-width:0}
 .pw-page .pw-config-card{padding:19px 21px;border:1px solid #e5dfeb;border-radius:13px;background:#fdfcff}
@@ -208,3 +207,30 @@
 .pw-page .pw-overflow-menu.project .pw-menu-danger{color:#a23b52!important}
 .pw-page .pw-overflow-menu.project .pw-menu-danger svg{color:#b15368!important}
 .pw-page .pw-overflow-menu.project .pw-menu-danger:hover{background:#fff0f3!important;color:#90243b!important}
+
+.pw-page .pw-project-settings-drawer-content .pw-config-nav{
+  background:transparent;border:0;padding:0;gap:4px;box-shadow:none;
+}
+.pw-page .pw-project-settings-drawer-content .pw-config-nav button{
+  font-size:14px;font-weight:500;min-height:44px;color:var(--ft-text-muted);border:0;
+}
+.pw-page .pw-project-settings-drawer-content .pw-config-nav button.on{
+  background:var(--ft-surface-muted);color:var(--sn-accent);box-shadow:none;font-weight:650;
+}
+.pw-page .pw-project-settings-drawer-content .pw-config-nav button svg{color:inherit}
+.pw-page .pw-project-settings-drawer-content .pw-config-card{
+  padding:clamp(16px,2vw,26px);border-radius:16px;background:var(--ft-surface);border-color:var(--ft-border-soft);
+}
+.pw-page .pw-project-settings-drawer-content .pw-config-card>span:first-child{display:none}
+.pw-page .pw-project-settings-drawer-content .pw-config-card h3{font-size:18px;margin:0 0 16px}
+.pw-page .pw-project-settings-drawer-content .pw-field{font-size:13px;margin:16px 0 0;gap:7px}
+.pw-page .pw-security-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:18px}
+.pw-page .pw-settings-savebar [role=status]{font-size:13px;line-height:1.45}
+@media(min-width:701px){
+ .pw-page .pw-project-settings-drawer-content .pw-config-identity{display:none}
+ .pw-page .pw-config-grid[data-active="projeto"] .pw-config-identity{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;
+ }
+ .pw-config-identity>*{grid-column:1/-1;min-width:0}
+ .pw-config-identity>label:nth-of-type(2),.pw-config-identity>label:nth-of-type(3){grid-column:auto}
+}

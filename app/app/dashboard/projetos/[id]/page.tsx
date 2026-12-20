@@ -43,7 +43,7 @@ type Projeto={
 type Comercial={planoCodigo:string;assinaturaAtiva:boolean;stripeRecebimentosAtivo:boolean;vendaFotosDisponivel:boolean};
 type Dados={projeto:Projeto;cliente:Cliente|null;clientes:Cliente[];pastas:Pasta[];vendas:Venda[];eventos:Evento[];presets:Preset[];comercial:Comercial};
 type Aba="resumo"|"atividade"|"vendas";
-type ConfigSecao="projeto"|"abertura"|"selecao"|"entrega"|"vendas"|"avancado";
+type ConfigSecao="projeto"|"abertura"|"selecao"|"vendas"|"avancado";
 type CapaFoto={nome:string;url:string};
 
 const EVENTOS:Record<string,string>={
@@ -80,7 +80,7 @@ export default function ProjetoWorkspacePage(){
  const[videoOcupado,setVideoOcupado]=useState(false);
  const[nome,setNome]=useState(""),[descricao,setDescricao]=useState(""),[clienteId,setClienteId]=useState(""),[prova,setProva]=useState(true),[limite,setLimite]=useState("0"),[prazo,setPrazo]=useState(""),[linkAte,setLinkAte]=useState("");
  const[senha,setSenha]=useState(""),[vendaExtras,setVendaExtras]=useState(false),[precoExtra,setPrecoExtra]=useState("");
- const[downloadAtivo,setDownloadAtivo]=useState(true),[downloadIndividual,setDownloadIndividual]=useState(true),[downloadCompleto,setDownloadCompleto]=useState(true),[downloadPin,setDownloadPin]=useState("");
+ const [editarSenha,setEditarSenha]=useState(false);
  const[assistenteAtivo,setAssistenteAtivo]=useState(true);
  const[watermarkAtivo,setWatermarkAtivo]=useState(false),[watermark,setWatermark]=useState<WatermarkStyle>(watermarkDefault),[watermarkOpacidade,setWatermarkOpacidade]=useState(22);
  const[abertura,setAbertura]=useState<ConfigAbertura>(()=>lerAbertura(null));
@@ -95,7 +95,7 @@ export default function ProjetoWorkspacePage(){
  function aplicarForm(p:Projeto){
   setNome(p.nome);setDescricao(p.descricao||"");setClienteId(p.cliente_id||"");setProva(p.prova);setLimite(String(p.limite||0));setPrazo(p.prazo||"");setLinkAte(p.link_ate||"");
   setVendaExtras(p.venda_extras_ativa);setPrecoExtra(p.preco_foto_extra_centavos?String((p.preco_foto_extra_centavos/100).toFixed(2)).replace(".",","):"");
-  setDownloadAtivo(p.download_ativo);setDownloadIndividual(p.download_individual);setDownloadCompleto(p.download_completo);
+  setSenha("");setEditarSenha(false);
   setWatermarkAtivo(Boolean(p.watermark_ativo));setWatermark(readWatermark(p.watermark_texto));setWatermarkOpacidade(watermarkOpacity(p.watermark_opacidade));
   setAssistenteAtivo(p.assistente_ativo);setAppearance(readAppearance(p.abertura_config));setEvento(readEvent(p.abertura_config));setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));setSocialCrop(readSocialCrop(p.abertura_config));setOgUrl(p.ogCapaUrl??null);
  }
@@ -232,7 +232,7 @@ export default function ProjetoWorkspacePage(){
   }finally{setExcluindoProjeto(false)}
  }
 
- function abrirConfiguracoes(){setConfigSecao("projeto");setMenuProjetoAberto(false);setConfiguracoesAbertas(true)}
+ function abrirConfiguracoes(){setAviso("");setSenha("");setEditarSenha(false);setConfigSecao("projeto");setMenuProjetoAberto(false);setConfiguracoesAbertas(true)}
  function fecharConfiguracoes(){if(!salvando&&!videoOcupado&&!modalCapa&&!modalExcluirProjeto)setConfiguracoesAbertas(false)}
 
  async function salvarConfiguracoes(){
@@ -242,24 +242,35 @@ export default function ProjetoWorkspacePage(){
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
    const body:Record<string,unknown>={
     projeto:id,nome:nome.trim(),descricao:descricao.trim()||null,clienteId:clienteId||null,prova,limite:Math.max(0,parseInt(limite||"0",10)||0),prazo:prazo||null,linkAte:linkAte||null,
-    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,downloadAtivo,downloadIndividual,downloadCompleto,assistenteAtivo,abertura,evento,appearance,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
+    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,assistenteAtivo,abertura,evento,appearance,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
    };
-   if(senha.trim())body.senha=senha.trim();
-   if(downloadPin.trim())body.downloadPin=downloadPin.trim();
+   if(editarSenha&&senha.trim())body.senha=senha.trim();
+   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(evento.tipo.trim())){
+     setConfigSecao("projeto");
+     throw new Error("Confira o tipo do evento. O navegador pode ter preenchido seu e-mail.");
+   }
+
    const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(body)});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível salvar.");
-   setSenha("");setDownloadPin("");setAviso("Configurações do projeto atualizadas.");await carregar();
+   setSenha("");setEditarSenha(false);setConfiguracoesAbertas(false);setAba("resumo");
+   const url=new URL(window.location.href);
+   if(url.searchParams.has("aba")){
+     url.searchParams.delete("aba");
+     window.history.replaceState(window.history.state,"",url);
+   }
+   setAviso("Configurações do projeto atualizadas.");
+   await carregar();window.scrollTo({top:0});
   }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar.")}finally{setSalvando(false)}
  }
 
  async function removerSenha(){
   if(salvando)return;setSalvando(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,removerSenha:true})});if(!r.ok)throw new Error();setAviso("Senha removida do projeto.");await carregar()}catch{setAviso("Não foi possível remover a senha.")}finally{setSalvando(false)}
+  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,removerSenha:true})});if(!r.ok)throw new Error();setEditarSenha(false);setSenha("");setAviso("Senha removida do projeto.");await carregar()}catch{setAviso("Não foi possível remover a senha.")}finally{setSalvando(false)}
  }
- async function removerPin(){
-  if(salvando)return;setSalvando(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,downloadPin:null})});if(!r.ok)throw new Error();setAviso("PIN de download removido.");await carregar()}catch{setAviso("Não foi possível remover o PIN.")}finally{setSalvando(false)}
- }
+
+
+
+
 
  async function abrirCapa(pastaId?:string,individual=false,social=false){
   setCapaIndividual(individual);setCapaSocial(social);
@@ -422,25 +433,25 @@ export default function ProjetoWorkspacePage(){
 
   {aba==="atividade"&&<section className="pw-section"><div className="pw-section-head"><div><span>ATIVIDADE</span><h2>O que aconteceu no projeto</h2><p>Visualizações, comentários, seleções e downloads aparecem em uma linha do tempo.</p></div></div><div className="pw-timeline">{dados.eventos.length?dados.eventos.map(e=>{const pasta=dados.pastas.find(x=>x.id===e.entidade_id||x.publicRef===e.entidade_id);return <article key={e.id}><i/><div><strong>{EVENTOS[e.evento]||e.evento.replaceAll("_"," ")}</strong><p>{pasta?.titulo||"Projeto"}{typeof e.detalhes?.arquivo==="string"?` · ${e.detalhes.arquivo}`:""}</p></div><time>{data(e.criado_em)}</time></article>}):<div className="pw-empty">As novas interações do cliente aparecerão aqui.</div>}</div></section>}
 
-  {configuracoesAbertas&&<FoturaDrawer size="wide" title="Configurações do projeto" description={`Personalize “${p.nome}” sem sair do projeto.`} onClose={fecharConfiguracoes} suspended={modalCapa||modalExcluirProjeto} footer={
-    <div className="pw-settings-savebar"><span role="status" style={{overflowWrap:"anywhere"}}>{videoOcupado?"Preparando vídeo de abertura…":aviso||"As mudanças são aplicadas depois de salvar."}</span><button className="primary pw-save" onClick={()=>void salvarConfiguracoes()} disabled={salvando||videoOcupado}><CheckIcon size={16}/>{salvando?"Salvando…":"Salvar alterações"}</button></div>
+  {configuracoesAbertas&&<FoturaDrawer size="wide" title="Configurações do projeto" description={p.nome} onClose={fecharConfiguracoes} suspended={modalCapa||modalExcluirProjeto} footer={
+    <div className="pw-settings-savebar"><span role="status" style={{overflowWrap:"anywhere"}}>{videoOcupado?"Preparando vídeo de abertura…":aviso||"As mudanças são aplicadas depois de salvar."}</span><PanelButton primary className="pw-save" onClick={()=>void salvarConfiguracoes()} disabled={salvando||videoOcupado}><CheckIcon size={16}/>{salvando?"Salvando…":"Salvar alterações"}</PanelButton></div>
   }>
   <section className="pw-section pw-settings-section pw-project-settings-drawer-content">
-    <div className="pw-settings-drawer-intro"><span>PERSONALIZAÇÃO</span><p>Organize as preferências por assunto. Tudo pode ser salvo de uma vez.</p></div>
-    {aviso&&<div className="pw-settings-drawer-notice" role="status">{aviso}</div>}
+
+
     <div className="pw-settings-drawer-layout">
     <nav className="pw-config-nav" aria-label="Categorias das configurações">
-      {(["projeto","abertura","selecao","entrega","vendas","avancado"] as ConfigSecao[]).map(sec=>
-        <button key={sec} type="button" className={configSecao===sec?"on":""} aria-current={configSecao===sec?"page":undefined} disabled={videoOcupado} onClick={()=>setConfigSecao(sec)}>
-          {sec==="projeto"?<FolderIcon size={16}/>:sec==="abertura"?<SparklesIcon size={16}/>:sec==="selecao"?<CheckIcon size={16}/>:sec==="entrega"?<DownloadIcon size={16}/>:sec==="vendas"?<ShoppingBagIcon size={16}/>:<SettingsIcon size={16}/>}
-          <span>{sec==="projeto"?"Projeto e acesso":sec==="abertura"?"Abertura":sec==="selecao"?"Seleção":sec==="entrega"?"Entrega":sec==="vendas"?"Fotos extras":"Avançado"}</span>
+      {(["projeto","abertura","selecao","vendas","avancado"] as ConfigSecao[]).map(sec=>
+        <button key={sec} type="button" className={configSecao===sec?"on":""} aria-current={configSecao===sec?"page":undefined} disabled={videoOcupado} onClick={e=>{setConfigSecao(sec);e.currentTarget.closest(".ft-drawer-content")?.scrollTo({top:0})}}>
+          {sec==="projeto"?<FolderIcon size={16}/>:sec==="abertura"?<SparklesIcon size={16}/>:sec==="selecao"?<CheckIcon size={16}/>:sec==="vendas"?<ShoppingBagIcon size={16}/>:<SettingsIcon size={16}/>}
+          <span>{sec==="projeto"?"Projeto e acesso":sec==="abertura"?"Abertura":sec==="selecao"?"Seleção":sec==="vendas"?"Fotos extras":"Avançado"}</span>
         </button>)}
     </nav>
     <div className="pw-settings-drawer-main">
     <div className="pw-config-grid" data-active={configSecao}><div className="pw-config-column">
    <div className="pw-config-intro"><ProjectCinematicSettings projeto={id} nome={nome} descricao={descricao} pastas={dados.pastas} value={abertura} onChange={setAbertura} token={token} onVideoBusy={setVideoOcupado} saving={salvando}/></div>
-<div className="pw-config-card pw-config-identity"><span>IDENTIDADE</span><h3>Detalhes do projeto</h3><label className="pw-field">Nome<input value={nome} onChange={e=>setNome(e.target.value)}/></label>
-<label className="pw-field">Tipo do evento (opcional)<input maxLength={80} placeholder="Ex. Casamento" value={evento.tipo} onChange={e=>setEvento({...evento,tipo:e.target.value})}/></label>
+<div className="pw-config-card pw-config-identity"><h3>Detalhes do projeto</h3><label className="pw-field">Nome<input name="project-title" autoComplete="off" value={nome} onChange={e=>setNome(e.target.value)}/></label>
+<label className="pw-field">Tipo do evento (opcional)<input type="text" name="project-event-category" autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" maxLength={80} placeholder="Ex. Casamento" value={evento.tipo} onChange={e=>setEvento({...evento,tipo:e.target.value})}/></label>
 <label className="pw-field">Data do evento (opcional)<input type="date" min="0001-01-01" max="9999-12-31" value={evento.data} onChange={e=>setEvento({...evento,data:e.target.value})}/></label>
 <p className="pw-note">A capa mostra apenas os dados preenchidos, acima do nome do projeto.</p>
 <label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt=""/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
@@ -453,9 +464,17 @@ export default function ProjetoWorkspacePage(){
       :<p className="pw-note">Este projeto não exige senha: a capa será mostrada automaticamente na prévia. Se adicionar uma senha, escolha explicitamente se deseja continuar exibindo a capa.</p>}
     </div>
 </div><div className="pw-config-column"><div className="pw-config-card pw-config-proof"><span>ESCOLHAS DO CLIENTE</span><h3>Seleção de fotografias</h3><Toggle label="Permitir que o cliente escolha as fotos" value={prova} set={setProva}/><label className="pw-field">{galeriaUnica?"Limite de fotos":"Limite de fotos por galeria"}<input type="number" min="0" value={limite} onChange={e=>setLimite(e.target.value)}/><small>{galeriaUnica?"0 = sem limite.":"0 = sem limite. O limite vale para cada galeria."}</small></label><label className="pw-field">Prazo da seleção<input type="date" value={prazo} onChange={e=>setPrazo(e.target.value)}/></label><hr style={{margin:"20px 0",opacity:.2}}/><h3>Marca-d’água</h3><Toggle label="Proteger prévias com marca-d’água" value={watermarkAtivo} set={setWatermarkAtivo}/><p className="pw-note">Aplicada nas fotos de seleção pelo servidor. A entrega final e os originais permanecem intactos.</p>{watermarkAtivo&&<><label className="pw-field">Tipo<select value={watermark.tipo} onChange={e=>setWatermark(v=>({...v,tipo:e.target.value as WatermarkStyle["tipo"]}))}><option value="texto">Texto</option><option value="logo">Logotipo do estúdio</option></select></label><label className="pw-field">{watermark.tipo==="logo"?"Texto de segurança caso o logo não esteja disponível":"Texto da marca"}<input maxLength={64} value={watermark.texto} onChange={e=>setWatermark(v=>({...v,texto:e.target.value}))} placeholder="Nome do estúdio (automático)"/></label><label className="pw-field">Posição<select value={watermark.posicao} onChange={e=>setWatermark(v=>({...v,posicao:e.target.value as WatermarkStyle["posicao"]}))}><option value="repetida">Repetida na fotografia</option><option value="centro">Centro</option><option value="inferior">Canto inferior direito</option></select></label><label className="pw-field">Tamanho<select value={watermark.tamanho} onChange={e=>setWatermark(v=>({...v,tamanho:e.target.value as WatermarkStyle["tamanho"]}))}><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option></select></label><label className="pw-field">Opacidade — {watermarkOpacidade}%<input type="range" min={5} max={70} value={watermarkOpacidade} onChange={e=>setWatermarkOpacidade(Number(e.target.value))}/></label></>}</div>
-<div className="pw-config-card pw-config-access"><span>PRIVACIDADE</span><h3>Link e acesso do cliente</h3><p className="pw-note">Defina até quando o link funciona e se será necessário uma senha para abrir o projeto.</p><label className="pw-field">Validade do link<input type="date" value={linkAte} onChange={e=>setLinkAte(e.target.value)}/></label><label className="pw-field">Nova senha <small>{p.tem_senha?"Senha configurada. Deixe vazio para manter.":"Opcional"}</small><input type="password" value={senha} onChange={e=>setSenha(e.target.value)} placeholder={p.tem_senha?"••••••":"Senha do projeto"}/></label>{p.tem_senha&&<button className="danger-lite" onClick={()=>void removerSenha()}>Remover senha</button>}</div>
-<div className="pw-config-card pw-config-downloads"><span>ENTREGA</span><h3>Downloads das fotografias</h3><Toggle label="Permitir downloads" value={downloadAtivo} set={setDownloadAtivo}/><Toggle label="Foto individual" value={downloadIndividual} set={setDownloadIndividual} disabled={!downloadAtivo}/><Toggle label={galeriaUnica?"Baixar galeria completa":"Baixar galeria completa"} value={downloadCompleto} set={setDownloadCompleto} disabled={!downloadAtivo}/><div className="pw-original-delivery-notice"><strong>Qualidade máxima · arquivos originais</strong><p>O cliente navega pelas prévias otimizadas, mas todo download contém a fotografia original, sem recompressão nem redução de resolução.</p></div><label className="pw-field">Novo PIN <small>{p.download_pin_configurado?"PIN configurado. Deixe vazio para manter.":"Opcional · 4 a 8 dígitos"}</small><input inputMode="numeric" value={downloadPin} onChange={e=>setDownloadPin(e.target.value.replace(/\D/g,"").slice(0,8))}/></label>{p.download_pin_configurado&&<button className="danger-lite" onClick={()=>void removerPin()}>Remover PIN</button>}</div>
-<div className="pw-config-card pw-config-protection"><span>EXPERIÊNCIA DO CLIENTE</span><h3>Ajuda ao cliente</h3><p className="pw-note">Para permitir que o cliente escolha fotos antes de recebê-las, utilize um projeto de seleção. As prévias são exibidas normalmente, sem permitir baixar originais antes da entrega.</p><Toggle label="Guia na primeira visita" value={assistenteAtivo} set={setAssistenteAtivo}/></div>
+<div className="pw-config-card pw-config-access"><span>PRIVACIDADE</span><h3>Link e acesso do cliente</h3><p className="pw-note">Defina até quando o link funciona e se será necessário uma senha para abrir o projeto.</p><label className="pw-field">Validade do link<input type="date" value={linkAte} onChange={e=>setLinkAte(e.target.value)}/></label>
+<div className="pw-security-actions">
+  <PanelButton onClick={()=>{setSenha("");setEditarSenha(!editarSenha)}}>{editarSenha?"Cancelar":p.tem_senha?"Alterar senha":"Adicionar senha"}</PanelButton>
+  {p.tem_senha&&<button type="button" className="danger-lite" onClick={()=>void removerSenha()}>Remover senha</button>}
+</div>
+{editarSenha&&<label className="pw-field">Nova senha do projeto
+  <input type="password" autoComplete="new-password" name="gallery-new-passphrase" data-1p-ignore="true" data-lpignore="true" maxLength={256} value={senha} onChange={e=>setSenha(e.target.value)}/>
+</label>}
+</div>
+
+<div className="pw-config-card pw-config-protection"><span>EXPERIÊNCIA DO CLIENTE</span><h3>Ajuda ao cliente</h3><p className="pw-note">Mostre um guia para o cliente na primeira vez que ele abrir a galeria.</p><Toggle label="Guia na primeira visita" value={assistenteAtivo} set={setAssistenteAtivo}/></div>
 <div className="pw-config-card pw-config-extras"><span>OPCIONAL</span><h3>Venda de fotografias adicionais</h3><Toggle label="Permitir compra de fotos adicionais" value={vendaExtras&&dados.comercial.vendaFotosDisponivel} set={setVendaExtras} disabled={!dados.comercial.vendaFotosDisponivel}/><label className="pw-field">Preço por foto extra<input value={precoExtra} onChange={e=>setPrecoExtra(e.target.value.replace(/[^0-9,.]/g,""))} placeholder="Ex: 8,00" disabled={!vendaExtras||!dados.comercial.vendaFotosDisponivel}/></label>{dados.comercial.vendaFotosDisponivel?<p className="pw-note">A compra de fotos extras está pronta para uso neste projeto.</p>:<p className="pw-note commercial-warning">{!dados.comercial.assinaturaAtiva?"Fotos extras pagas exigem um plano ativo.":!dados.comercial.stripeRecebimentosAtivo?"Conecte os recebimentos pelo Stripe antes de ativar vendas de fotos extras.":"As vendas de fotos extras ainda não estão disponíveis nesta conta."}</p>}</div>
   </div></div>
   {configSecao==="avancado"&&<div className="pw-config-advanced-note"><SettingsIcon size={18}/><p>Estas ações são permanentes e não afetam as demais configurações até que você as confirme.</p></div>}

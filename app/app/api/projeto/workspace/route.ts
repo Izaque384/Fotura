@@ -549,9 +549,10 @@ export async function POST(req: NextRequest) {
       configuracao=validado;
     }
     // A finalidade escolhida prevalece sobre presets, sem alterar os demais ajustes.
-    configuracao = { ...configuracao, prova: usaSelecao };
+    configuracao = { ...configuracao, prova: usaSelecao, download_ativo:true, download_individual:true, download_completo:true };
     const { data, error } = await supabase.from("galeria_projetos").insert({
       ...configuracao,
+      tem_senha: false,
       modelo: modeloProjeto,
       user_id: user.id,
       cliente_id: clienteId,
@@ -565,6 +566,7 @@ export async function POST(req: NextRequest) {
     if (modeloProjeto !== "casamento") {
       const { error: galeriaError } = await supabase.from("galerias").insert({
         ...configuracao,
+        tem_senha: false,
         user_id: user.id,
         projeto_id: data.id,
         cliente_id: clienteId,
@@ -607,11 +609,11 @@ export async function POST(req: NextRequest) {
       limite: p.limite,
       prazo: p.prazo,
       link_ate: p.link_ate,
-      download_ativo: p.download_ativo,
-      download_individual: p.download_individual,
-      download_completo: p.download_completo,
-      download_tamanho: p.download_tamanho,
-      download_pin_hash: p.download_pin_hash,
+      download_ativo: true,
+      download_individual: true,
+      download_completo: true,
+      download_tamanho: "original",
+      download_pin_hash: null,
       watermark_ativo: p.watermark_ativo,
       watermark_texto: p.watermark_texto,
       watermark_opacidade: p.watermark_opacidade,
