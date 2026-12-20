@@ -212,7 +212,7 @@ svg.channel-icon:has(circle[fill="#25D366"]) > * {
 .mf-shift{
   min-height:100vh;
   background:var(--ft-app-bg)!important;
-  background-attachment:fixed!important;
+  background-attachment:scroll!important;
   color:var(--ft-text);
 }
 
@@ -279,5 +279,18 @@ body :is(input, textarea, :read-write, [contenteditable="true"] *) {
       outline-offset:3px!important;
     }
     & :is(.sn-admin-dot,.sn-dot) {outline:2px solid var(--sn-paper,#fff)}
+  }
+}
+
+/* Keep the viewport and the panel's scrolling surface free of decorative overlays. */
+@layer fotura-panel-flat {
+  html:has(.mf-shift),body:has(.mf-shift),.mf-shift[data-studio],
+  .mf-shift[data-studio] > :is(.studio-navigation,.cfg-body,.dash-body) {
+    box-shadow:none!important;
+    background-image:none!important;
+    filter:none!important;
+    backdrop-filter:none!important;
+    mask-image:none!important;
+    &::before,&::after {content:none!important}
   }
 }

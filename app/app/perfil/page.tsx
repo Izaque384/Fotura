@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import StudioHeader from "../components/StudioHeader";
-import GalleryDefaults from "./GalleryDefaults";
 import MenuFotografo from "../MenuFotografo";
 import { useI18n } from "../components/I18nProvider";
 import { withLocalePath } from "../../lib/i18n";
@@ -25,6 +24,9 @@ export default function PerfilPage() {
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState(false);
 
+  const [abertura,setAbertura] = useState(false);
+  const [fotoFundo,setFotoFundo] = useState(false);
+  const [permissoes,setPermissoes] = useState({abertura:false,foto:false});
   const [email,setEmail]=useState("");
   const [avatar,setAvatar]=useState("");
   const {locale} = useI18n();
@@ -40,7 +42,7 @@ export default function PerfilPage() {
       if (!userData.user) { router.replace("/login"); return; }
 
       const user=userData.user;
-      const {data,error}=await supabase.from("perfis").select("nome_estudio,logo_url,cor_hero").eq("id",user.id).maybeSingle();
+      const {data,error}=await supabase.from("perfis").select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_foto_capa_ativo").eq("id",user.id).maybeSingle();
       if(!ativo)return;
       setEmail(user.email??"");
       setAvatar(user.user_metadata?.avatar_url||user.user_metadata?.picture||"");
@@ -48,7 +50,25 @@ export default function PerfilPage() {
       setNomeEstudio((data?.nome_estudio as string | null) ?? "");
       setLogoUrl((data?.logo_url as string | null) ?? null);
       setCorHero(/^#[0-9a-fA-F]{6}$/.test(String(data?.cor_hero??""))?String(data?.cor_hero):"#0b0b1a");
+      setAbertura(Boolean(data?.hero_galeria_ativo));
+      setFotoFundo(Boolean(data?.hero_foto_capa_ativo));
       setCarregando(false);
+      if (error) return;
+      try {
+        const {data:{session}} = await supabase.auth.getSession();
+        if (!ativo || !session) return;
+        const response = await fetch("/api/billing/status", {
+          headers:{Authorization:`Bearer ${session.access_token}`}, cache:"no-store"
+        });
+        if (!response.ok) throw new Error();
+        const recursos = (await response.json()).plano?.recursos;
+        if (ativo) setPermissoes({
+          abertura:Boolean(recursos?.heroEstudio),
+          foto:Boolean(recursos?.heroEstudio && recursos?.heroFotoGaleria)
+        });
+      } catch {
+        if (ativo) {setErro(true);setMensagem("Não foi possível verificar as opções de capa. Recarregue a página.");}
+      }
     })();
     return () => { ativo = false; };
   }, [router, supabase]);
@@ -137,6 +157,8 @@ export default function PerfilPage() {
       id: userData.user.id,
       nome_estudio: nomeEstudio.trim(),
       cor_hero: corHero,
+      ...(permissoes.abertura ? {hero_galeria_ativo: abertura} : {}),
+      ...(permissoes.foto ? {hero_foto_capa_ativo: fotoFundo} : {}),
       atualizado_em: new Date().toISOString()
     });
     setSalvando(false);
@@ -196,13 +218,22 @@ export default function PerfilPage() {
 
           </div>
 
+          <div className="cover-options">
+            <label>
+              <input type="checkbox" checked={abertura && permissoes.abertura} disabled={!permissoes.abertura || salvando} onChange={e=>setAbertura(e.target.checked)}/>
+              Personalizar a abertura das galerias
+            </label>
+            <label>
+              <input type="checkbox" checked={fotoFundo && permissoes.foto} disabled={!permissoes.foto || salvando} onChange={e=>setFotoFundo(e.target.checked)}/>
+              Usar a foto de capa do projeto como fundo
+            </label>
+          </div>
           <footer>
             <div role={erro?"alert":"status"}>{mensagem}</div>
             <PanelButton primary disabled={salvando||enviandoLogo} onClick={()=>void salvar()}>{salvando?"Salvando…":"Salvar alterações"}</PanelButton>
           </footer>
         </section>
       </div>
-      <GalleryDefaults/>
     </div>
   </main>;
 }
