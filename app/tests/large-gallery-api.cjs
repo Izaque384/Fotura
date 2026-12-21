@@ -297,3 +297,24 @@ test("hero uses selected cover on Profissional and does not expose it on Grátis
    assert.equal((await read()).capaUrl,null);
  }finally{global.fetch=original}
 });
+
+test("cover picker follows the active gallery sequence for proofs and final photos",async()=>{
+ const workspace=require("../app/api/projeto/workspace/route.ts");
+ const previous=global.fetch;
+ const original={...galleryInfo};
+ try{
+   global.fetch=async(input,init)=>{
+     const url=new URL(input.url||input);
+     if(url.pathname==="/rest/v1/galeria_projetos")return json([{id:folder,user_id:owner}]);
+     return previous(input,init);
+   };
+   files=["1","2","3","4","5","6"].map(n=>n+".jpg");
+   legacy=[0,1,2,4,5,3].map(i=>({nome:files[i],bytes:3}));registry=[];
+   const finais=files.map(name=>"final-"+name).reverse();
+   Object.assign(galleryInfo,{etapa:"prova",prova:true,ordem_fotos:"upload",sequencia_principal:files,sequencia_entrega:finais});
+   const read=async()=>{const r=await workspace.GET(request("owner","&projeto="+folder+"&capaPasta="+gallery));assert.equal(r.status,200);return (await r.json()).fotos.map(f=>f.nome)};
+   assert.deepEqual(await read(),files);
+   galleryInfo.etapa="entrega";
+   assert.deepEqual(await read(),finais);
+ }finally{global.fetch=previous;Object.assign(galleryInfo,original)}
+});

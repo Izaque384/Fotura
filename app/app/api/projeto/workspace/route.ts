@@ -15,7 +15,7 @@ import { hashDownloadPin } from "../../../../lib/gallery-download-access";
 import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 import { registrarErro } from "../../../../lib/observability";
 import { uuidValido } from "../../../../lib/validation";
-import { ordemFotosValida, type OrdemFotos } from "../../../../lib/gallery-photo-order";
+import { ordenarFotos, ordemFotosValida, type OrdemFotos } from "../../../../lib/gallery-photo-order";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { lerAbertura, validarAbertura, caminhoVideoValido, VIDEO_ABERTURA_BUCKET, VIDEO_ABERTURA_MAX_BYTES } from "../../../../lib/cinematic-intro";
 import { MODELOS_PROJETO,modeloValido,configProjeto } from "../../../../lib/project-templates";
@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
   const capaPasta = req.nextUrl.searchParams.get("capaPasta")?.trim();
   if (capaPasta) {
     if (!uuidValido(capaPasta)) return json({ error: "Galeria inválida." }, 400);
-    const { data: pasta } = await supabase.from("galerias").select("id,etapa,prova,entrega_publicada_em").eq("id", capaPasta)
+    const { data: pasta } = await supabase.from("galerias").select("id,etapa,prova,entrega_publicada_em,ordem_fotos,sequencia_principal,sequencia_entrega").eq("id", capaPasta)
       .eq("projeto_id", projeto).eq("user_id", user.id).maybeSingle();
     if (!pasta) return json({ error: "Galeria não encontrada." }, 404);
 
@@ -133,7 +133,11 @@ export async function GET(req: NextRequest) {
     catch { return json({ error: "Não foi possível verificar a entrega publicada." }, 503); }
     const { data: catalogo, error: catalogError } = await listarCatalogoGaleriaHibrido(supabase, user.id, capaPasta, variante);
     if (catalogError || !catalogo) return json({ error: "Não foi possível carregar as fotos." }, 500);
-    const nomes = catalogo.map((foto) => foto.nome);
+    const nomes = ordenarFotos(
+      catalogo.map(foto => ({name: foto.nome, criadoEm: foto.criado_em})),
+      pasta.ordem_fotos,
+      variante === "entrega" ? pasta.sequencia_entrega : pasta.sequencia_principal
+    ).map(foto => foto.name);
     if (!nomes.length) return json({ fotos: [] });
 
     const base = `${user.id}/${capaPasta}${variante === "entrega" ? "/entrega" : ""}`;

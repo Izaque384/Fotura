@@ -30,6 +30,11 @@ import { registrarEventoProduto } from "../../../../lib/product-analytics";
 
 type Cliente={id:string;nome:string;email:string|null;telefone:string|null};
 type Selecao={galeria:string;fotos:string[];finalizada:boolean;comentarios:Record<string,string>;atualizado_em:string|null};
+function resumoEscolhas(selecao:Selecao|null){
+ const fotos=selecao?.fotos.length??0;
+ const comentarios=Object.values(selecao?.comentarios??{}).filter(v=>v?.trim()).length;
+ return `${fotos} ${fotos===1?"escolhida":"escolhidas"} · ${comentarios} ${comentarios===1?"comentário":"comentários"}`;
+}
 type Pasta={id:string;slug:string;titulo:string;capa:string|null;capaUrl:string|null;ordem:number;visivel:boolean;etapa:string;prova:boolean;criado_em:string;entrega_publicada_em:string|null;qtd:number;publicRef:string;selecao:Selecao|null};
 type Venda={id:string;galeria:string;qtd_extras:number;valor_total_centavos:number;moeda:string;status:string;criado_em:string;pago_em:string|null};
 type Evento={id:number;evento:string;entidade_id:string;detalhes:Record<string,unknown>|null;criado_em:string;sessao_id:string|null};
@@ -467,10 +472,10 @@ export default function ProjetoWorkspacePage(){
     </section>
   </>}
 
-  {aba==="resumo"&&p.prova&&<section id="pw-selecao" className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton primary onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{x.selecao?.fotos.length??0} escolhida{x.selecao?.fotos.length===1?"":"s"} · {Object.values(x.selecao?.comentarios??{}).filter(v=>v?.trim()).length} comentário(s)</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Finalizada":"Em andamento"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton></div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
+  {aba==="resumo"&&p.prova&&<section id="pw-selecao" className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton primary onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{resumoEscolhas(x.selecao)}</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Finalizada":"Em andamento"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton></div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
 
   {aba==="resumo"&&p.prova&&<section id="pw-entrega" className="pw-section"><div className="pw-section-head"><div><span>ENTREGA</span><h2>{galeriaUnica?"Acompanhe a entrega das fotos":"Acompanhe cada galeria até a publicação"}</h2><p>{galeriaUnica?"As fotos ficam em uma única galeria, no mesmo link do projeto.":"O cliente recebe todas as galerias pelo mesmo link."}</p></div></div><div className="panel-delivery">
-    <div><strong>{entregues} de {dados.pastas.length} {dados.pastas.length===1?"galeria":"galerias"}</strong>
+    <div><strong>{`${entregues} de ${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}`}</strong>
     <p>Validade do link · {p.link_ate?p.link_ate.slice(0,10).split("-").reverse().join("/"):"Sem prazo definido"}</p></div>
     <PanelButton onClick={()=>void copiarLinkProjeto()} disabled={!publicUrl}><CopyIcon size={16}/> Copiar link</PanelButton>
   </div><div className="pw-delivery-list">{dados.pastas.map(x=><article key={x.id}><div><strong>{galeriaUnica? "Galeria principal":x.titulo} · {x.qtd} {x.qtd===1?"foto":"fotos"}</strong>

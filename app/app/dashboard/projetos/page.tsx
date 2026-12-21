@@ -151,7 +151,8 @@ export default function ProjetosPage(){
                 {(["selecao","direta"] as FluxoProjeto[]).map(valor=>
                   <label key={valor} className={"project-model-choice"+(fluxoProjeto===valor?" selected":"")}>
                     <input type="radio" name="fluxo-projeto" value={valor} checked={fluxoProjeto===valor}
-                      onChange={()=>{setFluxoProjeto(valor);setEstruturaProjeto(null);setEtapaCriacao("estrutura")}} disabled={criando}/>
+                      onClick={()=>{if(fluxoProjeto===valor)setEtapaCriacao("estrutura")}}
+                      onChange={()=>{setFluxoProjeto(valor);setEtapaCriacao("estrutura")}} disabled={criando}/>
                     <span className="project-model-top"><span className="project-model-symbol" aria-hidden="true">{valor==="selecao"?<CheckIcon size={19}/>:<ImageIcon size={19}/>}</span><span className="project-model-check" aria-hidden="true">{fluxoProjeto===valor&&<CheckIcon size={13}/>}</span></span>
                     <span className="project-model-copy"><strong>{valor==="selecao"?"Seleção pelo cliente":"Entrega direta"}</strong><small>{valor==="selecao"?"O cliente escolhe as favoritas antes de você entregar as fotos finais.":"Compartilhe as fotografias prontas, sem solicitar uma seleção."}</small></span>
                   </label>)}
@@ -167,7 +168,7 @@ export default function ProjetosPage(){
                   </label>)}
               </div>
               <div className="project-model-step-footer">
-                <button className="project-model-back" type="button" disabled={criando} onClick={()=>{setEtapaCriacao("fluxo");setEstruturaProjeto(null)}}>← Alterar tipo de entrega</button>
+                <button className="project-model-back" type="button" disabled={criando} onClick={()=>setEtapaCriacao("fluxo")}>← Alterar tipo de entrega</button>
                 <p className="project-model-hint">{estruturaProjeto==="galerias"?"Você poderá criar quantas galerias precisar.":estruturaProjeto==="unico"?"A galeria será preparada automaticamente.":"Escolha a organização para concluir o projeto."}</p>
               </div>
             </div>}
