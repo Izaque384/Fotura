@@ -20,7 +20,7 @@ import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { lerAbertura, validarAbertura, caminhoVideoValido, VIDEO_ABERTURA_BUCKET, VIDEO_ABERTURA_MAX_BYTES } from "../../../../lib/cinematic-intro";
 import { MODELOS_PROJETO,modeloValido,configProjeto } from "../../../../lib/project-templates";
 import { signPrivateMediaUrl, signPrivateMediaUrls } from "../../../../lib/media-storage";
-import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
+import { listarCatalogoGaleriaHibrido, resumoCatalogoAtivo } from "../../../../lib/gallery-media-catalog";
 import { variantePublicaDaGaleria } from "../../../../lib/public-gallery-media-variant";
 import { caminhoCapaAtual } from "../../../../lib/project-cover-path.server";
 import { isR2ReadEnabled, signPrivateR2ObjectUrl } from "../../../../lib/r2-storage";
@@ -51,18 +51,6 @@ async function projetoDoUsuario(projeto: string, userId: string) {
     .select("id,user_id,cliente_id,nome,descricao,slug,capa_galeria_id,capa_arquivo,modelo,prova,limite,prazo,link_ate,tem_senha,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,abertura_config,og_capa_autorizada,config_revisada_em,criado_em,atualizado_em")
     .eq("id", projeto).eq("user_id", userId).maybeSingle();
   return data ?? null;
-}
-
-async function contarFotos(userId: string, pasta: { capa?:string|null;
-  id: string; etapa: string | null; prova: boolean | null; entrega_publicada_em: string | null;
-}) {
-  const supabase = createServiceClient();
-  const variante = await variantePublicaDaGaleria(supabase, pasta);
-  // A entrega pode ter apenas arquivos finais no R2; o RPC legado sozinho retorna zero.
-  const { data, error } = await listarCatalogoGaleriaHibrido(supabase, userId, pasta.id, variante);
-  if (error || !data) throw error || new Error("Não foi possível contar as fotos da galeria.");
-  const reserva=data.find(f=>f.nome!==pasta.capa)??data[0];
-  return {qtd:data.length,path:reserva?`${userId}/${pasta.id}${variante==="entrega"?"/entrega":""}/thumbs/${reserva.nome}`:null};
 }
 
 async function urlCapa(projeto: {
@@ -169,9 +157,9 @@ export async function GET(req: NextRequest) {
     urlsCapasPastas(user.id, pastas ?? []),
   ]);
 
-  let contagens: Awaited<ReturnType<typeof contarFotos>>[];
+  let contagens: Awaited<ReturnType<typeof resumoCatalogoAtivo>>[];
   try {
-    contagens = await mapMediaBatches(pastas ?? [],(g) => contarFotos(user.id, {
+    contagens = await mapMediaBatches(pastas ?? [],(g) => resumoCatalogoAtivo(supabase, user.id, {
       ...g, id: String(g.id),
     }));
   } catch (error) {

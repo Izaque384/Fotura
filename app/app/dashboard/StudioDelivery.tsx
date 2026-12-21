@@ -1,7 +1,7 @@
 "use client";
 import { diasAteDataCalendario } from "../../lib/date-only";
 import { activityFeed, clientActions, type Activity as EventRow } from "./activity-feed";
-import { eventTime } from "./presentation";
+import { eventTime, resumoFotosProjeto } from "./presentation";
 import { StatusPill } from "../components/PanelKit";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -132,10 +132,7 @@ export default function StudioDelivery({
   const recent = projects.map((p) => {
     const group = grouped.get(p.id) ?? [];
     const state = estadoProjetoGrafico(p, group, selections);
-    const count =
-      group.length && group.every((g) => g.count != null)
-        ? group.reduce((n, g) => n + (g.count ?? 0), 0)
-        : null;
+    const { count, unit } = resumoFotosProjeto(group);
     const date = p.atualizadoEm || p.criadoEm;
     const updated = date
       ? new Date(date).toLocaleDateString(locale === "pt" ? "pt-BR" : locale, {
@@ -143,12 +140,6 @@ export default function StudioDelivery({
           month: "short",
         })
       : "";
-    // O catálogo principal mantém as provas mesmo após publicar as finais.
-    const proofs = group.filter(g => g.etapa !== "entrega" || selections[g.id]?.finalizada);
-    const unit = proofs.length === group.length
-      ? (count === 1 ? "prova" : "provas")
-      : proofs.length ? (count === 1 ? "foto de origem" : "fotos de origem")
-      : (count === 1 ? "foto final" : "fotos finais");
     const quantity =
       count === null
         ? group.length + " " + t(group.length === 1 ? "galeria" : "galerias")

@@ -59,9 +59,9 @@ global.fetch=async(input,init={})=>{
      Object.assign(galleryInfo,body);
      return json([{id:gallery}]);
    }
-   if(q.get("select")==="id,capa"){
+   if(q.get("select")==="id,capa,etapa,prova,entrega_publicada_em"){
      assert.equal(q.get("user_id"),"eq."+owner);
-     return rows([{id:gallery,capa:files.at(-1)}]);
+     return rows([{...galleryInfo,capa:files.at(-1)}]);
    }
    if(q.get("id")==="eq."+folder){
      assert.equal(q.get("projeto_id"),"eq."+gallery);
@@ -124,7 +124,7 @@ for(const n of [500,501,1000,3000,5000])test("routes "+n,async()=>{
  assert.equal((await grid.GET(request("guest","&modo=originais"))).status,403);
  const dashboard=await (await covers.GET(request("owner"))).json();
  assert.equal(dashboard.covers[gallery].name,files.at(-1));
- assert.equal(dashboard.covers[gallery].count,registry.length);
+ assert.equal(dashboard.covers[gallery].count,n);
  const snapshot={fotos:files,comentarios:Object.fromEntries(files.map(x=>[x,"Favorita"]))};
  assert.equal((await send(selection,snapshot)).status,200);
  assert.equal(state.fotos.length,n);
@@ -317,4 +317,33 @@ test("cover picker follows the active gallery sequence for proofs and final phot
    galleryInfo.etapa="entrega";
    assert.deepEqual(await read(),finais);
  }finally{global.fetch=previous;Object.assign(galleryInfo,original)}
+});
+
+test("dashboard and manager count three published finals instead of six proofs",async()=>{
+ const original={...galleryInfo};
+ try{
+   files=["a.jpg","b.jpg","c.jpg"];
+   legacy=Array.from({length:6},(_,i)=>({nome:"proof-"+i+".jpg",bytes:3}));
+   registry=[];state={finalizada:true,fotos:legacy.slice(0,3).map(f=>f.nome)};
+   Object.assign(galleryInfo,{prova:false,etapa:"entrega",entrega_publicada_em:"2026-10-01"});
+   const read=async()=> (await (await covers.GET(request("owner"))).json()).covers[gallery];
+   const finals=await read();
+   assert.equal(finals.count,3);
+   assert.match(finals.url,/\/entrega\/final-/);
+   const managed=await (await manager.GET(request("owner","&projeto="+gallery+"&pasta="+gallery))).json();
+   assert.equal(managed.total,finals.count);
+   galleryInfo.entrega_publicada_em=null;
+   state=null;
+   assert.equal((await read()).count,6);
+   legacy=[];
+   assert.equal((await read()).count,0);
+ }finally{Object.assign(galleryInfo,original)}
+});
+
+test("project totals combine galleries once and never display partial counts",()=>{
+ const {resumoFotosProjeto}=require("../app/dashboard/presentation.ts");
+ const final={etapa:"entrega",count:3};
+ assert.deepEqual(resumoFotosProjeto([final]),{count:3,unit:"fotos finais"});
+ assert.deepEqual(resumoFotosProjeto([final,{etapa:"prova",count:2}]),{count:5,unit:"fotos"});
+ assert.equal(resumoFotosProjeto([final,{etapa:"prova"}]).count,null);
 });

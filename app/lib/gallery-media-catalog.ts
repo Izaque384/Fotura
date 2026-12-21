@@ -1,3 +1,4 @@
+import { variantePublicaDaGaleria } from "./public-gallery-media-variant";
 import { collectPages } from "./large-gallery";
 import "server-only";
 import { createServiceClient } from "./supabase-server";
@@ -90,4 +91,22 @@ export async function listarCatalogoGaleriaHibrido(
   } catch (error) {
     return { data: null, error };
   }
+}
+
+/** Usa somente a variante ativa da galeria já autorizada pelo chamador. */
+export async function resumoCatalogoAtivo(
+  db: DB, userId: string,
+  gallery: Parameters<typeof variantePublicaDaGaleria>[1] & { capa?: string | null }
+) {
+  const variant = await variantePublicaDaGaleria(db, gallery);
+  const { data, error } = await listarCatalogoGaleriaHibrido(db, userId, gallery.id, variant);
+  if (error || !data) throw error ?? new Error("Catálogo indisponível");
+  const base = userId + "/" + gallery.id + (variant === "entrega" ? "/entrega/" : "/");
+  const cover = data.find(f => f.nome === gallery.capa) ?? data[0];
+  const fallback = data.find(f => f.nome !== gallery.capa) ?? data[0];
+  return {
+    qtd: data.length,
+    path: fallback ? base + "thumbs/" + fallback.nome : null,
+    cover: cover ? { name: cover.nome, thumb: base + "thumbs/" + cover.nome, original: base + cover.nome } : null,
+  };
 }

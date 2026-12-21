@@ -1,5 +1,6 @@
 "use client";
 
+import { resumoFotosProjeto } from "../presentation";
 import {PanelLoading} from "../../components/PanelKit";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
@@ -16,7 +17,7 @@ import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, FolderIcon as Fo
 import { createClient } from "../../../lib/supabase-client";
 import { type ModeloProjeto } from "../../../lib/project-templates";
 
-type Projeto={id:string;modelo:ModeloProjeto|null;prova:boolean;nome:string;descricao:string|null;cliente_id:string|null;slug:string|null;capa_galeria_id:string|null;capa_arquivo:string|null;criado_em:string;atualizado_em:string;capaUrl?:string;reserva?:string};
+type Projeto={id:string;modelo:ModeloProjeto|null;prova:boolean;nome:string;descricao:string|null;cliente_id:string|null;slug:string|null;capa_galeria_id:string|null;capa_arquivo:string|null;criado_em:string;atualizado_em:string;capaUrl?:string;reserva?:string;quantidade?:string};
 type Pasta={id:string;titulo:string;projeto_id:string|null;cliente_id:string|null;etapa:string;criado_em:string};
 type Cliente={id:string;nome:string;avatar_path:string|null};
 type Filtro="todos"|"sem_pastas"|"modelo_selecao"|"modelo_entrega"|"modelo_pastas"|"aguardando"|"selecao"|"preparando"|"entregue";
@@ -78,8 +79,14 @@ export default function ProjetosPage(){
     for(const [path,url] of Object.entries(signed.urls??{}))mapa.set(path,url);
    }
   }
-  const reservas:Record<string,{url:string}>=await obterReservas;
-  setProjetos(lista.map(x=>({...x,reserva:(g.data??[]).filter(f=>f.projeto_id===x.id).map(f=>reservas[f.id]?.url).find(Boolean),capaUrl:x.capa_galeria_id&&x.capa_arquivo?mapa.get(`${auth.user!.id}/${x.capa_galeria_id}/thumbs/${x.capa_arquivo}`):undefined})));
+  const reservas:Record<string,{url:string;count:number}>=await obterReservas;
+  setProjetos(lista.map(x=>{
+    const pastas=(g.data??[]).filter(f=>f.projeto_id===x.id);
+    const {count,unit}=resumoFotosProjeto(pastas.map(f=>({etapa:f.etapa,count:reservas[f.id]?.count})));
+    return {...x,quantidade:count===null?undefined:`${count} ${unit}`,
+      reserva:pastas.map(f=>reservas[f.id]?.url).find(Boolean),
+      capaUrl:x.capa_galeria_id&&x.capa_arquivo?mapa.get(`${auth.user!.id}/${x.capa_galeria_id}/thumbs/${x.capa_arquivo}`):undefined};
+  }));
 
  }
  useEffect(()=>{void carregar()},[]);
@@ -120,7 +127,7 @@ export default function ProjetosPage(){
        <div className="project-cover">{(p.capaUrl||p.reserva)?<img src={p.capaUrl||p.reserva} alt="" loading={index<6?"eager":"lazy"} fetchPriority={index<3?"high":"auto"} decoding="async" onError={e=>{if(p.reserva&&e.currentTarget.getAttribute("src")!==p.reserva)e.currentTarget.src=p.reserva;else e.currentTarget.hidden=true}}/>:null}<FolderIcon/></div>
        <div className="project-copy">
          <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span><StatusPill className="project-stage">{estado.rotulo}</StatusPill></div>
-         <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span><span>{`Atualizado ${dataCurta(p.atualizado_em)}`}</span></div>
+         <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span>{p.quantidade&&<span>{p.quantidade}</span>}<span>{`Atualizado ${dataCurta(p.atualizado_em)}`}</span></div>
        </div>
      </div>
    </Link>;

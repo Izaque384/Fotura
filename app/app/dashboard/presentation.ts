@@ -17,3 +17,15 @@ export function visibleActivity(event: {acao:string; detalhes?:{titulo?:string}|
 export function eventTime(iso:string) {
   return new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 }
+
+export function resumoFotosProjeto(pastas: { etapa: string; count?: number }[]) {
+  const count = pastas.every(p => p.count != null)
+    ? pastas.reduce((total, p) => total + (p.count ?? 0), 0)
+    : null;
+  const entregues = pastas.filter(p => p.etapa === "entrega").length;
+  const unit = entregues && entregues === pastas.length
+    ? (count === 1 ? "foto final" : "fotos finais")
+    : !entregues && pastas.length ? (count === 1 ? "prova" : "provas")
+    : (count === 1 ? "foto" : "fotos");
+  return { count, unit };
+}
