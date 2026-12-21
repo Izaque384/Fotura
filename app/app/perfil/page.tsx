@@ -1,5 +1,7 @@
 "use client";
 
+import ExtrasPlanNotice, { isFreePlan } from "../components/ExtrasPlanNotice";
+
 import {PanelLoading} from "../components/PanelKit";
 import { PanelButton } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
@@ -28,6 +30,7 @@ export default function PerfilPage() {
 
   const [abertura,setAbertura] = useState(false);
   const [fotoFundo,setFotoFundo] = useState(false);
+  const [free,setFree]=useState(false);
   const [planoVerificado,setPlanoVerificado]=useState(false);
   const [permissoes,setPermissoes] = useState({abertura:false,foto:false});
   const [key,setKey]=useState("");
@@ -73,7 +76,9 @@ export default function PerfilPage() {
           headers:{Authorization:`Bearer ${session.access_token}`}, cache:"no-store"
         });
         if (!response.ok) throw new Error();
-        const recursos = (await response.json()).plano?.recursos;
+        const plano = (await response.json()).plano;
+        const recursos = plano?.recursos;
+        if (ativo) setFree(isFreePlan(plano?.codigo));
         if(ativo)setPlanoVerificado(true);
         if (ativo) setPermissoes({
           abertura:Boolean(recursos?.heroEstudio),
@@ -254,6 +259,7 @@ export default function PerfilPage() {
           </div>
           <div id="pix" className="field">
             <h3>PIX para fotos extras</h3>
+            {free && <ExtrasPlanNotice profile/>}
             <p className="hint">Você recebe diretamente e confere o depósito em Vendas. A chave aparece no código enviado ao cliente. Prefira uma chave aleatória.</p>
             <div className="field"><label htmlFor="pix-key" className="field-label">Chave PIX</label>
               <input id="pix-key" className="input" disabled={!pixReady||salvando} value={key} autoComplete="off" placeholder="CPF, CNPJ, e-mail, +55 ou chave aleatória" onChange={e=>{setDirty(true);setKey(e.target.value)}}/>

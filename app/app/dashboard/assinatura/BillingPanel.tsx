@@ -276,6 +276,7 @@ export default function BillingPanel() {
               <li><CheckIcon size={14}/><span>{`Até ${limite(p.limites.uploadMensalGb," GB")} de envios por mês (uso justo)`}</span></li>
               <li><CheckIcon size={14}/>Convites e avisos de entrega por e-mail</li>
               <li><CheckIcon size={14}/>Prova, comentários, senha e entrega final</li>
+              <li><CheckIcon size={14}/>Venda de fotos extras via PIX direto</li>
               <li><CheckIcon size={14}/>{codigo==="essencial"?"Hero Minimal com logo, nome e cor":"Heroes Minimal, Premium e Tech"}</li>
               {p.recursos.heroFotoGaleria&&<li><CheckIcon size={14}/>Foto da galeria no fundo do hero</li>}
             </ul>

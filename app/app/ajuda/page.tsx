@@ -1,5 +1,7 @@
 "use client";
 
+import ExtrasPlanNotice from "../components/ExtrasPlanNotice";
+
 import { PanelButton } from "../components/PanelKit";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -28,7 +30,7 @@ const faq = [
   { pergunta: "Onde altero a capa e o visual do projeto?", resposta: "Abra o projeto e, em Galerias e fotos, use Configurar capa para cada galeria ou Trocar capa no menu do projeto. A identidade geral do estúdio fica no Perfil." },
   { pergunta: "Como funciona o armazenamento?", resposta: "O uso de armazenamento segue o limite do seu plano. Você pode acompanhar o consumo e os limites na área Planos." },
   { pergunta: "O que acontece quando o link expira?", resposta: "O projeto deixa de ficar disponível para o cliente, mas o conteúdo não é apagado automaticamente. Você continua no controle das galerias e fotos dentro da sua conta." },
-  { pergunta: "Como vendo fotos extras?", resposta: "Quando a venda de extras estiver habilitada no projeto e os recebimentos estiverem configurados, o cliente pode comprar fotos além da quantidade incluída. As vendas aparecem na área Vendas." },
+  { pergunta: "Como vendo fotos extras?", pix: true, resposta: "Cadastre sua chave PIX e o preço por foto no Perfil. Ative Fotos extras nas configurações do projeto. Quando o cliente escolher além do limite, confira o recebimento e aprove o pedido em Vendas." },
 ];
 
 function SearchIcon() {
@@ -269,7 +271,7 @@ export default function AjudaPage() {
             <div className="faq-list">
               {faqFiltrada.map(item => <details className="faq-item" key={item.pergunta}>
                 <summary><span>{item.pergunta}</span><span className="faq-chevron" aria-hidden="true">+</span></summary>
-                <div className="faq-answer">{item.resposta}</div>
+                <div className="faq-answer">{item.resposta}{item.pix && <ExtrasPlanNotice/>}</div>
               </details>)}
               {!faqFiltrada.length&&<div className="faq-empty">Nenhuma resposta encontrada. Você pode falar com o suporte pelo formulário ao lado.</div>}
             </div>

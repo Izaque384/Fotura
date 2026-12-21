@@ -1,5 +1,7 @@
 "use client";
 
+import { isFreePlan } from "./components/ExtrasPlanNotice";
+
 import { ActiveLine,useDirectoryMotion } from "./StudioMotion";
 import {motion as M, AnimatePresence} from "motion/react";
 import "./approved-directories.css";
@@ -18,7 +20,8 @@ import AvisosFotura from "./components/AvisosFotura";
 
 type Item = { rota: string; label: string; tipo: string; exato?: boolean };
 
-export default function MenuFotografo() {
+export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: boolean) => void } = {}) {
+  const [free, setFree] = useState(false);
   const router = useRouter();
   const fx=useDirectoryMotion();
   const pathname = usePathname();
@@ -91,7 +94,12 @@ export default function MenuFotografo() {
           cache: "no-store",
         });
         if (!resposta.ok) return;
-        const body = await resposta.json() as { suspensao?: { ativa?: boolean } };
+        const body = await resposta.json() as { plano?: { codigo?: string }; suspensao?: { ativa?: boolean } };
+        if (ativo) {
+          const freePlan = isFreePlan(body.plano?.codigo);
+          setFree(freePlan);
+          onFreePlan?.(freePlan);
+        }
         if (ativo && body.suspensao?.ativa) {
           await supabase.auth.signOut();
           router.replace(withLocalePath("/login?suspensa=1", locale));
@@ -99,7 +107,7 @@ export default function MenuFotografo() {
       } catch {}
     })();
     return () => { ativo = false; };
-  }, [locale, router, supabase, uid]);
+  }, [locale, router, supabase, uid, onFreePlan]);
 
   useEffect(() => {
     if (!uid) return;
@@ -258,7 +266,7 @@ export default function MenuFotografo() {
         {itensPrincipais.map(item=>{
           const current = item.exato ? appPathname===item.rota : appPathname===item.rota || appPathname.startsWith(item.rota+"/");
           return <button key={item.rota} aria-current={current?"page":undefined} onClick={()=>navegar(item)}>
-            {item.label}{current&&<ActiveLine/>}
+            {item.label}{free && item.tipo === "vendas" && <small title="Venda de fotos extras via PIX a partir do plano Essencial"> Essencial</small>}{current&&<ActiveLine/>}
             {item.tipo==="projetos"&&selecoesNaoLidas>0&&<sup>{selecoesNaoLidas>9?"9+":selecoesNaoLidas}</sup>}
           </button>
         })}

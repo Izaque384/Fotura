@@ -1,5 +1,7 @@
 "use client";
 
+import ExtrasPlanNotice from "../../components/ExtrasPlanNotice";
+
 import {PanelLoading} from "../../components/PanelKit";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
@@ -58,6 +60,7 @@ function descricaoStatus(v:Venda){
 }
 
 export default function VendasPage(){
+  const [free,setFree]=useState(false);
   const router=useRouter();
   const supabase=useMemo(()=>createClient(),[]);
   const [vendas,setVendas]=useState<Venda[]>([]);
@@ -139,7 +142,7 @@ export default function VendasPage(){
 
 
   return <main className="sales-page mf-shift" data-studio="sales">
-    <MenuFotografo/>
+    <MenuFotografo onFreePlan={setFree}/>
     <style>{`
       .sales-page{min-height:100vh;box-sizing:border-box;padding:54px 5vw 84px calc(236px + 5vw);background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text)}
       .sales-wrap{max-width:1180px;margin:auto}.sales-header{position:relative}.sales-ey{font-size:var(--ft-font-sm);font-weight:800;letter-spacing:2px;color:#6B5BAE}.sales-title-row{display:flex;align-items:center;gap:9px}.sales-h1{margin:7px 0 4px;font-size:29px;line-height:1.15;font-weight:800;letter-spacing:-.5px}.sales-sub{margin:0;color:var(--ft-text-muted);font-size:12.5px;font-weight:600;line-height:1.55}.sales-info-wrap{position:relative;display:inline-flex;align-items:center}.sales-info-btn{width:27px;height:27px;display:grid;place-items:center;border:1px solid #CFC6E3;border-radius:50%;background:var(--ft-surface);color:#5C557B;font-family:inherit;font-size:13px;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(65,52,111,.05)}.sales-info-btn:hover,.sales-info-btn.open{border-color:#B8AADB;background:#F0EBF8;color:var(--ft-accent-ink)}.sales-info-pop{position:absolute;left:0;top:calc(100% + 8px);z-index:50;width:min(360px,80vw);padding:12px 13px;border:1px solid #D8D0EA;border-radius:var(--ft-radius-card);background:var(--ft-surface);box-shadow:0 16px 34px rgba(49,42,79,.16)}.sales-info-pop strong{display:block;font-size:var(--ft-font-sm);color:#2A2F46}.sales-info-pop p{margin:5px 0 0;color:#777A90;font-size:10px;line-height:1.5}
@@ -155,6 +158,7 @@ export default function VendasPage(){
     `}</style>
     <M.div {...fx} className="sales-wrap">
       <StudioHeader title="Vendas" description="Acompanhe as compras de fotos extras nas galerias." info={<div className="sales-info-wrap"><button type="button" className={"sales-info-btn"+(infoAberta?" open":"")} aria-label="Informações sobre vendas" aria-expanded={infoAberta} onClick={()=>setInfoAberta(v=>!v)} onKeyDown={e=>{if(e.key==="Escape")setInfoAberta(false)}}>i</button>{infoAberta&&<div className="sales-info-pop" role="note"><strong>Confira o PIX no extrato e aprove em Detalhes.</strong><p>Sua aprovação finaliza a seleção. Publique as fotos finais com as extras para liberar o download.</p></div>}</div>} />
+      {free && <ExtrasPlanNotice/>}
       <div className="sales-toolbar">
         <div className="sales-toolbar-left">
           <StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por galeria" aria-label="Buscar vendas por galeria"/>

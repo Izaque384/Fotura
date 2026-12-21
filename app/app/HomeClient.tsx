@@ -27,7 +27,7 @@ const planos=codigosPlanos.map(codigo=>{
     destaque:codigo==="profissional",
     uploadMensalGb:plano.limites.uploadMensalGb,
     envioEmail:plano.recursos.envioEmail,
-    itens:[`${plano.limites.armazenamentoGb} GB para guardar suas fotos`,...extrasPlano[codigo]],
+    itens:[`${plano.limites.armazenamentoGb} GB para guardar suas fotos`,...extrasPlano[codigo],...(codigo==="gratis"?[]:["Venda de fotos extras via PIX direto"])],
   };
 });
 
