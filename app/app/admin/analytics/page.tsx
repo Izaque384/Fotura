@@ -88,7 +88,7 @@ export default function ProdutoAnalyticsPage() {
         @media(max-width:950px){.pa-grid{grid-template-columns:1fr 1fr}.pa-panels{grid-template-columns:1fr}.pa-events{grid-template-columns:1fr 1fr}.pa-funnel{grid-template-columns:1fr 1fr}.pa-kpis{grid-template-columns:1fr 1fr}}@media(max-width:600px){.pa{padding:34px 14px 90px}.pa-grid{grid-template-columns:1fr 1fr}.pa-card{padding:14px}.pa-card strong{font-size:23px}.pa-events{grid-template-columns:1fr}.pa-bars{height:145px}}
       `}</style>
       <div className="pa-wrap">
-        <div className="pa-ey">PRODUTO · ÚLTIMOS 30 DIAS</div>
+        <div className="pa-ey">PRODUTO · ÚLTIMOS 30 DIAS</div>
         <h1>Métricas de produto</h1>
         <p className="pa-sub">Aquisição, uso e sinais de conversão do Fotura. Eventos são agregados sem expor esta tabela diretamente ao navegador.</p>
 

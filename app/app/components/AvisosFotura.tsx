@@ -164,7 +164,6 @@ export default function AvisosFotura({ uid }: Props) {
         <div className="fotura-anuncio-top">
           <div className="fotura-anuncio-brand">
             <strong>FOTURA</strong>
-            <span className="fotura-anuncio-brand-separator" aria-hidden="true">·</span>
             <span className="fotura-anuncio-type">{nomesTipos[aviso.tipo]}</span>
           </div>
           <button ref={botaoFechar} type="button" className="fotura-anuncio-close"

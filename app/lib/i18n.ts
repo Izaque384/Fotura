@@ -744,8 +744,10 @@ export function translatePreservingWhitespace(locale: Locale, source: string) {
   const trailing = source.match(/\s*$/)?.[0] ?? "";
   const core = source.trim();
   if (!core) return source;
-  const translated = translate(locale, core);
-  return leading + translated + trailing;
+  // Metadata uses non-breaking spaces around middle dots so they cannot be isolated.
+  const hasProtectedSeparators = core.includes("\u00a0·\u00a0");
+  const translated = translate(locale, hasProtectedSeparators ? core.replaceAll("\u00a0·\u00a0", " · ") : core);
+  return leading + (hasProtectedSeparators ? translated.replaceAll(" · ", "\u00a0·\u00a0") : translated) + trailing;
 }
 
 export function hasTranslation(source: string) {

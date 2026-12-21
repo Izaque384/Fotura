@@ -203,7 +203,7 @@ function DemoScreen({ etapa }: { etapa: number }) {
           ].map(pasta=>(
             <div className="lp2-real-folder-row lp2-real-workspace-folder" key={pasta.nome}>
               <div className="lp2-real-folder-cover" style={{backgroundImage:'url("' + fotosGaleria[pasta.foto].url + '")'}}/>
-              <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{`${pasta.fotos} fotos · Publicada`}</small></div>
+              <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{`${pasta.fotos} fotos · Publicada`}</small></div>
               <span className={"lp2-real-workspace-pill " + pasta.tone}>{pasta.status}</span>
               <span className="lp2-real-workspace-row-action">{pasta.acao}</span>
               <span className="lp2-real-workspace-menu-dots" aria-hidden="true">···</span>
@@ -259,8 +259,8 @@ function DemoScreen({ etapa }: { etapa: number }) {
         </div>
         <div className="lp2-real-delivery-list">
           {[
-            {nome:"Making of",desc:"Seleção aberta · aguardando escolhas",status:"Aguardando cliente",tone:"open",foto:2,action:"Ver galeria"},
-            {nome:"Cerimônia",desc:"12 fotos escolhidas · 1 comentário",status:"Preparando entrega",tone:"prep",foto:0,action:"Preparar entrega"},
+            {nome:"Making of",desc:"Seleção aberta · aguardando escolhas",status:"Aguardando cliente",tone:"open",foto:2,action:"Ver galeria"},
+            {nome:"Cerimônia",desc:"12 fotos escolhidas · 1 comentário",status:"Preparando entrega",tone:"prep",foto:0,action:"Preparar entrega"},
             {nome:"Recepção",desc:"Fotos finais publicadas",status:"Entregue",tone:"done",foto:4,action:"Ver entrega"},
           ].map(item=>(
             <div className="lp2-real-delivery-row" key={item.nome}>
@@ -348,7 +348,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
           {!videoAsPageBackground && <LandingHeroVideo />}
           <div className="lp2-hero-copy">
             <div className="lp2-kicker">{t("Galerias para selecionar e entregar fotografias")}</div>
-            <h1>{t("Sua fotografia merece uma")} <span className="lp2-serif lp2-gradient-word">{t("entrega")}</span> {t("à altura.")}</h1>
+            <h1>{t("Sua fotografia merece uma")}{" "}<span className="lp2-serif lp2-gradient-word">{t("entrega")}</span>{" "}{t("à altura.")}</h1>
             <p>
               {t("Compartilhe suas fotos com um único link. Seu cliente escolhe as favoritas, deixa comentários e recebe a entrega em uma galeria com a identidade do seu estúdio.")}
             </p>
@@ -358,7 +358,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
               </a>
               <a className="lp2-btn" href="#fluxo">{t("Ver como funciona")}</a>
             </div>
-            <div className="lp2-micro"><b>●</b> {t("Plano grátis disponível · seu cliente não precisa criar conta")}</div>
+            <div className="lp2-micro"><b>●</b> {t("Plano grátis disponível · seu cliente não precisa criar conta").replaceAll(" · ", "\u00a0·\u00a0")}</div>
           </div>
 
 
@@ -533,7 +533,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
           </div>
 
           <div className="lp2-footer-bottom">
-            <small>© {new Date().getFullYear()} Fotura. {footerText.rights} <span>· {t("Fotos demonstrativas via Unsplash")}</span></small>
+            <small>{`© ${new Date().getFullYear()} Fotura. ${footerText.rights}`}<span style={{display:"block"}}>{t("Fotos demonstrativas via Unsplash")}</span></small>
             <div className="lp2-footer-legal">
               <a href={withLocalePath("/termos", locale)}>{t("Termos")}</a>
               <a href={withLocalePath("/privacidade", locale)}>{t("Privacidade")}</a>

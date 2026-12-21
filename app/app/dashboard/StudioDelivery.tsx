@@ -115,9 +115,9 @@ export default function StudioDelivery({
     const deadline = days !== null && days >= 0 && days <= 7
       ? days===0 ? "Link vence hoje" : `Link vence em ${days} dia${days===1?"":"s"}` : "";
     const summary = selection
-      ? `${selection.fotos.length} escolhida${selection.fotos.length===1?"":"s"} · ${comments} comentário${comments===1?"":"s"}`
+      ? `${selection.fotos.length} escolhida${selection.fotos.length===1?"":"s"}, ${comments} comentário${comments===1?"":"s"}`
       : "Aguardando primeira interação do cliente";
-    return [summary, deadline].filter(Boolean).join(" · ");
+    return <>{summary}{deadline && <span style={{display:"block"}}>{deadline}</span>}</>;
   }
   const pending = (f:Folder) => f.etapa==="prova" && !selections[f.id]?.finalizada;
   const projectIds = new Set(projects.map(p=>p.id));
@@ -235,12 +235,11 @@ export default function StudioDelivery({
                 <div>
                   <strong>{p.nome}</strong>
                   <small>
-                    {p.count !== null && `${p.quantity} · `}
-                    {p.group.length}{" "}
-                    {t(p.group.length === 1 ? "galeria" : "galerias")}
+                    {p.count !== null && <span style={{display:"block"}}>{p.quantity}</span>}
+                    {`${p.group.length} ${t(p.group.length === 1 ? "galeria" : "galerias")}`}
                   </small>
                   {p.group.filter(pending).map(folder=><small className={s.pending} key={folder.id}>
-                    {folder.titulo!==p.nome && folder.titulo+" · "}{pendingInfo(folder)}
+                    {folder.titulo!==p.nome && <span style={{display:"block"}}>{folder.titulo}</span>}{pendingInfo(folder)}
                   </small>)}
                 </div>
                 <span>{p.text}</span>
@@ -300,7 +299,7 @@ export default function StudioDelivery({
                       {new Date(e.criado_em).toLocaleDateString(
                         locale === "pt" ? "pt-BR" : locale,
                         { day: "numeric", month: "short" },
-                      )} · {eventTime(e.criado_em)}
+                      )}<span style={{display:"block",whiteSpace:"nowrap"}}>{eventTime(e.criado_em)}</span>
                     </time>
                   </button>
                 );

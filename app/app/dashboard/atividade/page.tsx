@@ -101,11 +101,11 @@ export default function AtividadePage() {
     const nome = item.detalhes?.titulo || item.detalhes?.nome;
     if (item.acao === "selecao_finalizada") {
       const qtd = item.detalhes?.fotos ?? 0;
-      return `${nome || "Galeria"} · ${qtd} foto${qtd === 1 ? "" : "s"} selecionada${qtd === 1 ? "" : "s"}`;
+      return `${nome || "Galeria"} · ${qtd} foto${qtd === 1 ? "" : "s"} selecionada${qtd === 1 ? "" : "s"}`;
     }
     const campos = item.detalhes?.campos ?? [];
     if (campos.length) {
-      return `${nome || "Item"} · ${campos.map((c) => CAMPOS[c] ?? c).join(", ")}`;
+      return `${nome || "Item"} · ${campos.map((c) => CAMPOS[c] ?? c).join(", ")}`;
     }
     return nome || (item.entidade === "cliente" ? "Cliente" : "Galeria");
   }
@@ -145,7 +145,7 @@ export default function AtividadePage() {
           const Simbolo=item.entidade==="galeria"?GridIcon:item.entidade==="cliente"?UserIcon:CheckIcon;
           return <Fragment key={item.id}>
             {(!index || dia(item.criado_em)!==dia(filtrados[index-1].criado_em)) && <h2 className="panel-day">{dia(item.criado_em)}</h2>}
-            <article className={"row"+(navegavel?" click":"")} onClick={()=>navegavel&&abrir(item)} role={navegavel?"button":undefined} tabIndex={navegavel?0:undefined} onKeyDown={(e)=>{if(navegavel&&(e.key==="Enter"||e.key===" ")){e.preventDefault();abrir(item)}}}><div className="icon" aria-hidden="true"><Simbolo size={16}/></div><div><div className="title">{ROTULOS[item.acao] ?? "Atividade registrada"}</div><div className="meta">{descricao(item)}</div></div><div className="right"><div className="time">{`${relativo(item.criado_em)} · ${eventTime(item.criado_em)}`}</div><div className="actor">{ator(item)}</div></div></article></Fragment>
+            <article className={"row"+(navegavel?" click":"")} onClick={()=>navegavel&&abrir(item)} role={navegavel?"button":undefined} tabIndex={navegavel?0:undefined} onKeyDown={(e)=>{if(navegavel&&(e.key==="Enter"||e.key===" ")){e.preventDefault();abrir(item)}}}><div className="icon" aria-hidden="true"><Simbolo size={16}/></div><div><div className="title">{ROTULOS[item.acao] ?? "Atividade registrada"}</div><div className="meta">{descricao(item)}</div></div><div className="right"><div className="time">{relativo(item.criado_em)}<span style={{display:"block",whiteSpace:"nowrap"}}>{eventTime(item.criado_em)}</span></div><div className="actor">{ator(item)}</div></div></article></Fragment>
         })}
       </section>
     </div>

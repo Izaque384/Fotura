@@ -47,7 +47,7 @@ export default function ProjectSocialCropEditor(p: Props) {
         <small style={{opacity:.75}}>foturax.com.br</small>
       </div>
     </div>
-    <small>Simulação do WhatsApp · 1200 × 630 · arraste a foto ou ajuste os controles.</small>
+    <small>Simulação do WhatsApp · 1200 × 630 · arraste a foto ou ajuste os controles.</small>
     <label className="pw-field">Zoom — {Math.round(p.value.zoom*100)}%<input type="range" min={1} max={3} step={0.01} value={p.value.zoom} disabled={p.disabled||!p.imageUrl} onChange={e=>p.onChange({...p.value,zoom:Number(e.target.value)})}/></label>
     <label className="pw-field">Posição horizontal<input type="range" min={0} max={100} step={1} value={p.value.x} disabled={p.disabled||!p.imageUrl} onChange={e=>p.onChange({...p.value,x:Number(e.target.value)})}/></label>
     <label className="pw-field">Posição vertical<input type="range" min={0} max={100} step={1} value={p.value.y} disabled={p.disabled||!p.imageUrl} onChange={e=>p.onChange({...p.value,y:Number(e.target.value)})}/></label>

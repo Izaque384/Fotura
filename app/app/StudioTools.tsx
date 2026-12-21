@@ -338,13 +338,13 @@ export default function StudioTools({
             className="sn-result" id={search?"match-"+i:undefined} data-current={search&&index===i}
             href={withLocalePath(path, locale)}
           >
-            {name}
+            {name.replaceAll(" · ", "\u00a0·\u00a0")}
             <small>
               {search
                 ? pages.some((e) => e[1] === path)
                   ? "Página"
                   : detail.split(" ")[0]
-                : detail}
+                : detail.replaceAll(" · ", "\u00a0·\u00a0")}
             </small>
           </a>
         ))}

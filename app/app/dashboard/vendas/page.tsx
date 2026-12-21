@@ -44,7 +44,7 @@ function statusLabel(status:Venda["status"]){
   return status==="pago"?"Pago":status==="pendente"?"Pendente":status==="cancelado"?"Cancelado":"Falhou";
 }
 function descricaoStatus(v:Venda){
-  if(v.status==="pago") return `Pagamento confirmado · ${v.qtd_extras} foto${v.qtd_extras===1?"":"s"} extra${v.qtd_extras===1?"":"s"} liberada${v.qtd_extras===1?"":"s"}`;
+  if(v.status==="pago") return `Pagamento confirmado · ${v.qtd_extras} foto${v.qtd_extras===1?"":"s"} extra${v.qtd_extras===1?"":"s"} liberada${v.qtd_extras===1?"":"s"}`;
   if(v.status==="pendente") return "Aguardando confirmação do pagamento pela Stripe.";
   if(v.status==="cancelado") return "Checkout encerrado sem pagamento. A seleção do cliente permanece salva.";
   return "O pagamento não foi concluído. A seleção não foi liberada como compra.";
@@ -152,7 +152,7 @@ export default function VendasPage(){
       <section className="sales-card">
         <div className="sales-head"><span>Galeria</span><span>Extras</span><span>Valor</span><span>Status</span><span>Data</span><span>Ações</span></div>
         {carregando?<PanelLoading label="Carregando vendas…"/>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
-          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{`${v.qtd_incluidas} incluídas · ${dinheiro(v.valor_unitario_centavos)} por extra`}</div><div className="sales-state">{descricaoStatus(v)}</div></div>
+          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{`${v.qtd_incluidas} incluídas · ${dinheiro(v.valor_unitario_centavos)} por extra`}</div><div className="sales-state">{descricaoStatus(v)}</div></div>
           <div className="sales-small">{`${v.qtd_extras} foto${v.qtd_extras===1?"":"s"}`}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>
           <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>

@@ -153,7 +153,7 @@ export default function AdminAccountsPanel(){
            <div className="admin-account-plan-col"><span className="admin-account-label">PLANO</span>
              <span className="admin-account-value">{plano(c.plano)}</span></div>
            <div className="admin-account-usage-col"><span className="admin-account-label">CONTEÚDO</span>
-             <span className="admin-account-value">{`${c.galerias} galerias · ${c.clientes} clientes`}</span></div>
+             <span className="admin-account-value">{`${c.galerias} galerias · ${c.clientes} clientes`}</span></div>
            <div className="admin-account-date-col"><span className="admin-account-label">ÚLTIMO LOGIN</span>
              <span className="admin-account-value">{data(c.ultimoLoginEm)}</span>
              <span className="admin-account-dates">Cadastro: {data(c.criadoEm)}</span></div>
@@ -196,10 +196,10 @@ export default function AdminAccountsPanel(){
            <div><dt>Fim do período</dt><dd>{data(detalhe.assinatura?.periodo_fim)}</dd></div>
          </dl></section>
          {detalhe.encerramento?.status&&<section className="admin-account-detail-section"><h3>Encerramento</h3>
-           <p className="admin-account-detail-muted">{`${detalhe.encerramento.status} · ${detalhe.encerramento.motivo||"Sem motivo informado"}`}</p></section>}
+           <p className="admin-account-detail-muted">{`${detalhe.encerramento.status} · ${detalhe.encerramento.motivo||"Sem motivo informado"}`}</p></section>}
          <section className="admin-account-detail-section"><h3>Galerias recentes</h3>
            {detalhe.galerias.length?<div className="admin-account-detail-rows">{detalhe.galerias.map(g=><div key={g.id}>
-             <strong>{g.titulo||"Sem título"}</strong><span>{`${g.etapa} · ${data(g.criado_em)}`}</span></div>)}</div>:
+             <strong>{g.titulo||"Sem título"}</strong><span>{`${g.etapa} · ${data(g.criado_em)}`}</span></div>)}</div>:
              <p className="admin-account-detail-muted">Nenhuma galeria.</p>}</section>
          <section className="admin-account-detail-section"><h3>Clientes recentes</h3>
            {detalhe.clientes.length?<div className="admin-account-detail-rows">{detalhe.clientes.map(c=><div key={c.id}>

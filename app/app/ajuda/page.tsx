@@ -330,7 +330,7 @@ export default function AjudaPage() {
                   <div className="upload-icon"><ImageIcon/></div>
                   <div className="upload-copy">
                     <div className="upload-title">{arquivo?arquivo.name:"Anexar imagem"}</div>
-                    <div className="upload-sub">{arquivo?`${(arquivo.size/1024/1024).toFixed(2)} MB · imagem privada`:"PNG, JPG ou WebP · até 5 MB"}</div>
+                    <div className="upload-sub">{arquivo?`${(arquivo.size/1024/1024).toFixed(2)} MB · imagem privada`:"PNG, JPG ou WebP · até 5 MB"}</div>
                   </div>
                   <div className="upload-actions">
                     <button type="button" className="upload-btn" onClick={()=>arquivoRef.current?.click()}>{arquivo?"Trocar":"Selecionar imagem"}</button>

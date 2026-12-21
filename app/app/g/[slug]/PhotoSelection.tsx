@@ -116,11 +116,11 @@ export function PhotoSelection({
       <div className={css.dock}>
         <div role="status">
           <strong>
-            {total} {total === 1 ? "escolhida" : "escolhidas"}
+            {`${total} ${total === 1 ? "escolhida" : "escolhidas"}`}
           </strong>
           <small>
             {extras
-              ? extras + (extras === 1 ? " extra" : " extras") + " · " + cost
+              ? extras + (extras === 1 ? " extra" : " extras") + " · " + cost
               : limit
                 ? total + " de " + limit + " incluídas"
                 : null}
@@ -158,8 +158,7 @@ export function PhotoSelection({
             </button>
             <h2 id="review-title">Revise sua seleção</h2>
             <p>
-              {total} de {photos.length} fotos
-              {limit > 0 ? " · " + limit + " no pacote" : ""}
+              {`${total} de ${photos.length} fotos${limit > 0 ? " · " + limit + " no pacote" : ""}`}
             </p>
             {[...chosen].sort((a,b)=>(byName?.get(a)??Infinity)-(byName?.get(b)??Infinity)).map((name) => {
               const i = byName?.get(name),

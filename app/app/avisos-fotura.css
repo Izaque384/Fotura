@@ -31,9 +31,6 @@
 .fotura-anuncio-brand strong{
   color:#1d2037;font-size:15px;font-weight:850;letter-spacing:.19em;line-height:1.2;
 }
-.fotura-anuncio-brand-separator{
-  color:#6e7193;font-size:17px;font-weight:750;line-height:1;
-}
 .fotura-anuncio-type{
   display:inline-flex;align-items:center;min-height:30px;box-sizing:border-box;
   border:1px solid rgba(100,90,217,.09);border-radius:11px;
