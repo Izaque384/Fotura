@@ -151,8 +151,8 @@ function DemoScreen({ etapa }: { etapa: number }) {
               <div className="lp2-real-project-cover" style={{backgroundImage:'url("' + fotosGaleria[projeto.foto].url + '")'}} />
               <div className="lp2-real-project-info">
                 <strong>{projeto.nome}</strong>
-                <small>{projeto.cliente} · Atualizado {projeto.atualizado}</small>
-                <span>{projeto.pastas} galerias</span>
+                <small>{projeto.cliente}<br/>{`Atualizado ${projeto.atualizado}`}</small>
+                <span>{`${projeto.pastas} galerias`}</span>
               </div>
               <span className="lp2-real-project-action">Abrir projeto →</span>
             </div>
@@ -203,7 +203,7 @@ function DemoScreen({ etapa }: { etapa: number }) {
           ].map(pasta=>(
             <div className="lp2-real-folder-row lp2-real-workspace-folder" key={pasta.nome}>
               <div className="lp2-real-folder-cover" style={{backgroundImage:'url("' + fotosGaleria[pasta.foto].url + '")'}}/>
-              <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{pasta.fotos} fotos · Publicada</small></div>
+              <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{`${pasta.fotos} fotos · Publicada`}</small></div>
               <span className={"lp2-real-workspace-pill " + pasta.tone}>{pasta.status}</span>
               <span className="lp2-real-workspace-row-action">{pasta.acao}</span>
               <span className="lp2-real-workspace-menu-dots" aria-hidden="true">···</span>

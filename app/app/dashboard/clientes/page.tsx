@@ -595,7 +595,7 @@ export default function ClientesPage() {
         </div>
         {!carregando && (etapa || busca.trim() || filtro !== "todos") && (
         <div className="studio-filter-state">
-          <span role="status">{filtrados.length} {filtrados.length === 1 ? "resultado" : "resultados"}</span>
+          <span role="status">{`${filtrados.length} ${filtrados.length === 1 ? "resultado" : "resultados"}`}</span>
           <button type="button" onClick={() => { setBusca(""); setEtapa(""); setFiltro("todos"); }}>Limpar filtros</button>
         </div>
       )}
@@ -623,7 +623,7 @@ export default function ClientesPage() {
                       </div>
                     </button>
                     <span className="dir-phone">{c.telefone || "—"}</span><span className="dir-stage">{stage==="—"?"—":<StatusPill>{stage}</StatusPill>}</span><div className="ftc-card-meta">
-                      <span className="ftc-work">{qtdProjetos} {qtdProjetos === 1 ? "projeto" : "projetos"} · {qtdGalerias} {qtdGalerias === 1 ? "galeria" : "galerias"}</span>
+                      <span className="ftc-work">{`${qtdProjetos} ${qtdProjetos === 1 ? "projeto" : "projetos"} · ${qtdGalerias} ${qtdGalerias === 1 ? "galeria" : "galerias"}`}</span>
                       <button type="button" className="ftc-close" onClick={() => abrirDetalhe(c.id)} aria-label={"Ver " + c.nome}>›</button>
                     </div>
                   </M.article>
@@ -642,7 +642,7 @@ export default function ClientesPage() {
             <div className="ftc-drawer-body">
               <div className="ftc-detail-person">
                 <CampoAvatar cliente={clienteSelecionado} url={clienteSelecionado.avatar_path ? signedAvatars[clienteSelecionado.avatar_path] : undefined} size="large" />
-                <div><h2>{clienteSelecionado.nome}</h2><p>Cliente desde {dataCurta(clienteSelecionado.criado_em)}</p></div>
+                <div><h2>{clienteSelecionado.nome}</h2><p>{`Cliente desde ${dataCurta(clienteSelecionado.criado_em)}`}</p></div>
               </div>
               <div className="ftc-detail-actions">
                 <PanelButton primary type="button" className="ftc-primary" onClick={() => abrirEditor(clienteSelecionado)}>Editar cliente</PanelButton>
@@ -666,7 +666,7 @@ export default function ClientesPage() {
                   <section className="ftc-block">
                     <h3>Contato</h3>
                     <div className="ftc-detail-field"><b>E-mail</b>{clienteSelecionado.email ? <a href={"mailto:" + clienteSelecionado.email}>{clienteSelecionado.email}</a> : "Não informado"}</div>
-                    <div className="ftc-detail-field"><b>Telefone / WhatsApp</b>{clienteSelecionado.telefone ? (urlWhatsApp(clienteSelecionado.telefone) ? <a href={urlWhatsApp(clienteSelecionado.telefone) || undefined} target="_blank" rel="noopener noreferrer">{clienteSelecionado.telefone} · Conversar no WhatsApp</a> : clienteSelecionado.telefone) : "Não informado"}</div>
+                    <div className="ftc-detail-field"><b>Telefone / WhatsApp</b>{clienteSelecionado.telefone ? (urlWhatsApp(clienteSelecionado.telefone) ? <a href={urlWhatsApp(clienteSelecionado.telefone) || undefined} target="_blank" rel="noopener noreferrer">{`${clienteSelecionado.telefone} · Conversar no WhatsApp`}</a> : clienteSelecionado.telefone) : "Não informado"}</div>
                   </section>
                   <section className="ftc-block">
                     <h3>Observações privadas</h3>
@@ -678,7 +678,7 @@ export default function ClientesPage() {
                   </section>
                   <section className="ftc-block">
                     <h3>Trabalhos vinculados</h3>
-                    <div className="ftc-detail-field">{projetosDoSelecionado.length} projetos · {galeriasDoSelecionado.length} galerias de fotos</div>
+                    <div className="ftc-detail-field">{`${projetosDoSelecionado.length} projetos · ${galeriasDoSelecionado.length} galerias de fotos`}</div>
                   </section>
                 </div>
               )}
@@ -711,7 +711,7 @@ export default function ClientesPage() {
                   {historico.map((event, index) => (
                     <div className="ftc-event" key={event.at + event.label + index}>
                       <span className="ftc-event-dot" aria-hidden="true" />
-                      <div><strong>{event.label}</strong><p>{event.detail} · {dataCurta(event.at)}</p></div>
+                      <div><strong>{event.label}</strong><p>{`${event.detail} · ${dataCurta(event.at)}`}</p></div>
                     </div>
                   ))}
                   <p className="ftc-muted">O histórico mostra apenas eventos registrados pelo Fotura.</p>

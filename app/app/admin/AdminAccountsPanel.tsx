@@ -118,7 +118,7 @@ export default function AdminAccountsPanel(){
     <div className="admin-section-head">
       <div><div className="admin-section-kicker">GERENCIAMENTO</div><h2>Contas do Fotura</h2>
         <p>Pesquise, filtre e consulte cada conta sem sair da Visão geral.</p></div>
-      {!carregando&&!erro&&<span className="admin-account-count">{filtradas.length} de {contas.length} contas</span>}
+      {!carregando&&!erro&&<span className="admin-account-count">{`${filtradas.length} de ${contas.length} contas`}</span>}
     </div>
     <div className="admin-account-controls">
       <div className="admin-account-filters" role="group" aria-label="Filtrar contas">
@@ -145,7 +145,7 @@ export default function AdminAccountsPanel(){
                  <span className={"admin-status-pill "+(c.suspensa?"danger":c.status==="past_due"?"warn":c.status==="active"?"good":"")}>
                    {c.suspensa?"Suspensa":status(c.status)}</span>
                  {c.takedownPublico&&<span className="admin-status-pill warn">Galerias bloqueadas</span>}
-                 {["pendente","confirmado"].includes(c.encerramentoStatus||"")&&<span className="admin-status-pill danger">Encerramento {c.encerramentoStatus}</span>}
+                 {["pendente","confirmado"].includes(c.encerramentoStatus||"")&&<span className="admin-status-pill danger">{`Encerramento ${c.encerramentoStatus}`}</span>}
                  {c.cancelarNoFim&&<span className="admin-status-pill">Cancelamento previsto</span>}
                </div>
              </div>
@@ -153,7 +153,7 @@ export default function AdminAccountsPanel(){
            <div className="admin-account-plan-col"><span className="admin-account-label">PLANO</span>
              <span className="admin-account-value">{plano(c.plano)}</span></div>
            <div className="admin-account-usage-col"><span className="admin-account-label">CONTEÚDO</span>
-             <span className="admin-account-value">{c.galerias} galerias · {c.clientes} clientes</span></div>
+             <span className="admin-account-value">{`${c.galerias} galerias · ${c.clientes} clientes`}</span></div>
            <div className="admin-account-date-col"><span className="admin-account-label">ÚLTIMO LOGIN</span>
              <span className="admin-account-value">{data(c.ultimoLoginEm)}</span>
              <span className="admin-account-dates">Cadastro: {data(c.criadoEm)}</span></div>
@@ -162,7 +162,7 @@ export default function AdminAccountsPanel(){
          </article>)}
        </div>
        {filtradas.length>quantidade&&<div className="admin-account-more"><button className="admin-link-button" type="button"
-         onClick={()=>setQuantidade(n=>n+20)}>Mostrar mais ({filtradas.length-quantidade} restantes)</button></div>}
+         onClick={()=>setQuantidade(n=>n+20)}>{`Mostrar mais (${filtradas.length-quantidade} restantes)`}</button></div>}
      </>}
 
     {id&&<FoturaDrawer title="Ficha da conta" description={selecionada?nome(selecionada):"Fotura"} onClose={()=>{if(!ocupado)setId(null);}}>
@@ -179,7 +179,7 @@ export default function AdminAccountsPanel(){
          <div className="admin-account-detail-stats">
            <div><strong>{detalhe.uso.galeriasAtivas}</strong><span>Galerias ativas</span></div>
            <div><strong>{detalhe.uso.clientes}</strong><span>Clientes</span></div>
-           <div><strong>{detalhe.uso.armazenamentoGb.toFixed(2)} GB</strong><span>Armazenamento</span></div>
+           <div><strong>{`${detalhe.uso.armazenamentoGb.toFixed(2)} GB`}</strong><span>Armazenamento</span></div>
          </div>
          <section className="admin-account-detail-section"><h3>Cadastro e acesso</h3><dl>
            <div><dt>Telefone</dt><dd>{detalhe.telefone||"—"}</dd></div>
@@ -196,10 +196,10 @@ export default function AdminAccountsPanel(){
            <div><dt>Fim do período</dt><dd>{data(detalhe.assinatura?.periodo_fim)}</dd></div>
          </dl></section>
          {detalhe.encerramento?.status&&<section className="admin-account-detail-section"><h3>Encerramento</h3>
-           <p className="admin-account-detail-muted">{detalhe.encerramento.status} · {detalhe.encerramento.motivo||"Sem motivo informado"}</p></section>}
+           <p className="admin-account-detail-muted">{`${detalhe.encerramento.status} · ${detalhe.encerramento.motivo||"Sem motivo informado"}`}</p></section>}
          <section className="admin-account-detail-section"><h3>Galerias recentes</h3>
            {detalhe.galerias.length?<div className="admin-account-detail-rows">{detalhe.galerias.map(g=><div key={g.id}>
-             <strong>{g.titulo||"Sem título"}</strong><span>{g.etapa} · {data(g.criado_em)}</span></div>)}</div>:
+             <strong>{g.titulo||"Sem título"}</strong><span>{`${g.etapa} · ${data(g.criado_em)}`}</span></div>)}</div>:
              <p className="admin-account-detail-muted">Nenhuma galeria.</p>}</section>
          <section className="admin-account-detail-section"><h3>Clientes recentes</h3>
            {detalhe.clientes.length?<div className="admin-account-detail-rows">{detalhe.clientes.map(c=><div key={c.id}>

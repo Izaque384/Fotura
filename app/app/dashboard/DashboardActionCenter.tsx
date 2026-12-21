@@ -266,7 +266,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate,wa
             <div className="studio-upgrade">
               <div>
                 <span>PLANO GRÁTIS</span>
-                <strong>Seu armazenamento está em {storagePercent}%.</strong>
+                <strong>{`Seu armazenamento está em ${storagePercent}%.`}</strong>
                 <p>O Essencial amplia de 1 GB para 10 GB sem limitar projetos, clientes ou fotos por galeria.</p>
               </div>
               <button type="button" onClick={() => void upgrade()}>Ver planos</button>

@@ -278,7 +278,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
             onChange={(e) => { const file = e.target.files?.[0]; e.currentTarget.value = ""; void enviarVideo(file); }} />
         </label>
         {value.video && <div className="fcs-video-status">
-          <span>✓ Vídeo selecionado {videoPreviewUrl ? "· prévia disponível" : ""}</span>
+          <span>{videoPreviewUrl?"✓ Vídeo selecionado · prévia disponível":"✓ Vídeo selecionado"}</span>
           <button type="button" onClick={removerVideo} disabled={enviandoVideo}>Remover vídeo</button>
         </div>}
       </div>
@@ -324,7 +324,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
             })
             : <p>Adicione fotografias a uma galeria publicada para escolher imagens.</p>}
         </div>
-        {!carregando&&visible<fotos.length&&<button type="button" onClick={()=>setVisible(n=>n+90)}>Mostrar mais fotos ({visible} de {fotos.length})</button>}
+        {!carregando&&visible<fotos.length&&<button type="button" onClick={()=>setVisible(n=>n+90)}>{`Mostrar mais fotos (${visible} de ${fotos.length})`}</button>}
       </> : <p className="pw-note">Publique uma galeria com fotografias antes de ativar a abertura.</p>}
       {value.fotos.length > 0 && <div className="fcs-selected">
         {value.fotos.map((f, i) => <button key={`${f.pastaId}/${f.arquivo}`} type="button" onClick={() => alternarFoto(f)}>
@@ -332,7 +332,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
         </button>)}
       </div>}
       </fieldset>
-      {enviandoVideo && <p role="status" className="pw-note">{etapaVideo} Aguarde a conclusão antes de salvar.</p>}
+      {enviandoVideo && <p role="status" className="pw-note">{`${etapaVideo} Aguarde a conclusão antes de salvar.`}</p>}
       {aviso && <p role="status" className="fcs-alert">{aviso}</p>}
       {!enviandoVideo && value.ativo && value.fundo === "video" && !value.video && <p className="fcs-alert">Envie um vídeo antes de publicar neste modo.</p>}
       {value.ativo && !value.fotos.length && <p className="fcs-alert">Selecione ao menos uma fotografia para garantir a abertura quando o vídeo não puder tocar.</p>}

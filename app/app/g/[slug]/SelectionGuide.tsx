@@ -74,7 +74,7 @@ export default function SelectionGuide({
     }} />}
     <div className={"gc-tour-card gc-tour-step-" + step}>
       <div className="gc-tour-progress">
-        <span>PASSO {step} DE 2</span>
+        <span>{`PASSO ${step} DE 2`}</span>
         <div aria-hidden="true"><i className="on" /><i className={step === 2 ? "on" : ""} /></div>
       </div>
       <h2>{step === 1 ? "Escolha suas fotos favoritas" : "Amplie e comente"}</h2>

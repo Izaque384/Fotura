@@ -189,7 +189,7 @@ export default function DemoGalleryPage() {
           <small>{c.gallery}</small>
           <strong>Marina &amp; Pedro</strong>
         </div>
-        <span>{photos.length} fotos</span>
+        <span>{`${photos.length} fotos`}</span>
       </section>
 
       <section className="fd-hint">
@@ -224,7 +224,7 @@ export default function DemoGalleryPage() {
       </section>
 
       <footer className="fd-footer">
-        {c.madeWith} <b>Fotura</b>
+        {c.madeWith}<b>&nbsp;Fotura</b>
         <a href={signupHref}>{c.create} →</a>
       </footer>
 

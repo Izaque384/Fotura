@@ -11,10 +11,10 @@ export default function GalleryZipDialog({plan,loading,error,requested,onClose,o
   <div className="gc-zip-content">
    <button type="button" className="gc-zip-close" aria-label="Fechar downloads" onClick={onClose}>×</button>
    <h2 id="gc-zip-title">Baixar todas as fotos</h2>
-   {loading?<p role="status">Preparando o arquivo ZIP…</p>:error?<><p role="alert">{error}</p><button className="gc-zip-action" type="button" onClick={onRetry}>Tentar novamente</button></>:plan?<><p>{plan.total} fotos originais{size} · 1 arquivo ZIP</p><a className="gc-zip-action" href={plan.url} onClick={onRequest}>{requested?"Baixar ZIP novamente":"Baixar ZIP"}</a>{requested&&<p role="status">Download solicitado. Confira o progresso no navegador.</p>}{plan.partes && plan.partes>1?<details>
+   {loading?<p role="status">Preparando o arquivo ZIP…</p>:error?<><p role="alert">{error}</p><button className="gc-zip-action" type="button" onClick={onRetry}>Tentar novamente</button></>:plan?<><p>{`${plan.total} fotos originais${size} · 1 arquivo ZIP`}</p><a className="gc-zip-action" href={plan.url} onClick={onRequest}>{requested?"Baixar ZIP novamente":"Baixar ZIP"}</a>{requested&&<p role="status">Download solicitado. Confira o progresso no navegador.</p>}{plan.partes && plan.partes>1?<details>
      <summary style={{cursor:"pointer"}}>Conexão lenta? Baixar em partes</summary>
      <div style={{maxHeight:"24vh",overflowY:"auto",display:"grid",gap:8,padding:8}}>
-       {Array.from({length:plan.partes},(_,i)=><a key={i} href={plan.url+"&parte="+(i+1)}>Parte {i+1} de {plan.partes}</a>)}
+       {Array.from({length:plan.partes},(_,i)=><a key={i} href={plan.url+"&parte="+(i+1)}>{`Parte ${i+1} de ${plan.partes}`}</a>)}
      </div>
    </details>:null}<small>No iPhone, abra o ZIP no aplicativo Arquivos para extrair as fotos.</small></>:null}
   </div>

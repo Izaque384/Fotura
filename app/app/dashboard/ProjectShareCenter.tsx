@@ -29,7 +29,7 @@ export default function ProjectShareCenter(p:Props){
       <div><span>SELEÇÃO</span><b>{p.prova?"Ativada":"Entrega direta"}</b></div>
       {p.downloadPin&&<div><span>PIN DE DOWNLOAD</span><b>Configurado</b></div>}
     </div>
-    <div className="ft-share-folders"><strong>{p.galeriaUnica?"Galeria que o cliente receberá":`Galerias visíveis para o cliente (${publicadas.length})`}</strong><div>{p.pastas.map(x=><span key={x.id} className={!x.visivel?"muted":""}>{x.visivel?"✓":"—"} {x.titulo} · {x.qtd} foto{x.qtd===1?"":"s"}{!x.visivel?" · oculta":""}</span>)}</div></div>
+    <div className="ft-share-folders"><strong>{p.galeriaUnica?"Galeria que o cliente receberá":`Galerias visíveis para o cliente (${publicadas.length})`}</strong><div>{p.pastas.map(x=><span key={x.id} className={!x.visivel?"muted":""}>{`${x.visivel?"✓":"—"} ${x.titulo} · ${x.qtd} foto${x.qtd===1?"":"s"}${!x.visivel?" · oculta":""}`}</span>)}</div></div>
     {expirado&&<p className="ft-share-warning">O link expirou. Atualize a validade nas configurações.</p>}
     {vazias.length>0&&<p className="ft-share-warning">{p.galeriaUnica?"A galeria ainda não tem fotos.":`${vazias.length} galeria(s) pública(s) ainda não têm fotos.`}</p>}
     {p.prova&&publicadas.some(g=>g.etapa!=="entrega")?<p className="ft-share-note">As provas estão bloqueadas. Ao publicar cada entrega, os originais finais serão liberados individualmente e em ZIP.</p>:!p.downloadAtivo&&<p className="ft-share-note">Os downloads estão desativados.</p>}

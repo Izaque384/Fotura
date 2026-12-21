@@ -188,7 +188,7 @@ export function PortfolioEditor({
               "55 11 99999 9999",
               24,
             )}
-            <h3>{standalone && "03 · "}Trabalhos · {chosen.length}/12</h3>
+            <h3>{`${standalone?"03 · ":""}Trabalhos · ${chosen.length}/12`}</h3>
             <p>
               Selecione na ordem de exibição. Só entram capas de entregas
               visíveis, sem senha e dentro do prazo. Alterações de capa ou

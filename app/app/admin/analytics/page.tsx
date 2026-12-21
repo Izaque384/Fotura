@@ -149,7 +149,7 @@ export default function ProdutoAnalyticsPage() {
             </div>
             <div className="pa-session"><b>{sessaoPct}%</b> das sessões da LP registradas que chegaram ao painel fizeram isso na mesma sessão do navegador. Confirmações por e-mail ou retornos em outra sessão podem não entrar nessa medida.</div>
           </section>
-          <div className="pa-updated">Atualizado em {new Date(dados.atualizadoEm).toLocaleString("pt-BR")}.</div>
+          <div className="pa-updated">{`Atualizado em ${new Date(dados.atualizadoEm).toLocaleString("pt-BR")}.`}</div>
         </>}
       </div>
     </main>

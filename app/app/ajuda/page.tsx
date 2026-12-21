@@ -264,7 +264,7 @@ export default function AjudaPage() {
                 <SearchIcon/>
                 <input className="search" aria-label="Buscar na central de ajuda" value={buscaFaq} onChange={e=>setBuscaFaq(e.target.value)} placeholder="Buscar uma dúvida"/>
               </label>
-              <span className="result-count">{faqFiltrada.length} {faqFiltrada.length===1?"resposta":"respostas"}</span>
+              <span className="result-count">{`${faqFiltrada.length} ${faqFiltrada.length===1?"resposta":"respostas"}`}</span>
             </div>
             <div className="faq-list">
               {faqFiltrada.map(item => <details className="faq-item" key={item.pergunta}>

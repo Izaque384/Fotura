@@ -144,7 +144,7 @@ export default function VendasPage(){
         </Metrics>
       {(days>0 || busca.trim() || filtro !== "todas") && (
         <div className="studio-filter-state">
-          <span role="status">{lista.length} {lista.length === 1 ? "resultado" : "resultados"}</span>
+          <span role="status">{`${lista.length} ${lista.length === 1 ? "resultado" : "resultados"}`}</span>
           <button type="button" onClick={() => { period(0); setBusca(""); setFiltro("todas"); }}>Limpar filtros</button>
         </div>
       )}
@@ -152,8 +152,8 @@ export default function VendasPage(){
       <section className="sales-card">
         <div className="sales-head"><span>Galeria</span><span>Extras</span><span>Valor</span><span>Status</span><span>Data</span><span>Ações</span></div>
         {carregando?<PanelLoading label="Carregando vendas…"/>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
-          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{v.qtd_incluidas} incluídas · {dinheiro(v.valor_unitario_centavos)} por extra</div><div className="sales-state">{descricaoStatus(v)}</div></div>
-          <div className="sales-small">{v.qtd_extras} foto{v.qtd_extras===1?"":"s"}</div>
+          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{`${v.qtd_incluidas} incluídas · ${dinheiro(v.valor_unitario_centavos)} por extra`}</div><div className="sales-state">{descricaoStatus(v)}</div></div>
+          <div className="sales-small">{`${v.qtd_extras} foto${v.qtd_extras===1?"":"s"}`}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>
           <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>
           <div className="sales-small">{dataCurta(v.pago_em||v.criado_em)}</div>
@@ -174,7 +174,7 @@ export default function VendasPage(){
         <h3 className="ft-drawer-name">{titulos[vendaSelecionada.galeria]||"Galeria"}</h3>
         <div className="ft-drawer-badges">
           <StatusPill>{statusLabel(vendaSelecionada.status)}</StatusPill>
-          <span className="ft-drawer-badge">{vendaSelecionada.qtd_extras} {vendaSelecionada.qtd_extras===1?"foto extra":"fotos extras"}</span>
+          <span className="ft-drawer-badge">{`${vendaSelecionada.qtd_extras} ${vendaSelecionada.qtd_extras===1?"foto extra":"fotos extras"}`}</span>
         </div>
         <p className="ft-drawer-description">{descricaoStatus(vendaSelecionada)}</p>
         <section className="ft-drawer-section">

@@ -167,7 +167,7 @@ export function Compare({
                     <ChevronLeftIcon />
                   </button>
                 )}
-                <span>Foto {numberOf(index)}</span>
+                <span>{`Foto ${numberOf(index)}`}</span>
                 {toggle && (
                   <button
                     aria-pressed={active}

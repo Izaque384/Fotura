@@ -196,7 +196,7 @@ export default function StudioDelivery({
                 <strong>{p.nome}</strong>
                 <small>
                   {p.quantity}
-                  {p.updated && "\u00a0· " + t("Atualizado em") + " " + p.updated}
+                  {p.updated && <span style={{display:"block"}}>{t("Atualizado em")+" "+p.updated}</span>}
                 </small>
               </div>
               <i>

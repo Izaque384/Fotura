@@ -156,7 +156,7 @@ export default function AdminAvisosPage() {
             <h2>Como o usuário verá</h2>
             <p>O conteúdo é exibido como texto, sem executar links ou códigos inseridos na mensagem.</p>
             <div className={"admin-avisos-preview-card tipo-" + form.tipo}>
-              <span className="admin-avisos-tag">{TIPO_LABEL[form.tipo]} · Fotura</span>
+              <span className="admin-avisos-tag">{`${TIPO_LABEL[form.tipo]} · Fotura`}</span>
               <strong>{form.titulo.trim() || "Título do seu aviso"}</strong>
               <p>{form.mensagem.trim() || "A mensagem aparecerá neste espaço quando você começar a escrever."}</p>
             </div>
@@ -184,7 +184,7 @@ export default function AdminAvisosPage() {
                     </div>
                     <h3>{aviso.titulo}</h3>
                     <p>{aviso.mensagem}</p>
-                    <small>{aviso.ativo ? "Publicado: " : "Última publicação: "}{dataCurta(aviso.publicado_em)} · Atualizado: {dataCurta(aviso.atualizado_em)}</small>
+                    <small>{`${aviso.ativo ? "Publicado: " : "Última publicação: "}${dataCurta(aviso.publicado_em)} · Atualizado: ${dataCurta(aviso.atualizado_em)}`}</small>
                   </div>
                   <div className="admin-avisos-row-buttons">
                     <button className="admin-avisos-secondary" type="button" onClick={() => editar(aviso)} disabled={salvando}>Editar</button>
