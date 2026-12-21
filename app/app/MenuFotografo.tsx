@@ -74,7 +74,7 @@ export default function MenuFotografo() {
           setLogo((perfil?.logo_url as string | null) || null);
         } catch {}
       })();
-    }, 300);
+    }, 0);
     return () => { ativo = false; window.clearTimeout(timer); };
   }, [supabase]);
 
@@ -226,7 +226,7 @@ export default function MenuFotografo() {
   const itensSecundarios = [
     { rota: "/perfil", label: t("Perfil"), tipo: "perfil", icon: <UserIcon size={17}/> },
     { rota: "/configuracoes", label: t("Configurações"), tipo: "config", icon: <SettingsIcon size={17}/> },
-    { rota: "/dashboard/assinatura", label: t("Planos e assinatura"), tipo: "planos", icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg> },
+    { rota: "/configuracoes?aba=planos", label: t("Planos e assinatura"), tipo: "planos", icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg> },
     { rota: "/ajuda", label: t("Ajuda e feedback"), tipo: "ajuda", icon: <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.83c-.7.26-1 .67-1 1.67M12 17v.01"/></svg> },
   ];
 
@@ -290,7 +290,7 @@ export default function MenuFotografo() {
           {panel && <StudioTools key={uid} mode={panel} uid={uid} count={selecoesNaoLidas} read={()=>setSelecoesNaoLidas(0)} close={()=>setPanel(null)}/>}
           <div className="sn-profile" ref={account}>
             <button type="button" ref={trigger} className="sn-account" aria-label={t("Menu da conta")} title={t("Menu da conta")} aria-controls={open?"sn-options":undefined} aria-expanded={open} onClick={()=>setOpen(!open)}>
-              <i>{logo?<img src={logo} alt=""/>:inicial}</i><span>{nome||t("Minha conta")}</span><ChevronDownIcon size={16}/>
+              <i>{logo?<img src={logo} alt=""/>:nome?inicial:null}</i><span>{nome||<span aria-hidden="true" style={{display:"inline-block",width:78,height:11,borderRadius:6,background:"var(--ft-border)"}}/>}</span><ChevronDownIcon size={16}/>
             </button>
             <AnimatePresence>{open && (
               <M.ul {...fx} exit={fx.initial||{opacity:0}} id="sn-options">

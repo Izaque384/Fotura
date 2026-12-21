@@ -107,6 +107,17 @@ export async function GET(req: NextRequest) {
   if (!uuidValido(projeto)) return json({ error: "Projeto inválido." }, 400);
 
   const supabase = createServiceClient();
+  if(req.nextUrl.searchParams.get("resumoSelecao")==="1"){
+    const {data:pastas,error}=await supabase.from("galerias")
+      .select("id,etapa,entrega_publicada_em").eq("projeto_id",projeto).eq("user_id",user.id);
+    if(error)return json({error:"Não foi possível atualizar as galerias."},503);
+    if(!pastas?.length)return json({pastas:[]});
+    const selecoes=await supabase.from("selecoes")
+      .select("galeria,fotos,finalizada,comentarios,atualizado_em").in("galeria",pastas.map(g=>g.id));
+    if(selecoes.error)return json({error:"Não foi possível atualizar a seleção."},503);
+    const porId=new Map(selecoes.data.map(s=>[s.galeria,s]));
+    return json({pastas:pastas.map(g=>({...g,selecao:porId.get(g.id)??null}))});
+  }
   const p = await projetoDoUsuario(projeto, user.id);
   if (!p) return json({ error: "Projeto não encontrado." }, 404);
 

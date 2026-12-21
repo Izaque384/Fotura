@@ -1,5 +1,6 @@
 "use client";
 
+import {formatSize} from "../../lib/format-size";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "../../lib/supabase-client";
 import { useRouter } from "next/navigation";
@@ -11,12 +12,6 @@ type UsageResponse = {
 };
 
 const GIB = 1024 * 1024 * 1024;
-
-function formatarUso(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(0, bytes / 1024).toFixed(0)} KB`;
-  if (bytes < GIB) return `${(bytes / (1024 * 1024)).toFixed(bytes >= 100 * 1024 * 1024 ? 0 : 1)} MB`;
-  return `${(bytes / GIB).toFixed(bytes >= 10 * GIB ? 1 : 2)} GB`;
-}
 
 export default function StorageUsageIndicator() {
   const router = useRouter();
@@ -58,7 +53,7 @@ export default function StorageUsageIndicator() {
         <span>ARMAZENAMENTO</span>
       </div>
       <div className="storage-usage__meta">
-        <strong>{formatarUso(usadoBytes)}</strong>
+        <strong>{formatSize(usadoBytes)}</strong>
         <span>{ilimitado ? dados.plano?.nome ?? "Plano legado" : `${percentual}% de ${limiteGb} GB`}</span>
       </div>
       <style>{`

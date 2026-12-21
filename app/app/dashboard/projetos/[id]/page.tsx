@@ -110,6 +110,44 @@ export default function ProjetoWorkspacePage(){
   const recebido=d as Dados;const w={...recebido,comercial:recebido.comercial??{planoCodigo:"sem_plano",assinaturaAtiva:false,stripeRecebimentosAtivo:false,vendaFotosDisponivel:false}};setDados(w);aplicarForm(w.projeto);setOrigem(window.location.origin);setCarregando(false);
  }
  useEffect(()=>{void carregar()},[id]);
+ const acompanhar=dados?.projeto.id===id&&dados.projeto.prova&&!carregando;
+ useEffect(()=>{
+   if(!acompanhar)return;
+   const controller=new AbortController();
+   let ocupado=false;
+   async function sincronizar(){
+     if(ocupado||document.hidden||controller.signal.aborted)return;
+     ocupado=true;
+     try{
+       const access=await token();
+       if(!access)return;
+       const r=await fetch("/api/projeto/workspace?resumoSelecao=1&projeto="+encodeURIComponent(id),{
+         headers:{Authorization:"Bearer "+access},cache:"no-store",signal:controller.signal
+       });
+       if(!r.ok)return;
+       const {pastas}=await r.json() as {pastas:Pick<Pasta,"id"|"etapa"|"entrega_publicada_em"|"selecao">[]};
+       if(controller.signal.aborted)return;
+       const porId=new Map(pastas.map(x=>[x.id,x]));
+       setDados(prev=>{
+         if(!prev||prev.projeto.id!==id)return prev;
+         let mudou=false;
+         const novas=prev.pastas.map(g=>{
+           const nova=porId.get(g.id);
+           if(!nova||g.etapa===nova.etapa&&g.entrega_publicada_em===nova.entrega_publicada_em&&g.selecao?.atualizado_em===nova.selecao?.atualizado_em&&g.selecao?.finalizada===nova.selecao?.finalizada)return g;
+           mudou=true;
+           return {...g,...nova};
+         });
+         return mudou?{...prev,pastas:novas}:prev;
+       });
+     }catch{/* Preserve a última leitura em caso de desconexão. */}
+     finally{ocupado=false}
+   }
+   const timer=window.setInterval(sincronizar,20000);
+   window.addEventListener("focus",sincronizar);
+   window.addEventListener("pageshow",sincronizar);
+   document.addEventListener("visibilitychange",sincronizar);
+   return ()=>{controller.abort();window.clearInterval(timer);window.removeEventListener("focus",sincronizar);window.removeEventListener("pageshow",sincronizar);document.removeEventListener("visibilitychange",sincronizar)};
+ },[acompanhar,id]);
  useEffect(()=>{
    const valor=new URLSearchParams(window.location.search).get("aba");
    if(valor==="configuracoes")setConfiguracoesAbertas(true);
@@ -264,8 +302,8 @@ export default function ProjetoWorkspacePage(){
    }
    setAviso("Configurações do projeto atualizadas.");
    const projeto={...dados.projeto,...d.alteracoes,ogCapaUrl:socialCrop.foto?ogUrl:null};
-   setDados({...dados,projeto,cliente:dados.clientes.find(c=>c.id===projeto.cliente_id)??null,
-     pastas:dados.pastas.map(g=>g.etapa==="entrega"||g.entrega_publicada_em?g:{...g,prova:projeto.prova})});
+   setDados(prev=>prev?{...prev,projeto,cliente:dados.clientes.find(c=>c.id===projeto.cliente_id)??null,
+     pastas:prev.pastas.map(g=>g.etapa==="entrega"||g.entrega_publicada_em?g:{...g,prova:projeto.prova})}:prev);
    aplicarForm(projeto);
    window.scrollTo({top:0});
   }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar.")}finally{setSalvando(false)}
@@ -329,7 +367,7 @@ export default function ProjetoWorkspacePage(){
  const etapaProjeto=!dados.pastas.length?"Sem galerias"
    :dados.pastas.every(x=>x.etapa==="entrega")?"Entregue"
    :dados.pastas.some(x=>x.etapa==="preparando_entrega")?"Preparando entrega"
-   :dados.pastas.some(x=>x.etapa==="selecao_finalizada")?"Seleção finalizada"
+   :dados.pastas.some(x=>x.etapa!=="entrega"&&x.selecao?.finalizada)?"Seleção finalizada"
    :p.prova?"Seleção disponível":"Entrega direta";
  function etapaGaleria(etapa:string){
    return etapa==="entrega"?"Entregue":etapa==="preparando_entrega"?"Preparando entrega":etapa==="selecao_finalizada"?"Seleção finalizada":"Em andamento";
@@ -514,7 +552,19 @@ export default function ProjetoWorkspacePage(){
     actionLabel={rotuloAcaoPasta(pastaNoPainel)}
     onProjectSettings={()=>{setPastaDetalhes(null);abrirConfiguracoes()}}
   />}
- {gerenciadorPasta&&<ProjectPhotoManager projetoId={id} galeriaUnica={galeriaUnica} pastas={dados.pastas.map(x=>({id:x.id,titulo:x.titulo,etapa:x.etapa,qtd:x.qtd}))} pastaInicial={gerenciadorPasta} fechar={()=>setGerenciadorPasta(null)} atualizar={()=>{void carregar()}}/>}
+ {gerenciadorPasta&&<ProjectPhotoManager projetoId={id} galeriaUnica={galeriaUnica} pastas={dados.pastas.map(x=>({id:x.id,titulo:x.titulo,etapa:x.etapa,qtd:x.qtd}))} pastaInicial={gerenciadorPasta} fechar={()=>setGerenciadorPasta(null)} atualizar={(origem,{capa,movidas=[],destino})=>setDados(prev=>{
+   if(!prev)return prev;
+   const projeto=prev.projeto;
+   const removeCapa=projeto.capa_galeria_id===origem&&movidas.includes(projeto.capa_arquivo??"");
+   return {...prev,projeto:capa&&galeriaUnica?{...projeto,capa_galeria_id:origem,capa_arquivo:capa.nome,capaUrl:capa.thumb}:removeCapa?{...projeto,capa_galeria_id:null,capa_arquivo:null,capaUrl:null}:projeto,
+     pastas:prev.pastas.map(g=>{
+       if(g.id===destino)return {...g,qtd:g.qtd+movidas.length};
+       if(g.id!==origem)return g;
+       if(capa)return {...g,capa:capa.nome,capaUrl:capa.thumb};
+       const perdeuCapa=movidas.includes(g.capa??"");
+       return {...g,qtd:Math.max(0,g.qtd-movidas.length),...(perdeuCapa?{capa:null,capaUrl:null}:{})};
+     })};
+ })}/>}
  <ProjectShareCenter aberto={compartilharAberto} galeriaUnica={galeriaUnica} fechar={()=>setCompartilharAberto(false)} nome={p.nome} url={publicUrl} displayUrl={canonicalUrl} cliente={dados.cliente?.nome??null} protegido={p.tem_senha} linkAte={p.link_ate} prova={p.prova} downloadAtivo={p.download_ativo} downloadIndividual={p.download_individual} downloadCompleto={p.download_completo} downloadTamanho={p.download_tamanho} downloadPin={p.download_pin_configurado} pastas={dados.pastas} copiar={()=>{void copiarLinkProjeto();setCompartilharAberto(false)}} configurar={()=>{setCompartilharAberto(false);abrirConfiguracoes()}}/>
  {modalPasta&&!galeriaUnica&&<div className="pw-modal" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!criandoPasta)setModalPasta(false)}}><form className="pw-modal-card" onSubmit={criarPasta}><div className="pw-modal-head"><div><span>NOVA GALERIA</span><h2>Organize mais fotografias</h2><p>Esta galeria será exibida dentro do mesmo link do projeto.</p></div><button type="button" onClick={()=>setModalPasta(false)} disabled={criandoPasta}><CloseIcon size={18}/></button></div><label className="pw-field">Nome da galeria<input autoFocus value={nomePasta} onChange={e=>setNomePasta(e.target.value)} placeholder="Ex.: Bastidores, Retratos ou Destaques" required/></label><div className="pw-modal-actions"><button type="button" onClick={()=>setModalPasta(false)} disabled={criandoPasta}>Cancelar</button><button className="primary" type="submit" disabled={!nomePasta.trim()||criandoPasta}>{criandoPasta?"Criando…":"Criar galeria e adicionar fotos"}</button></div></form></div>}
 

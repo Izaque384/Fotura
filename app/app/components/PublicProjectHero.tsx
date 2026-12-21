@@ -55,6 +55,7 @@ export default function PublicProjectHero({
       data-preview={preview}
       style={{
         backgroundColor: color,
+        backgroundImage:imageUrl?undefined:"radial-gradient(ellipse at 85% 15%,color-mix(in srgb,var(--ft-surface) 32%,transparent),transparent 62%),linear-gradient(135deg,transparent 38%,color-mix(in srgb,currentColor 8%,transparent))",
  minHeight:miniature?((a?.height||(miniature==="phone"?72:68))*(miniature==="phone"?2.1:0.61))+"cqw":a?.height&&!preview?a.height+"svh":undefined,
         color: imageUrl ? "#fff" : coverTextColor(color),
       }}

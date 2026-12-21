@@ -1,5 +1,6 @@
 "use client";
 
+import {PanelLoading} from "../components/PanelKit";
 import { PanelButton, StatusPill } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
 
@@ -32,7 +33,7 @@ type EncerramentoEstado = {
 type EncerramentoModo = "solicitar" | "confirmar" | null;
 
 const BillingPanel = dynamic(() => import("../dashboard/assinatura/BillingPanel"), {
-  loading: () => <p role="status">Carregando planos…</p>
+  loading: () => <PanelLoading label="Carregando planos"/>
 });
 
 export default function ConfiguracoesPage() {
@@ -171,7 +172,7 @@ export default function ConfiguracoesPage() {
     if(id==="conta"){router.replace("/perfil#conta");return}
     if(!carregando && ["preferencias","seguranca"].includes(id)) document.getElementById(id)?.scrollIntoView();
   },[carregando,router]);
-  if (carregando) return <div className="cfg-loading" role="status">Carregando configurações…<style>{`.cfg-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
+  if(carregando)return <main className="mf-shift"><MenuFotografo/><section style={{paddingTop:88,maxWidth:1100,margin:"auto"}}><PanelLoading label={plans?"Carregando planos":"Carregando configurações"}/></section></main>;
 
   return <main className="cfg mf-shift" data-studio="settings">
     <MenuFotografo/>

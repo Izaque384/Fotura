@@ -161,7 +161,7 @@ export function PhotoSelection({
               {total} de {photos.length} fotos
               {limit > 0 ? " · " + limit + " no pacote" : ""}
             </p>
-            {chosen.map((name) => {
+            {[...chosen].sort((a,b)=>(byName?.get(a)??Infinity)-(byName?.get(b)??Infinity)).map((name) => {
               const i = byName?.get(name),
                 f = i === undefined ? null : photos[i];
               const title = i === undefined ? name : "Foto " + numberOf(i);

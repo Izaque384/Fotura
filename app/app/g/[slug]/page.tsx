@@ -403,7 +403,7 @@ function imagemFalhou(e:React.SyntheticEvent<HTMLImageElement>,foto:Foto){const 
  const atual=aberta===null?"":fotos[aberta]?.nome;
  const selecionadasSet=new Set(selecionadas);
  const escolhida=selecionadasSet.has(atual);
- const capaRender=projectContext?projectContext.capaUrl:(heroPronto?capaUrl:(capaPreviewUrl||capaUrl));
+ const capaRender=projectContext?projectContext.capaUrl:(!capaUrl||heroPronto||capaUrl.startsWith("data:")?capaUrl:(capaPreviewUrl||capaUrl));
  const emProva=meta.prova&&meta.etapa!=="entrega"&&!meta.entregaPublicadaEm,bloqueado=!emProva||finalizada||encerrada(),podeBaixar=meta.downloadAtivo&&(!emProva||meta.etapa==="entrega");
  return <div className={"gc-page "+publicCoverFont.variable+(protegendoCaptura?" capture-protected":"")}><style>{css}</style>
  <PublicProjectHero appearance={layout} color={projectContext?.heroColor||perfil.cor||"#F0EDF7"} imageUrl={capaRender} fallbackUrl={fotos.slice(0,3).find(f=>f.thumb&&f.thumb!==capaRender)?.thumb}

@@ -7,12 +7,12 @@ import {createClient} from "../../lib/supabase-client";
 
 type Pasta={id:string;titulo:string;etapa:string;qtd:number};
 type Foto={nome:string;thumb:string|null};
-export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fechar,atualizar,galeriaUnica=false}:{projetoId:string;pastas:Pasta[];pastaInicial:string;fechar:()=>void;atualizar:()=>void;galeriaUnica?:boolean}){
+export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fechar,atualizar,galeriaUnica=false}:{projetoId:string;pastas:Pasta[];pastaInicial:string;fechar:()=>void;atualizar:(pasta:string,alteracao:{capa?:Foto;movidas?:string[];destino?:string})=>void;galeriaUnica?:boolean}){
  const dialog = useStudioDialog<HTMLElement>(true);
  const supabase=useMemo(()=>createClient(),[]);
  const [total,setTotal]=useState<number|null>(null);
  const [pasta,setPasta]=useState(pastaInicial),[destino,setDestino]=useState(""),[fotos,setFotos]=useState<Foto[]>([]),[selecionadas,setSelecionadas]=useState<string[]>([]);
- const [alterou,setAlterou]=useState(false),[carregando,setCarregando]=useState(true),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
+ const [carregando,setCarregando]=useState(true),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
  const origem=pastas.find(x=>x.id===pasta);const destinos=pastas.filter(x=>x.id!==pasta&&x.etapa==="prova");
  async function token(){return (await supabase.auth.getSession()).data.session?.access_token??""}
  const selecionadasSet=useMemo(()=>new Set(selecionadas),[selecionadas]);
@@ -42,12 +42,12 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
      if(!r.ok)throw Error();
      const nova=[...fotos];
      nova.splice(para,0,...nova.splice(de,1));
-     setFotos(nova);setAlterou(true);setAviso("Ordem salva na galeria.");
+     setFotos(nova);setAviso("Ordem salva na galeria.");
    }catch{setErro(true);setAviso("Não foi possível salvar a ordem. Tente novamente.")}
    finally{setBusy(false)}
  }
- function encerrar(){if(alterou)atualizar();fechar()}
- useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape"&&!busy){if(alterou)atualizar();fechar()}}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[busy,fechar,alterou,atualizar]);
+ function encerrar(){fechar()}
+ useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape"&&!busy){fechar()}}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[busy,fechar]);
  function alternar(nome:string){setSelecionadas(a=>a.includes(nome)?a.filter(n=>n!==nome):[...a,nome])}
  async function acao(operacao:"capa"|"mover"){
   setErro(false);setAviso("");setBusy(true);
@@ -62,14 +62,18 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
      const r=await fetch("/api/projeto/fotos",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+access},body:JSON.stringify(body)});
      const data=await r.json();
      moved+=data.movidas?.length??0;
-     if(moved)setAlterou(true);
+     if(data.movidas?.length)atualizar(pasta,{movidas:data.movidas,destino});
      if(!r.ok)throw Error((moved?moved+" fotos movidas. ":"")+(data.error||"Não foi possível concluir."));
-     if(operacao==="capa")break;
+     if(operacao==="capa"){
+       atualizar(pasta,{capa:fotos.find(f=>f.nome===batch[0])});
+       setCapa(batch[0]);
+       break;
+     }
      setAviso(moved+" de "+selecionadas.length+" fotos movidas.");
    }
-   setSelecionadas([]);await listar(pasta);setAlterou(true);
+   setSelecionadas([]);if(operacao==="mover")await listar(pasta);
    setAviso(operacao==="capa"?"Capa da galeria atualizada.":moved+" foto(s) movida(s) com sucesso.");
-  }catch(e){if(operacao==="mover"){await listar(pasta);setAlterou(true)}setErro(true);setAviso(e instanceof Error?e.message:"Erro.")}finally{setBusy(false)}
+  }catch(e){if(operacao==="mover"){await listar(pasta);}setErro(true);setAviso(e instanceof Error?e.message:"Erro.")}finally{setBusy(false)}
  }
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
   <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">

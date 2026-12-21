@@ -1,5 +1,7 @@
 "use client";
 
+import {formatSize} from "../../../lib/format-size";
+import {PanelLoading} from "../../components/PanelKit";
 import { StatusPill, PanelButton } from "../../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -187,7 +189,8 @@ export default function BillingPanel() {
 
   const atual = status?.plano.codigo ?? "sem_plano";
   const planoAtual = PLANOS_FOTURA[atual];
-  const armazenamentoUsado = usage?.uso.armazenamentoGb ?? 0;
+  const bytesUsados=usage?.limites?.armazenamento?.usadoBytes??usage?.uso.armazenamentoBytes;
+  const armazenamentoUsado=(bytesUsados??0)/1024**3;
   const uploadMensal=usage?.usoMensalUpload;
   const uploadsUsadosGb=(uploadMensal?.bytesEnviados??0)/(1024**3);
   const limiteUploadMensalGb=(uploadMensal?.limiteBytes??0)>0 ? ((uploadMensal?.limiteBytes??0)/(1024**3)):planoAtual.limites.uploadMensalGb;
@@ -239,7 +242,7 @@ export default function BillingPanel() {
       {aviso && <div className="bill-notice">{aviso}</div>}
       {erro && <div className="bill-notice err">{erro}</div>}
       {avisoCobranca && <div className="bill-notice warn">{avisoCobranca}</div>}
-      {carregando ? <div className="loading" role="status">Carregando assinatura…</div> : <>
+      {carregando ? <PanelLoading label="Carregando assinatura"/> : <>
         <section className="bill-card billing-summary" aria-label="Assinatura e uso da conta">
           <div className="billing-current">
             <div className="subscription-top"><div><div className="bill-ey">Sua assinatura</div><div className="subscription-plan">{planoAtual.nome}</div></div><StatusPill status={statusRestrito?"Cancelado":status?.status==="past_due"?"Pendente":rotuloStatusAtual}>{rotuloStatusAtual}</StatusPill></div>
@@ -254,8 +257,8 @@ export default function BillingPanel() {
             <div className="usage-head"><div className="usage-title">Uso da conta</div></div>
             <div className="meter"><div className="meter-head"><span>Galerias ativas</span><span>{usage?.uso.galeriasAtivas ?? 0} / {limite(planoAtual.limites.galeriasAtivas)}</span></div><div className="track"><div className="fill" style={{width:`${percentual(usage?.uso.galeriasAtivas ?? 0, planoAtual.limites.galeriasAtivas)}%`}}/></div></div>
             <div className="meter"><div className="meter-head"><span>Clientes</span><span>{usage?.uso.clientes ?? 0} / {limite(planoAtual.limites.clientes)}</span></div><div className="track"><div className="fill" style={{width:`${percentual(usage?.uso.clientes ?? 0, planoAtual.limites.clientes)}%`}}/></div></div>
-            <div className="meter"><div className="meter-head"><span>Armazenamento</span><span>{armazenamentoUsado.toLocaleString("pt-BR",{maximumFractionDigits:2})} GB / {limite(planoAtual.limites.armazenamentoGb," GB")}</span></div><div className="track"><div className="fill" style={{width:`${percentual(armazenamentoUsado, planoAtual.limites.armazenamentoGb)}%`}}/></div></div>
-            <div className="meter"><div className="meter-head"><span>Envios neste mês (uso justo)</span><span>{uploadsUsadosGb.toLocaleString("pt-BR",{maximumFractionDigits:2})} GB / {limite(limiteUploadMensalGb," GB")}</span></div><div className="track"><div className="fill" style={{width:`${percentual(uploadsUsadosGb,limiteUploadMensalGb)}%`}}/></div><p className="usage-caption">Volume enviado no mês, incluindo reenvios e arquivos excluídos posteriormente. {uploadMensal?.reiniciaEm ? `Reinicia em ${dataPlano(uploadMensal.reiniciaEm)}.` : "Renovação mensal (UTC)."}{uploadMensal?.bloqueado ? " Limite atingido." : ""}</p></div>
+            <div className="meter"><div className="meter-head"><span>Armazenamento</span><span>{bytesUsados==null?"Indisponível":formatSize(bytesUsados)} / {limite(planoAtual.limites.armazenamentoGb," GB")}</span></div><div className="track"><div className="fill" style={{width:`${percentual(armazenamentoUsado, planoAtual.limites.armazenamentoGb)}%`}}/></div></div>
+            <div className="meter"><div className="meter-head"><span>Envios neste mês (uso justo)</span><span>{uploadMensal?formatSize(uploadMensal.bytesEnviados):"Indisponível"} / {limite(limiteUploadMensalGb," GB")}</span></div><div className="track"><div className="fill" style={{width:`${percentual(uploadsUsadosGb,limiteUploadMensalGb)}%`}}/></div><p className="usage-caption">Volume enviado no mês, incluindo reenvios e arquivos excluídos posteriormente. {uploadMensal?.reiniciaEm ? `Reinicia em ${dataPlano(uploadMensal.reiniciaEm)}.` : "Renovação mensal (UTC)."}{uploadMensal?.bloqueado ? " Limite atingido." : ""}</p></div>
           </div>
         </section>
 

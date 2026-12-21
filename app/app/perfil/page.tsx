@@ -1,5 +1,6 @@
 "use client";
 
+import {PanelLoading} from "../components/PanelKit";
 import { PanelButton } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -26,6 +27,7 @@ export default function PerfilPage() {
 
   const [abertura,setAbertura] = useState(false);
   const [fotoFundo,setFotoFundo] = useState(false);
+  const [planoVerificado,setPlanoVerificado]=useState(false);
   const [permissoes,setPermissoes] = useState({abertura:false,foto:false});
   const [email,setEmail]=useState("");
   const [avatar,setAvatar]=useState("");
@@ -62,6 +64,7 @@ export default function PerfilPage() {
         });
         if (!response.ok) throw new Error();
         const recursos = (await response.json()).plano?.recursos;
+        if(ativo)setPlanoVerificado(true);
         if (ativo) setPermissoes({
           abertura:Boolean(recursos?.heroEstudio),
           foto:Boolean(recursos?.heroEstudio && recursos?.heroFotoGaleria)
@@ -169,7 +172,7 @@ export default function PerfilPage() {
   useEffect(()=>{
     if(window.location.hash==="#portfolio") router.replace("/dashboard/portfolio");
   },[router]);
-  if (carregando) return <div className="profile-loading" role="status">Carregando perfil…<style>{`.profile-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
+  if(carregando)return <main className="mf-shift"><MenuFotografo/><section style={{paddingTop:88,maxWidth:1100,margin:"auto"}}><PanelLoading label="Carregando perfil"/></section></main>;
 
   return <main className="profile mf-shift" data-studio="profile">
     <MenuFotografo/>
@@ -224,9 +227,10 @@ export default function PerfilPage() {
               Personalizar a abertura das galerias
             </label>
             <label>
-              <input type="checkbox" checked={fotoFundo && permissoes.foto} disabled={!permissoes.foto || salvando} onChange={e=>setFotoFundo(e.target.checked)}/>
+              <input type="checkbox" aria-describedby="cover-plan" checked={abertura && fotoFundo && permissoes.foto} disabled={!permissoes.foto || salvando} onChange={e=>{setFotoFundo(e.target.checked);if(e.target.checked)setAbertura(true)}}/>
               Usar a foto de capa do projeto como fundo
             </label>
+            <div id="cover-plan" className="hint">{!planoVerificado?(erro?"Opções de capa indisponíveis.":"Verificando plano…"):permissoes.foto?"A foto definida no projeto aparecerá na abertura da galeria após salvar.":<>Foto de capa disponível a partir do plano Profissional. Sua galeria usa a cor do estúdio. <a href={withLocalePath("/configuracoes?aba=planos",locale)} style={{color:"inherit",textDecoration:"underline"}}>Ver planos</a></>}</div>
           </div>
           <footer>
             <div role={erro?"alert":"status"}>{mensagem}</div>

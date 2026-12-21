@@ -1,10 +1,11 @@
 "use client";
+import {formatSize} from "../../../lib/format-size";
 import {useEffect,useRef} from "react";
 export type GalleryZipPlan={partes?:number;total:number;bytes:number|null;nome:string;url:string};
 export default function GalleryZipDialog({plan,loading,error,requested,onClose,onRetry,onRequest}:{plan:GalleryZipPlan|null;loading:boolean;error:string;requested:boolean;onClose:()=>void;onRetry:()=>void;onRequest:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const el=dialog.current;if(!el)return;el.showModal();return()=>{if(el.open)el.close()}},[]);
- const size=plan?.bytes==null?"":plan.bytes>=1024**3?" · "+(plan.bytes/1024**3).toLocaleString("pt-BR",{maximumFractionDigits:2})+" GB aprox.":" · "+Math.max(1,Math.round(plan.bytes/1024**2))+" MB aprox.";
+ const size=plan?.bytes==null?"":" · "+formatSize(plan.bytes)+" aprox.";
  // Only successful ZIP responses carry Content-Disposition. Never force a JSON refusal into a .zip file.
  return <dialog ref={dialog} className="gc-zip-dialog" aria-labelledby="gc-zip-title" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
   <div className="gc-zip-content">

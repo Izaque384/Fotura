@@ -256,3 +256,44 @@ test("publishing succeeds even when email cannot be delivered",async()=>{
  assert.equal(result.clienteNotificado,false);assert.equal(result.avisoEmail,true);
  assert.ok(galleryInfo.download_ativo&&galleryInfo.download_completo&&galleryInfo.download_individual);
 });
+
+test("workspace refresh follows finalization even when photo counts do not change",async()=>{
+ const workspace=require("../app/api/projeto/workspace/route.ts");
+ const query="&projeto="+folder+"&resumoSelecao=1";
+ state={galeria:gallery,fotos:["a.jpg","b.jpg","c.jpg"],comentarios:{"c.jpg":"Ajustar"},finalizada:false};
+ const read=async token=>(await (await workspace.GET(request(token,query))).json()).pastas;
+ assert.deepEqual(await read("other"),[]);
+ const before=await read("owner");
+ assert.equal(before[0].selecao.finalizada,false);
+ state={...state,finalizada:true};
+ const after=await read("owner");
+ assert.equal(after[0].selecao.finalizada,true);
+ assert.equal(after[0].selecao.fotos.length,3);
+ assert.deepEqual(after[0].selecao.comentarios,state.comentarios);
+});
+
+test("sizes keep precision for small accounts and ZIP estimates",()=>{
+ const {formatSize}=require("../lib/format-size.ts");
+ assert.equal(formatSize(119*1024),"119 KB");
+ assert.equal(formatSize(3*1024**2),"3 MB");
+ assert.equal(formatSize(1024**3),"1 GB");
+});
+
+test("hero uses selected cover on Profissional and does not expose it on Grátis",async()=>{
+ const original=global.fetch;
+ let plano="profissional";
+ try{
+   global.fetch=async(input,init)=>{
+     const path=new URL(input.url||input).pathname;
+     if(path==="/rest/v1/perfis")return json([{hero_galeria_ativo:true,hero_foto_capa_ativo:true,cor_hero:"#21253a"}]);
+     if(path==="/rest/v1/assinaturas")return json([{plano_codigo:plano,status:"active"}]);
+     return original(input,init);
+   };
+   legacy=[{nome:"first.jpg",bytes:3},{nome:"cover.jpg",bytes:3}];registry=[];
+   Object.assign(galleryInfo,{etapa:"prova",prova:true,capa:"cover.jpg",entrega_publicada_em:null});
+   const read=async()=>await (await grid.GET(request("guest","&modo=grade"))).json();
+   assert.match((await read()).capaUrl,/thumbs\/cover\.jpg/);
+   plano="gratis";
+   assert.equal((await read()).capaUrl,null);
+ }finally{global.fetch=original}
+});
