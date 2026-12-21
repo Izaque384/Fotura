@@ -28,7 +28,8 @@ export default function DashboardPage(){
 // Capas das galerias passam exclusivamente pelo R2 privado; sem chamadas diretas ao Storage.
 const{data:sessao}=await supabase.auth.getSession();
 const token=sessao.session?.access_token;
-if(token){
+const carregarCapas=(async()=>{
+ if(!token)return;
  try{
   const response=await fetch("/api/dashboard/covers",{headers:{Authorization:`Bearer ${token}`},cache:"no-store"});
   if(!response.ok)throw new Error("Capas indisponíveis");
@@ -40,7 +41,7 @@ if(token){
    mapaUrls.set(`${uid}/${id}/${cover.name}`,cover.url);
   }
  }catch{setErro("Não foi possível carregar algumas capas das galerias.");}
-}
+})();
 const caminhosProjetos=[...new Set(capasProjetos.map(p=>`${uid}/${p.capa_galeria_id}/thumbs/${p.capa_arquivo}`))];
 if(caminhosProjetos.length){
  if(token)for(let i=0;i<caminhosProjetos.length;i+=200){
@@ -51,7 +52,9 @@ if(caminhosProjetos.length){
    for(const [caminho,url] of Object.entries(retorno.urls??{}))mapaUrls.set(caminho,url);
   }catch{setErro("Não foi possível carregar algumas capas dos projetos.");}
  }
-}if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,nomeCapa=resumoPorId.get(id)??null,prova=Boolean(g.prova);return{id,count:counts.get(id),titulo:(g.titulo as string)||"Galeria",projetoId:(g.projeto_id as string|null)??null,criadoEm:(g.criado_em as string|null)??null,linkAte:(g.link_ate as string|null)??null,prova,etapa:((g.etapa as Etapa|null)??(prova?"prova":"entrega")),capaUrl:(nomeCapa?(mapaUrls.get(`${uid}/${id}/thumbs/${nomeCapa}`)??mapaUrls.get(`${uid}/${id}/${nomeCapa}`)):undefined)??(()=>{const p=projetosBase.find(p=>p.id===g.projeto_id&&p.capa_galeria_id&&p.capa_arquivo);return p?mapaUrls.get(`${uid}/${p.capa_galeria_id}/thumbs/${p.capa_arquivo}`):undefined})()}});setGalerias(lista);setProjetosMetricos(projetosBase.map(p=>({id:p.id as string,criadoEm:(p.criado_em as string|null)??null,prova:Boolean(p.prova)})));setProjetosRecentes(projetosBase.map(p=>{const coverPath=p.capa_galeria_id&&p.capa_arquivo?`${uid}/${p.capa_galeria_id}/thumbs/${p.capa_arquivo}`:null;const fallback=lista.find(g=>g.projetoId===p.id&&g.capaUrl)?.capaUrl;return{prova:Boolean(p.prova),id:p.id as string,nome:(p.nome as string)||"Projeto",criadoEm:(p.criado_em as string|null)??null,atualizadoEm:(p.atualizado_em as string|null)??null,capaUrl:(coverPath?mapaUrls.get(coverPath):undefined)??fallback}}));const ids=lista.map(g=>g.id),mapa:Record<string,Selecao>={};if(ids.length){const{data,error}=await supabase.from("selecoes").select("galeria,fotos,finalizada,comentarios,atualizado_em").in("galeria",ids);if(!ativo)return;if(error){setErro("Não foi possível carregar as seleções agora.");setCarregando(false);return}for(const s of data??[])mapa[s.galeria as string]={galeria:s.galeria as string,fotos:(s.fotos as string[])??[],finalizada:Boolean(s.finalizada),comentarios:(s.comentarios as Record<string,string>|null)??{},atualizadoEm:(s.atualizado_em as string|null)??undefined}}setSelecoes(mapa);setCarregando(false)}catch{if(ativo){setErro("Não foi possível carregar seu painel agora.");setCarregando(false)}}})();return()=>{ativo=false}},[router,supabase]);
+}
+await carregarCapas;
+if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,nomeCapa=resumoPorId.get(id)??null,prova=Boolean(g.prova);return{id,count:counts.get(id),titulo:(g.titulo as string)||"Galeria",projetoId:(g.projeto_id as string|null)??null,criadoEm:(g.criado_em as string|null)??null,linkAte:(g.link_ate as string|null)??null,prova,etapa:((g.etapa as Etapa|null)??(prova?"prova":"entrega")),capaUrl:(nomeCapa?(mapaUrls.get(`${uid}/${id}/thumbs/${nomeCapa}`)??mapaUrls.get(`${uid}/${id}/${nomeCapa}`)):undefined)??(()=>{const p=projetosBase.find(p=>p.id===g.projeto_id&&p.capa_galeria_id&&p.capa_arquivo);return p?mapaUrls.get(`${uid}/${p.capa_galeria_id}/thumbs/${p.capa_arquivo}`):undefined})()}});setGalerias(lista);setProjetosMetricos(projetosBase.map(p=>({id:p.id as string,criadoEm:(p.criado_em as string|null)??null,prova:Boolean(p.prova)})));setProjetosRecentes(projetosBase.map(p=>{const coverPath=p.capa_galeria_id&&p.capa_arquivo?`${uid}/${p.capa_galeria_id}/thumbs/${p.capa_arquivo}`:null;const fallback=lista.find(g=>g.projetoId===p.id&&g.capaUrl)?.capaUrl;return{prova:Boolean(p.prova),id:p.id as string,nome:(p.nome as string)||"Projeto",criadoEm:(p.criado_em as string|null)??null,atualizadoEm:(p.atualizado_em as string|null)??null,capaUrl:(coverPath?mapaUrls.get(coverPath):undefined)??fallback}}));const ids=lista.map(g=>g.id),mapa:Record<string,Selecao>={};if(ids.length){const{data,error}=await supabase.from("selecoes").select("galeria,fotos,finalizada,comentarios,atualizado_em").in("galeria",ids);if(!ativo)return;if(error){setErro("Não foi possível carregar as seleções agora.");setCarregando(false);return}for(const s of data??[])mapa[s.galeria as string]={galeria:s.galeria as string,fotos:(s.fotos as string[])??[],finalizada:Boolean(s.finalizada),comentarios:(s.comentarios as Record<string,string>|null)??{},atualizadoEm:(s.atualizado_em as string|null)??undefined}}setSelecoes(mapa);setCarregando(false)}catch{if(ativo){setErro("Não foi possível carregar seu painel agora.");setCarregando(false)}}})();return()=>{ativo=false}},[router,supabase]);
  const pendentes=galerias.filter(g=>g.etapa==="prova"&&!selecoes[g.id]?.finalizada).length;
  const graficos=calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos);
  const nomeUnidade=visaoGraficos==="projetos"?"projeto":"galeria";

@@ -313,12 +313,12 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
         </label>
         <div className="fcs-photos" role="group" aria-label="Escolher fotografias da abertura">
           {carregando ? <p>Carregando fotografias…</p> : fotos.length
-            ? fotos.slice(0, visible).map((foto) => {
+            ? fotos.slice(0, visible).map((foto,index) => {
               const marcada = value.fotos.some((f) => f.pastaId === pasta && f.arquivo === foto.nome);
               return <button key={foto.nome} type="button" className={marcada ? "selected" : ""}
-                aria-label={`${marcada ? "Remover" : "Escolher"} foto ${foto.nome}`} aria-pressed={marcada}
+                aria-label={`${marcada ? "Remover" : "Escolher"} foto ${index+1}`} aria-pressed={marcada}
                 onClick={() => alternarFoto({ pastaId: pasta, arquivo: foto.nome })}>
-                <img src={foto.url} alt="" loading="lazy" />
+                <img src={foto.url} alt="" loading={index<6?"eager":"lazy"} fetchPriority={index<3?"high":"auto"} decoding="async" />
                 {marcada && <span aria-hidden="true">✓</span>}
               </button>;
             })
@@ -337,7 +337,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
       {!enviandoVideo && value.ativo && value.fundo === "video" && !value.video && <p className="fcs-alert">Envie um vídeo antes de publicar neste modo.</p>}
       {value.ativo && !value.fotos.length && <p className="fcs-alert">Selecione ao menos uma fotografia para garantir a abertura quando o vídeo não puder tocar.</p>}
       <button type="button" className="fcs-preview" disabled={enviandoVideo || saving || !value.fotos.length || preparandoPreview} onClick={() => void verPreview()}>{preparandoPreview ? "Preparando prévia…" : "Visualizar prévia da abertura →"}</button>
-      <p className="pw-note">Para publicar, use o botão “Salvar configurações” abaixo. A abertura aparece em cada novo acesso ao link principal; o cliente pode voltar, avançar ou pular.</p>
+      <p className="pw-note">Para publicar, use o botão “Salvar alterações” abaixo. A abertura aparece em cada novo acesso ao link principal; o cliente pode voltar, avançar ou pular.</p>
     </div>
     {preview && <ProjectCinematicIntro projetoNome={nome} projetoDescricao={descricao} studioNome={null}
       config={{ ...value, ativo: true, fotos: preview.fotos, videoUrl: preview.videoUrl }} onFinish={() => setPreview(null)} preview />}
@@ -362,7 +362,7 @@ const css = `
 .fcs-photo-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px}.fcs-photo-head small{color:#777}
 .fcs-photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:330px;overflow:auto;padding:2px}
 .fcs-photos button{position:relative;aspect-ratio:1;border:2px solid transparent;border-radius:9px;overflow:hidden;padding:0;background:#efedf3;cursor:pointer}
-.fcs-photos button.selected{border-color:#5c4bfc}.fcs-photos button img{width:100%;height:100%;object-fit:cover}
+.fcs-photos button.selected{border-color:#5c4bfc}.fcs-photos button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fcs-photos button span{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:22px;height:22px;border-radius:100px;background:#5341df;color:#fff;font-weight:bold}
 .fcs-photos button:focus-visible,.fcs-preview:focus-visible{outline:3px solid #8676f8;outline-offset:2px}
 .fcs-photos>p{grid-column:1/-1;font-size:12px;color:#777}

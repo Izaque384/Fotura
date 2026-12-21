@@ -54,13 +54,14 @@ const eventTitles: Record<string, string> = {
   cliente_excluido: "Cliente excluído",
   selecao_finalizada: "Seleção finalizada",
 };
-function Picture({ url,reserva }: { url?: string;reserva?:string }) {
+function Picture({ url,reserva,priority=false }: { priority?:boolean; url?: string;reserva?:string }) {
   return (
     <span className={s.photo}>
       <ImageIcon size={25} />
       {url && (
         <img
           src={url}
+          loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"} decoding="async"
           alt=""
           onError={(e) => {
             if(reserva&&e.currentTarget.getAttribute("src")!==reserva)e.currentTarget.src=reserva;else e.currentTarget.hidden = true;
@@ -142,10 +143,16 @@ export default function StudioDelivery({
           month: "short",
         })
       : "";
+    // O catálogo principal mantém as provas mesmo após publicar as finais.
+    const proofs = group.filter(g => g.etapa !== "entrega" || selections[g.id]?.finalizada);
+    const unit = proofs.length === group.length
+      ? (count === 1 ? "prova" : "provas")
+      : proofs.length ? (count === 1 ? "foto de origem" : "fotos de origem")
+      : (count === 1 ? "foto final" : "fotos finais");
     const quantity =
       count === null
         ? group.length + " " + t(group.length === 1 ? "galeria" : "galerias")
-        : count + " " + t(count === 1 ? "foto" : "fotos");
+        : count + " " + t(unit);
     const text = t(actions[state]);
     return {
       ...p,
@@ -177,19 +184,19 @@ export default function StudioDelivery({
           className={s.featured}
           aria-label={t("Projetos recentes")}
         >
-          {featured.map((p) => (
+          {featured.map((p,index) => (
             <button
               key={p.id}
               onClick={() => go(p.path)}
               aria-label={t("Abrir projeto") + " " + p.nome}
             >
-              <Picture url={p.capaUrl} reserva={folders.find(f=>f.projetoId===p.id&&f.capaUrl&&f.capaUrl!==p.capaUrl)?.capaUrl}/>
+              <Picture priority={index<3} url={p.capaUrl} reserva={folders.find(f=>f.projetoId===p.id&&f.capaUrl&&f.capaUrl!==p.capaUrl)?.capaUrl}/>
               <StatusPill className={s.stage} status={labels[p.state]}>{t(labels[p.state])}</StatusPill>
               <div className={s.label}>
                 <strong>{p.nome}</strong>
                 <small>
                   {p.quantity}
-                  {p.updated && " · " + t("Atualizado em") + " " + p.updated}
+                  {p.updated && "\u00a0· " + t("Atualizado em") + " " + p.updated}
                 </small>
               </div>
               <i>
