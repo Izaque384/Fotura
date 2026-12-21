@@ -47,7 +47,7 @@ type Projeto={
  download_ativo:boolean;download_individual:boolean;download_completo:boolean;download_tamanho:"original"|"web";download_pin_configurado:boolean;
  watermark_ativo:boolean;watermark_texto:string|null;watermark_opacidade:number;assistente_ativo:boolean;abertura_config?:unknown;og_capa_autorizada:boolean;ogCapaUrl?:string|null;shareVersion?:string;criado_em:string;atualizado_em:string;publicRef:string;
 };
-type Comercial={planoCodigo:string;assinaturaAtiva:boolean;stripeRecebimentosAtivo:boolean;vendaFotosDisponivel:boolean};
+type Comercial={planoCodigo:string;assinaturaAtiva:boolean;pixConfigurado:boolean;precoPadrao?:number|null;vendaFotosDisponivel:boolean};
 type Dados={projeto:Projeto;cliente:Cliente|null;clientes:Cliente[];pastas:Pasta[];vendas:Venda[];eventos:Evento[];presets:Preset[];comercial:Comercial};
 type Aba="resumo"|"atividade"|"vendas";
 type ConfigSecao="projeto"|"abertura"|"selecao"|"vendas"|"avancado";
@@ -100,9 +100,9 @@ export default function ProjetoWorkspacePage(){
  const[capaSocial,setCapaSocial]=useState(false);
 
  async function token(){const{data}=await supabase.auth.getSession();return data.session?.access_token||""}
- function aplicarForm(p:Projeto){
+ function aplicarForm(p:Projeto,padrao=dados?.comercial.precoPadrao){
   setIndividual(p.download_ativo&&p.download_individual);setZip(p.download_ativo&&p.download_completo);setNome(p.nome);setDescricao(p.descricao||"");setClienteId(p.cliente_id||"");setProva(p.prova);setLimite(String(p.limite||0));setPrazo(p.prazo||"");setLinkAte(p.link_ate||"");
-  setVendaExtras(p.venda_extras_ativa);setPrecoExtra(p.preco_foto_extra_centavos?String((p.preco_foto_extra_centavos/100).toFixed(2)).replace(".",","):"");
+  setVendaExtras(p.venda_extras_ativa);const valor=p.preco_foto_extra_centavos??padrao;setPrecoExtra(valor?(valor/100).toFixed(2).replace(".",","):"");
   setSenha("");setEditarSenha(false);
   setWatermarkAtivo(Boolean(p.watermark_ativo));setWatermark(readWatermark(p.watermark_texto));setWatermarkOpacidade(watermarkOpacity(p.watermark_opacidade));
   setAssistenteAtivo(p.assistente_ativo);setAppearance(readAppearance(p.abertura_config));setEvento(readEvent(p.abertura_config));setAbertura(lerAbertura(p.abertura_config));setOgCapaAutorizada(Boolean(p.og_capa_autorizada));setSocialCrop(readSocialCrop(p.abertura_config));setOgUrl(p.ogCapaUrl??null);
@@ -113,7 +113,7 @@ export default function ProjetoWorkspacePage(){
   const r=await fetch(`/api/projeto/workspace?projeto=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){setErro(d.error||"Não foi possível abrir o projeto.");setCarregando(false);return}
-  const recebido=d as Dados;const w={...recebido,comercial:recebido.comercial??{planoCodigo:"sem_plano",assinaturaAtiva:false,stripeRecebimentosAtivo:false,vendaFotosDisponivel:false}};setDados(w);aplicarForm(w.projeto);setOrigem(window.location.origin);setCarregando(false);
+  const recebido=d as Dados;const w={...recebido,comercial:recebido.comercial??{planoCodigo:"sem_plano",assinaturaAtiva:false,pixConfigurado:false,vendaFotosDisponivel:false}};setDados(w);aplicarForm(w.projeto,w.comercial.precoPadrao);setOrigem(window.location.origin);setCarregando(false);
  }
  useEffect(()=>{void carregar()},[id]);
  const acompanhar=dados?.projeto.id===id&&dados.projeto.prova&&!carregando;
@@ -286,11 +286,12 @@ export default function ProjetoWorkspacePage(){
   try{
    const access=await token();if(!access)throw new Error("Sua sessão expirou.");
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
+   if(vendaExtras&&dados.comercial.vendaFotosDisponivel&&(!/^\d+([.,]\d{1,2})?$/.test(precoExtra)||!preco||preco<100||preco>2147483647||!(Number(limite)>0)))throw Error("Defina um limite de fotos e um preço mínimo de R$ 1,00 por extra.");
    const body:Record<string,unknown>={
     ...((individual!==Boolean(dados.projeto.download_ativo&&dados.projeto.download_individual)||zip!==Boolean(dados.projeto.download_ativo&&dados.projeto.download_completo))
       ?{downloadAtivo:individual||zip,downloadIndividual:individual,downloadCompleto:zip}:{}),
     projeto:id,nome:nome.trim(),descricao:descricao.trim()||null,clienteId:clienteId||null,prova,limite:Math.max(0,parseInt(limite||"0",10)||0),prazo:prazo||null,linkAte:linkAte||null,
-    vendaExtrasAtiva:dados.comercial.vendaFotosDisponivel&&vendaExtras,precoFotoExtraCentavos:dados.comercial.vendaFotosDisponivel?preco:null,assistenteAtivo,abertura,evento,appearance,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
+    ...(dados.comercial.vendaFotosDisponivel?{vendaExtrasAtiva:vendaExtras,precoFotoExtraCentavos:preco}:{}),assistenteAtivo,abertura,evento,appearance,ogCapaAutorizada,socialCrop,watermarkAtivo,watermarkTexto:encodeWatermark(watermark),watermarkOpacidade
    };
    if(editarSenha&&senha.trim())body.senha=senha.trim();
    if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(evento.tipo.trim())){
@@ -531,7 +532,7 @@ export default function ProjetoWorkspacePage(){
 </div>
 
 <div className="pw-config-card pw-config-protection"><span>EXPERIÊNCIA DO CLIENTE</span><h3>Ajuda ao cliente</h3><p className="pw-note">Mostre um guia para o cliente na primeira vez que ele abrir a galeria.</p><Toggle label="Guia na primeira visita" value={assistenteAtivo} set={setAssistenteAtivo}/></div>
-<div className="pw-config-card pw-config-extras"><span>OPCIONAL</span><h3>Venda de fotografias adicionais</h3><Toggle label="Permitir compra de fotos adicionais" value={vendaExtras&&dados.comercial.vendaFotosDisponivel} set={setVendaExtras} disabled={!dados.comercial.vendaFotosDisponivel}/><label className="pw-field">Preço por foto extra<input value={precoExtra} onChange={e=>setPrecoExtra(e.target.value.replace(/[^0-9,.]/g,""))} placeholder="Ex: 8,00" disabled={!vendaExtras||!dados.comercial.vendaFotosDisponivel}/></label>{dados.comercial.vendaFotosDisponivel?<p className="pw-note">A compra de fotos extras está pronta para uso neste projeto.</p>:<p className="pw-note commercial-warning">{!dados.comercial.assinaturaAtiva?"Fotos extras pagas exigem um plano ativo.":!dados.comercial.stripeRecebimentosAtivo?"Conecte os recebimentos pelo Stripe antes de ativar vendas de fotos extras.":"As vendas de fotos extras ainda não estão disponíveis nesta conta."}</p>}</div>
+<div className="pw-config-card pw-config-extras"><span>OPCIONAL</span><h3>Venda de fotografias adicionais</h3><Toggle label="Permitir compra de fotos adicionais" value={vendaExtras&&dados.comercial.vendaFotosDisponivel} set={setVendaExtras} disabled={!dados.comercial.vendaFotosDisponivel}/><label className="pw-field">Preço por foto extra neste projeto (R$)<input value={precoExtra} onChange={e=>setPrecoExtra(e.target.value.replace(/[^0-9,.]/g,""))} placeholder="Ex: 8,00" disabled={!vendaExtras||!dados.comercial.vendaFotosDisponivel}/></label>{dados.comercial.vendaFotosDisponivel?<p className="pw-note">Receba via PIX direto. O preço deste projeto pode ser diferente do padrão do perfil. Confira o pagamento em Vendas.</p>:<p className="pw-note commercial-warning">{!dados.comercial.assinaturaAtiva?"Fotos extras pagas exigem um plano ativo.":!dados.comercial.pixConfigurado?<a href="/perfil#pix">Cadastre o PIX, o nome do estúdio e o preço no Perfil.</a>:"As vendas de fotos extras ainda não estão disponíveis nesta conta."}</p>}</div>
   </div></div>
   {configSecao==="avancado"&&<div className="pw-config-advanced-note"><SettingsIcon size={18}/><p>Estas ações são permanentes e não afetam as demais configurações até que você as confirme.</p></div>}
   {configSecao==="avancado"&&<div className="pw-danger-zone"><div><span>ZONA DE PERIGO</span><h3>Excluir este projeto</h3><p>Remove permanentemente o projeto e suas {dados.pastas.length} galeria{dados.pastas.length===1?"":"s"}, {totalFotos} foto{totalFotos===1?"":"s"}, seleções, comentários, entregas e dados associados.</p></div><button type="button" onClick={()=>{setConfirmacaoProjeto("");setErroExclusaoProjeto("");setModalExcluirProjeto(true)}}>Excluir projeto</button></div>}
@@ -539,7 +540,7 @@ export default function ProjetoWorkspacePage(){
   </div>
   </section></FoturaDrawer>}
 
-  {aba==="vendas"&&<section className="pw-section"><Metrics><Metric label="Volume pago" value={dinheiro(receita,dados.vendas[0]?.moeda||"brl")}/><Metric label="Fotos extras" value={extras}/><Metric label="Vendas" value={vendasPagas.length}/></Metrics><div className="pw-sales-list">{dados.vendas.length?dados.vendas.map(v=>{const pasta=dados.pastas.find(x=>x.id===v.galeria);return <article key={v.id}><div><strong>{pasta?.titulo||"Galeria"}</strong><p>{`${v.qtd_extras} foto${v.qtd_extras===1?"":"s"} extra${v.qtd_extras===1?"":"s"} · ${data(v.criado_em)}`}</p></div><div><strong>{dinheiro(v.valor_total_centavos,v.moeda)}</strong><StatusPill>{v.status}</StatusPill></div></article>}):<div className="pw-empty">Nenhuma venda registrada neste projeto.</div>}</div></section>}
+  {aba==="vendas"&&<section className="pw-section"><Metrics><Metric label="Volume pago" value={dinheiro(receita,dados.vendas[0]?.moeda||"brl")}/><Metric label="Fotos extras" value={extras}/><Metric label="Vendas" value={vendasPagas.length}/></Metrics><div className="pw-sales-list">{dados.vendas.length?dados.vendas.map(v=>{const pasta=dados.pastas.find(x=>x.id===v.galeria);return <article key={v.id}><div><strong>{pasta?.titulo||"Galeria"}</strong><p>{`${v.qtd_extras} foto${v.qtd_extras===1?"":"s"} extra${v.qtd_extras===1?"":"s"} · ${data(v.criado_em)}`}</p></div><div><strong>{dinheiro(v.valor_total_centavos,v.moeda)}</strong><StatusPill>{v.status==="aguardando_pix"?"Aguardando PIX":v.status}</StatusPill></div></article>}):<div className="pw-empty">Nenhuma venda registrada neste projeto.</div>}</div></section>}
  </main>
 
  {pastaNoPainel&&<FolderSettingsDrawer

@@ -24,7 +24,8 @@ type Venda = {
   valor_unitario_centavos:number;
   valor_total_centavos:number;
   moeda:string;
-  status:"pendente"|"pago"|"cancelado"|"falhou";
+  provedor:string;
+  status:"aguardando_pix"|"expirado"|"recusado"|"pendente"|"pago"|"cancelado"|"falhou";
   metodo_pagamento:string|null;
   criado_em:string;
   pago_em:string|null;
@@ -41,11 +42,17 @@ function dataCurta(valor:string|null){
   return new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"medium"}).format(new Date(valor));
 }
 function statusLabel(status:Venda["status"]){
+  if(status==="aguardando_pix")return "Aguardando PIX";
+  if(status==="recusado")return "Recusado";
+  if(status==="expirado")return "Expirado";
   return status==="pago"?"Pago":status==="pendente"?"Pendente":status==="cancelado"?"Cancelado":"Falhou";
 }
 function descricaoStatus(v:Venda){
+  if(v.status==="aguardando_pix")return "Aguardando o cliente informar o pagamento.";
+  if(v.status==="recusado"||v.status==="expirado")return "Extras não liberados.";
+  if(v.status==="pago"&&v.provedor==="pix_direto")return "PIX aprovado. Extras disponíveis ao publicar as finais.";
   if(v.status==="pago") return `Pagamento confirmado · ${v.qtd_extras} foto${v.qtd_extras===1?"":"s"} extra${v.qtd_extras===1?"":"s"} liberada${v.qtd_extras===1?"":"s"}`;
-  if(v.status==="pendente") return "Aguardando confirmação do pagamento pela Stripe.";
+  if(v.status==="pendente") return "Confira o recebimento no banco e abra Detalhes.";
   if(v.status==="cancelado") return "Checkout encerrado sem pagamento. A seleção do cliente permanece salva.";
   return "O pagamento não foi concluído. A seleção não foi liberada como compra.";
 }
@@ -69,25 +76,32 @@ export default function VendasPage(){
     if(inicial==="pago"||inicial==="pendente") setFiltro(inicial);
   },[]);
 
+  const [revision,refresh]=useState(0);
+  useEffect(()=>{
+    const update=()=>{if(!document.hidden)refresh(x=>x+1)};
+    const timer=setInterval(update,30000);
+    window.addEventListener("focus",update);
+    return ()=>{clearInterval(timer);window.removeEventListener("focus",update)};
+  },[]);
   useEffect(()=>{let ativo=true;(async()=>{
     const {data:auth}=await supabase.auth.getSession();
     const session=auth.session;
     if(!session){router.replace("/login");return}
 
-    registrarEventoProduto("sales_page_view",{
+    if(!revision)registrarEventoProduto("sales_page_view",{
       token:session.access_token,
       rota:"/dashboard/vendas",
     });
 
     const {data,error}=await supabase.from("vendas_fotos")
-      .select("id,galeria,fotos,qtd_incluidas,qtd_extras,valor_unitario_centavos,valor_total_centavos,moeda,status,metodo_pagamento,criado_em,pago_em")
+      .select("id,provedor,galeria,fotos,qtd_incluidas,qtd_extras,valor_unitario_centavos,valor_total_centavos,moeda,status,metodo_pagamento,criado_em,pago_em")
       .eq("fotografo_id",session.user.id)
       .order("criado_em",{ascending:false})
       .limit(200);
     if(!ativo)return;
     if(error){setErro("Não foi possível carregar suas vendas agora.");setCarregando(false);return}
     const lista=(data??[]) as Venda[];
-    setVendas(lista);
+    setErro("");setVendas(lista);
     const ids=[...new Set(lista.map(v=>v.galeria))];
     if(ids.length){
       const {data:gs}=await supabase.from("galerias").select("id,titulo").eq("user_id",session.user.id).in("id",ids);
@@ -98,8 +112,21 @@ export default function VendasPage(){
       }
     }
     if(ativo)setCarregando(false);
-  })();return()=>{ativo=false}},[router,supabase]);
+  })();return()=>{ativo=false}},[router,supabase,revision]);
 
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  async function decide(v:Venda,acao:"aprovar"|"recusar"){
+    if(busy||!window.confirm(acao==="aprovar"?"Confirma que recebeu "+dinheiro(v.valor_total_centavos)+" no seu banco? A seleção será finalizada.":"Recusar o pedido e permitir que o cliente revise a seleção?"))return;
+    setBusy(true);setNotice("");
+    try{
+      const {data}=await supabase.auth.getSession();
+      const r=await fetch("/api/vendas/checkout",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session?.access_token},body:JSON.stringify({acao,pedido:v.id,galeria:v.galeria})});
+      if(!r.ok)throw Error();
+      setVendas(list=>list.map(item=>item.id!==v.id?item:{...item,status:acao==="aprovar"?"pago":"recusado",pago_em:acao==="aprovar"?new Date().toISOString():null}));
+    }catch{setNotice("Não foi possível atualizar o pedido. Recarregue a lista antes de tentar novamente.")}
+    finally{setBusy(false)}
+  }
   const fx=useDirectoryMotion();
   const vendaSelecionada=vendas.find(v=>v.id===vendaDetalhes)||null;
   const [days,period]=useState(0);
@@ -127,14 +154,14 @@ export default function VendasPage(){
       @media(max-width:390px){.sales-stats{grid-template-columns:1fr}.sales-actions{grid-template-columns:1fr}}
     `}</style>
     <M.div {...fx} className="sales-wrap">
-      <StudioHeader title="Vendas" description="Acompanhe as compras de fotos extras nas galerias." info={<div className="sales-info-wrap"><button type="button" className={"sales-info-btn"+(infoAberta?" open":"")} aria-label="Informações sobre vendas" aria-expanded={infoAberta} onClick={()=>setInfoAberta(v=>!v)} onKeyDown={e=>{if(e.key==="Escape")setInfoAberta(false)}}>i</button>{infoAberta&&<div className="sales-info-pop" role="note"><strong>Depois do pagamento, o Fotura fecha o ciclo automaticamente.</strong><p>A compra confirmada finaliza a seleção do cliente, registra as fotos adicionais e deixa a galeria pronta para você seguir para a entrega.</p></div>}</div>} />
+      <StudioHeader title="Vendas" description="Acompanhe as compras de fotos extras nas galerias." info={<div className="sales-info-wrap"><button type="button" className={"sales-info-btn"+(infoAberta?" open":"")} aria-label="Informações sobre vendas" aria-expanded={infoAberta} onClick={()=>setInfoAberta(v=>!v)} onKeyDown={e=>{if(e.key==="Escape")setInfoAberta(false)}}>i</button>{infoAberta&&<div className="sales-info-pop" role="note"><strong>Confira o PIX no extrato e aprove em Detalhes.</strong><p>Sua aprovação finaliza a seleção. Publique as fotos finais com as extras para liberar o download.</p></div>}</div>} />
       <div className="sales-toolbar">
         <div className="sales-toolbar-left">
           <StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar por galeria" aria-label="Buscar vendas por galeria"/>
           <div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" className={"filter-trigger"+(filtroAberto?" open":"")} aria-haspopup="menu" aria-expanded={filtroAberto} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todas" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span className="filter-chevron"><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu" role="menu">{opcoesFiltro.map(([valor,rotulo])=><button type="button" role="menuitem" key={valor} className={"filter-option"+(filtro===valor?" on":"")} onClick={()=>{setFiltro(valor);setFiltroAberto(false)}}><span>{rotulo}</span>{filtro===valor&&<span className="filter-check"><CheckIcon size={14}/></span>}</button>)}</div>}</div>
           <select aria-label="Período de vendas" value={days} onChange={e=>period(+e.target.value)}><option value={0}>Todo o período</option><option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option><option value={90}>Últimos 90 dias</option></select>
         </div>
-        <div className="sales-note">Valores brutos; taxas e repasses finais são administrados pela Stripe.</div>
+        <div className="sales-note">Confira o PIX no seu banco antes de aprovar.</div>
       </div>
       <Metrics loading={carregando}>
           <Metric value={dinheiro(receita)} label="Volume bruto pago"/>
@@ -158,7 +185,7 @@ export default function VendasPage(){
           <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>
           <div className="sales-small">{dataCurta(v.pago_em||v.criado_em)}</div>
           <div className="sales-actions">
-            <PanelButton className="sales-action" onClick={()=>setVendaDetalhes(v.id)}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
+            <PanelButton className="sales-action" onClick={()=>{setNotice("");setVendaDetalhes(v.id)}}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
             <PanelButton className="sales-action" primary={v.status==="pago"} onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</PanelButton>
             <PanelButton className="sales-action" onClick={()=>window.open(`/g/${v.galeria}`,"_blank","noopener,noreferrer")}>Galeria</PanelButton>
           </div>
@@ -171,6 +198,12 @@ export default function VendasPage(){
           <PanelButton className="ft-drawer-button" type="button" onClick={()=>{setVendaDetalhes(null);router.push("/dashboard/selecoes?galeria="+encodeURIComponent(vendaSelecionada.galeria))}}>Ver seleção</PanelButton>
           <PanelButton primary className="ft-drawer-button primary" type="button" onClick={()=>window.open("/g/"+encodeURIComponent(vendaSelecionada.galeria),"_blank","noopener,noreferrer")}>Abrir galeria <span aria-hidden="true">→</span></PanelButton>
         </>}>
+        {vendaSelecionada.status==="pendente"&&vendaSelecionada.provedor==="pix_direto"&&<>
+          <p>Confira {dinheiro(vendaSelecionada.valor_total_centavos)} no seu banco em até 1 dia útil. Ao aprovar, inclua as extras na publicação das finais.</p>
+          <PanelButton primary disabled={busy} onClick={()=>void decide(vendaSelecionada,"aprovar")}>Aprovar PIX</PanelButton>{" "}
+          <PanelButton disabled={busy} onClick={()=>void decide(vendaSelecionada,"recusar")}>Recusar</PanelButton>
+          {notice&&<p role="alert">{notice}</p>}
+        </>}
         <h3 className="ft-drawer-name">{titulos[vendaSelecionada.galeria]||"Galeria"}</h3>
         <div className="ft-drawer-badges">
           <StatusPill>{statusLabel(vendaSelecionada.status)}</StatusPill>
@@ -184,7 +217,7 @@ export default function VendasPage(){
           <div className="ft-drawer-field"><strong>Método de pagamento</strong>{vendaSelecionada.metodo_pagamento||"Não informado"}</div>
           <div className="ft-drawer-field"><strong>Solicitado em</strong>{dataCurta(vendaSelecionada.criado_em)}</div>
           {!!vendaSelecionada.pago_em&&<div className="ft-drawer-field"><strong>Pagamento confirmado em</strong>{dataCurta(vendaSelecionada.pago_em)}</div>}
-          <p className="ft-drawer-note">Os valores exibidos são brutos. Taxas, repasses e comprovantes são administrados pela Stripe.</p>
+          <p className="ft-drawer-note">{vendaSelecionada.provedor==="pix_direto"?"PIX direto para você. Referência "+vendaSelecionada.id.replaceAll("-","").slice(0,25):"Venda anterior ao PIX direto."}</p>
         </section>
         <section className="ft-drawer-section">
           <h3>Fotos da seleção ({vendaSelecionada.fotos?.length??0})</h3>

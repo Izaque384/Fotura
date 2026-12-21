@@ -13,6 +13,7 @@ export type Perfil={heroAtivo?:boolean;heroEstilo?:import("../../../lib/gallery-
 export type Selecao={fotos:string[];finalizada:boolean;comentarios:Record<string,string>};
 
 export type Meta={
+  pix?:{id:string;status:string;valor_total_centavos:number;qtd_extras:number;pix_codigo:string;expira_em:string}|null;
   revisaoSequencia?:number;
   titulo:string;capa:string|null;prova:boolean;limite:number;prazo:string|null;linkAte:string|null;
   temSenha:boolean;desbloqueada:boolean;linkExpirado:boolean;vendaExtrasAtiva:boolean;

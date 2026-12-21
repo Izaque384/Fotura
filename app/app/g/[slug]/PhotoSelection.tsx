@@ -193,7 +193,7 @@ export function PhotoSelection({
                 <strong>{cost}</strong>
               </div>
             )}
-            <p>Depois de finalizar, não será possível alterar a seleção.</p>
+            <p>{extras?"Pagamento direto ao fotógrafo. Ele confere o PIX em até 1 dia útil. As extras estarão disponíveis na publicação das finais.":"Depois de finalizar, não será possível alterar a seleção."}</p>
             {message && <p role="status">{message}</p>}
             <button className={css.primary} onClick={submit} disabled={busy}>
               {paying
@@ -201,7 +201,7 @@ export function PhotoSelection({
                 : busy
                   ? "Enviando…"
                   : extras
-                    ? "Comprar e finalizar"
+                    ? "Pagar com PIX"
                     : "Finalizar seleção"}
             </button>
             <button disabled={busy} onClick={() => setReview(false)}>

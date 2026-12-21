@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
-import { stripeConnectedPost, obterContaFotografo, recebimentosAtivos, type StripeSaleCheckout } from "../../../../lib/stripe-connect";
+import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
+import { pixPayload } from "../../../../lib/pix";
+import { latestPix } from "../../../../lib/pix-order.server";
 import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
@@ -9,13 +11,13 @@ import { dataCalendarioExpirada } from "../../../../lib/date-only";
 
 export const dynamic = "force-dynamic";
 
-type Body = { galeria?: string };
+type Body = { galeria?: string; acao?: string; pedido?: string; fotos?: string[]; preco?:number };
 
 export async function POST(req: NextRequest) {
   if (!requisicaoMesmoOrigin(req)) return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
   let body: Body;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Requisição inválida." }, { status: 400 }); }
-  const galeria = body.galeria?.trim();
+  const galeria = typeof body?.galeria==="string"?body.galeria.trim():"";
   if (!uuidValido(galeria)) return NextResponse.json({ error: "Galeria inválida." }, { status: 400 });
 
   const permitido = await consumirRateLimit(req, "gallery_extra_checkout", galeria, 10 * 60, 20);
@@ -23,28 +25,36 @@ export async function POST(req: NextRequest) {
 
   const supabase = createServiceClient();
   const { data: g } = await supabase.from("galerias")
-    .select("projeto_id,id,user_id,titulo,prova,limite,prazo,link_ate,tem_senha,cliente_id,venda_extras_ativa,preco_foto_extra_centavos")
+    .select("projeto_id,id,user_id,titulo,etapa,entrega_publicada_em,visivel,prova,limite,prazo,link_ate,tem_senha,cliente_id,venda_extras_ativa,preco_foto_extra_centavos")
     .eq("id", galeria).maybeSingle();
-  if (!g) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
-  if (!g.prova) return NextResponse.json({ error: "Esta galeria não está em modo prova." }, { status: 403 });
+  if (!g||g.visivel===false) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
+  if (!g.prova||g.etapa==="entrega"||g.entrega_publicada_em) return NextResponse.json({ error: "Esta galeria não está em modo prova." }, { status: 403 });
 
   const linkAte = g.link_ate as string | null;
   if (dataCalendarioExpirada(linkAte)) return NextResponse.json({ error: "Link expirado." }, { status: 403 });
-  const prazo = g.prazo as string | null;
-  if (dataCalendarioExpirada(prazo)) return NextResponse.json({ error: "Prazo da seleção encerrado." }, { status: 403 });
+
   if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
 
+  const acao=body.acao??"criar";
+  const conflict=()=>NextResponse.json({error:"O pedido ou a seleção mudou. Atualize a galeria para conferir."},{status:409});
+  if(acao!=="criar"){
+    if(!["informar","cancelar"].includes(acao)||!uuidValido(body.pedido))return conflict();
+    const {data,error}=await supabase.rpc("pedido_pix",{gid:galeria,acao,pedido:body.pedido,dono:null,codigo:null,chave_atual:null,preco:null,quantidade:null,escolhas:null});
+    if(error||!data)return conflict();
+    return NextResponse.json({pix:await latestPix(supabase,galeria)});
+  }
+  if(dataCalendarioExpirada(g.prazo))return NextResponse.json({error:"Prazo da seleção encerrado."},{status:403});
   const limite = Number(g.limite ?? 0);
   const preco = Number(g.preco_foto_extra_centavos ?? 0);
   if (!g.venda_extras_ativa || limite <= 0 || preco < 100) {
     return NextResponse.json({ error: "Venda de fotos extras não está disponível nesta galeria." }, { status: 409 });
   }
 
-  const [{ data: assinatura }, { data: perfil }, { data: selecao }, { data: cliente }] = await Promise.all([
+  const [{ data: assinatura }, { data: perfil }, { data: selecao }, { data: studio }] = await Promise.all([
     supabase.from("assinaturas").select("plano_codigo,status").eq("user_id", g.user_id).maybeSingle(),
-    supabase.from("perfis").select("stripe_conta_id,stripe_recebimentos_ativo").eq("id", g.user_id).maybeSingle(),
+    supabase.from("pix_perfis").select("chave").eq("fotografo_id", g.user_id).maybeSingle(),
     supabase.from("selecoes").select("fotos,finalizada,comentarios").eq("galeria", galeria).maybeSingle(),
-    g.cliente_id ? supabase.from("clientes").select("email").eq("id", g.cliente_id).eq("user_id", g.user_id).maybeSingle() : Promise.resolve({ data:null }),
+    supabase.from("perfis").select("nome_estudio").eq("id",g.user_id).maybeSingle(),
   ]);
 
   const planoPago = Boolean(
@@ -59,96 +69,31 @@ export async function POST(req: NextRequest) {
   const extras = Math.max(0, fotos.length - limite);
   if (extras <= 0) return NextResponse.json({ error: "Não há fotos extras nesta seleção." }, { status: 409 });
 
-  const accountId = (perfil?.stripe_conta_id as string | null) ?? null;
-  if (!accountId) return NextResponse.json({ error: "O fotógrafo ainda não configurou os recebimentos." }, { status: 409 });
+  if(!perfil?.chave||!studio?.nome_estudio)return NextResponse.json({error:"O fotógrafo precisa configurar o PIX."},{status:409});
+  if(body.preco!==preco||JSON.stringify(body.fotos)!==JSON.stringify(fotos))return conflict();
+  const catalog=await listarCatalogoGaleriaHibrido(supabase,g.user_id,galeria,"principal");
+  if(catalog.error||!catalog.data)return NextResponse.json({error:"Não foi possível verificar as fotos."},{status:503});
+  const available=new Set(catalog.data.map(f=>f.nome));
+  if(fotos.some(f=>!available.has(f)))return conflict();
+  const pedido=crypto.randomUUID();
+  let codigo:string;
+  try {codigo=pixPayload(perfil.chave,extras*preco,studio.nome_estudio,pedido)}
+  catch{return NextResponse.json({error:"Confira os dados de recebimento com o fotógrafo."},{status:409})}
+  const {data,error}=await supabase.rpc("pedido_pix",{gid:galeria,acao,pedido,dono:null,codigo,chave_atual:perfil.chave,preco,quantidade:extras,escolhas:fotos});
+  if(error||!data)return conflict();
+  return NextResponse.json({pix:await latestPix(supabase,galeria)});
+}
 
-  let pedidoId: string | null = null;
-  let checkoutSessionId: string | null = null;
-
-  try {
-    const account = await obterContaFotografo(accountId);
-    const ativo = recebimentosAtivos(account);
-    await supabase.from("perfis").update({
-      stripe_recebimentos_ativo: ativo,
-      stripe_recebimentos_atualizado_em: new Date().toISOString(),
-    }).eq("id", g.user_id);
-    if (!ativo) return NextResponse.json({ error: "Os recebimentos do fotógrafo ainda não estão ativos." }, { status: 409 });
-
-    const total = extras * preco;
-    const { data: pedido, error: pedidoError } = await supabase.from("vendas_fotos").insert({
-      galeria,
-      fotografo_id: g.user_id,
-      fotos,
-      qtd_incluidas: limite,
-      qtd_extras: extras,
-      valor_unitario_centavos: preco,
-      valor_total_centavos: total,
-      moeda: "brl",
-      status: "pendente",
-      stripe_conta_id: accountId,
-    }).select("id").single();
-    if (pedidoError || !pedido) throw pedidoError ?? new Error("Pedido não criado");
-    pedidoId = pedido.id;
-
-    const sucesso = `${req.nextUrl.origin}/g/${galeria}?compra=sucesso&pedido=${pedido.id}&session_id={CHECKOUT_SESSION_ID}`;
-    const cancelar = `${req.nextUrl.origin}/g/${galeria}?compra=cancelada`;
-    const session = await stripeConnectedPost<StripeSaleCheckout>(accountId, "/checkout/sessions", {
-      mode: "payment",
-      "automatic_payment_methods[enabled]": "true",
-      locale: "pt-BR",
-      "line_items[0][price_data][currency]": "brl",
-      "line_items[0][price_data][product_data][name]": `Fotos adicionais — ${String(g.titulo || "Galeria")}`,
-      "line_items[0][price_data][unit_amount]": preco,
-      "line_items[0][quantity]": extras,
-      success_url: sucesso,
-      cancel_url: cancelar,
-      ...(cliente?.email ? { customer_email: String(cliente.email) } : {}),
-      "metadata[pedido_id]": pedido.id,
-      "metadata[galeria_id]": galeria,
-      "payment_intent_data[metadata][pedido_id]": pedido.id,
-      "payment_intent_data[metadata][galeria_id]": galeria,
-    }, `fotura-extra-${pedido.id}`);
-
-    if (!session.url) throw new Error("Checkout sem URL");
-    checkoutSessionId = session.id;
-    const { error: updateError } = await supabase.from("vendas_fotos").update({
-      stripe_checkout_session_id: session.id,
-      atualizado_em: new Date().toISOString(),
-    }).eq("id", pedido.id);
-    if (updateError) throw updateError;
-
-    const { error: analyticsError } = await supabase.from("produto_eventos").insert({
-      user_id: String(g.user_id),
-      evento: "extra_sale_checkout_started",
-      rota: `/g/${galeria}`,
-      entidade: "galeria",
-      entidade_id: galeria,
-      detalhes: { extras, total_centavos: total },
-    });
-    if (analyticsError) console.error("[sales-checkout] analytics failed", { code: analyticsError.code });
-
-    return NextResponse.json({ url: session.url, pedido: pedido.id, extras, totalCentavos: total });
-  } catch (error) {
-    console.error("[sales-checkout] failed", error);
-
-    if (checkoutSessionId) {
-      try {
-        await stripeConnectedPost(accountId, `/checkout/sessions/${encodeURIComponent(checkoutSessionId)}/expire`, {});
-      } catch (expireError) {
-        console.error("[sales-checkout] failed to expire orphan checkout", expireError);
-      }
-    }
-
-    if (pedidoId) {
-      const { error: rollbackError } = await supabase.from("vendas_fotos").update({
-        status: "falhou",
-        ...(checkoutSessionId ? { stripe_checkout_session_id: checkoutSessionId } : {}),
-        atualizado_em: new Date().toISOString(),
-      }).eq("id", pedidoId).neq("status", "pago");
-
-      if (rollbackError) console.error("[sales-checkout] failed to mark order as failed", rollbackError);
-    }
-
-    return NextResponse.json({ error: "Não foi possível iniciar o pagamento agora." }, { status: 502 });
-  }
+export async function PATCH(req:NextRequest){
+  if(!requisicaoMesmoOrigin(req))return NextResponse.json({error:"Origem inválida."},{status:403});
+  const token=req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+  const db=createServiceClient();
+  const user=token?(await db.auth.getUser(token)).data.user:null;
+  if(!user)return NextResponse.json({error:"Sessão expirada."},{status:401});
+  const body=await req.json().catch(()=>null);
+  if(!uuidValido(body?.galeria)||!uuidValido(body?.pedido)||!["aprovar","recusar"].includes(body?.acao))
+    return NextResponse.json({error:"Dados inválidos."},{status:400});
+  const {data,error}=await db.rpc("pedido_pix",{gid:body.galeria,acao:body.acao,pedido:body.pedido,dono:user.id,codigo:null,chave_atual:null,preco:null,quantidade:null,escolhas:null});
+  if(error||!data)return NextResponse.json({error:"Pedido indisponível ou já conferido. Atualize a lista."},{status:409});
+  return NextResponse.json({ok:true});
 }

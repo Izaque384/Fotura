@@ -1,3 +1,4 @@
+import { latestPix } from "../../../../lib/pix-order.server";
 import { planoFotura } from "../../../../lib/billing-plans";
 import { estiloHeroEfetivo } from "../../../../lib/gallery-hero";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
 
   const [{ data: perfil, error: perfilError }, { data: assinatura }, selecaoRes] = await Promise.all([
     supabase.from("perfis")
-      .select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo,stripe_recebimentos_ativo")
+      .select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo")
       .eq("id", g.user_id).maybeSingle(),
     supabase.from("assinaturas").select("plano_codigo,status")
       .eq("user_id", g.user_id).maybeSingle(),
@@ -75,10 +76,14 @@ export async function GET(req: NextRequest) {
     ["legacy","essencial","profissional","studio"].includes(String(assinatura.plano_codigo))
   );
   const precoExtra = Number(g.preco_foto_extra_centavos ?? 0);
+  const canView=emProva&&desbloqueada&&!linkExpirado;
+  const pix=canView?await latestPix(supabase,galeria):null;
+  const configured=canView&&g.venda_extras_ativa&&planoPago&&perfil?.nome_estudio
+    ? (await supabase.from("pix_perfis").select("fotografo_id").eq("fotografo_id",g.user_id).maybeSingle()).data : null;
   const vendaExtrasAtiva = Boolean(
     g.venda_extras_ativa &&
     precoExtra >= 100 &&
-    perfil?.stripe_recebimentos_ativo &&
+    configured &&
     planoPago
   );
 
@@ -115,7 +120,7 @@ export async function GET(req: NextRequest) {
       temSenha: protegida,
       desbloqueada,
       linkExpirado,
-      vendaExtrasAtiva,
+      pix, vendaExtrasAtiva,
       precoFotoExtraCentavos: vendaExtrasAtiva ? precoExtra : null,
       etapa: (g.etapa as string | null) ?? (g.prova ? "prova" : "entrega"),
       entregaPublicadaEm: (g.entrega_publicada_em as string | null) ?? null,

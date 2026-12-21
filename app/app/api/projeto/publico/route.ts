@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
   const desbloqueada = !protegida || Boolean(version && temAcessoProjeto(req, resolvido.id, version));
 
   const [{ data: perfil }, { data: assinatura }, { data: pastas }] = await Promise.all([
-    supabase.from("perfis").select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo,hero_foto_capa_ativo,stripe_recebimentos_ativo").eq("id", p.user_id).maybeSingle(),
+    supabase.from("perfis").select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo,hero_foto_capa_ativo").eq("id", p.user_id).maybeSingle(),
     supabase.from("assinaturas").select("plano_codigo,status").eq("user_id", p.user_id).maybeSingle(),
     supabase.from("galerias").select("id,slug,titulo,capa,ordem,visivel,etapa,prova,entrega_publicada_em").eq("projeto_id", resolvido.id).eq("visivel", true).order("ordem", { ascending: true }).order("criado_em", { ascending: true }),
   ]);

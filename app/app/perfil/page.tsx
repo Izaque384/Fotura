@@ -10,6 +10,7 @@ import MenuFotografo from "../MenuFotografo";
 import { useI18n } from "../components/I18nProvider";
 import { withLocalePath } from "../../lib/i18n";
 import "./studio-profile.css";
+import {pixKey} from "../../lib/pix";
 
 const TIPOS_LOGO = new Set(["image/png", "image/jpeg", "image/webp"]);
 const MAX_LOGO = 5 * 1024 * 1024;
@@ -29,6 +30,10 @@ export default function PerfilPage() {
   const [fotoFundo,setFotoFundo] = useState(false);
   const [planoVerificado,setPlanoVerificado]=useState(false);
   const [permissoes,setPermissoes] = useState({abertura:false,foto:false});
+  const [key,setKey]=useState("");
+  const [price,setPrice]=useState("");
+  const [pixReady,setPixReady]=useState(false);
+  const [dirty,setDirty]=useState(false);
   const [email,setEmail]=useState("");
   const [avatar,setAvatar]=useState("");
   const {locale} = useI18n();
@@ -46,6 +51,11 @@ export default function PerfilPage() {
       const user=userData.user;
       const {data,error}=await supabase.from("perfis").select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_foto_capa_ativo").eq("id",user.id).maybeSingle();
       if(!ativo)return;
+      const pix=await supabase.from("pix_perfis").select("chave,preco_centavos").eq("fotografo_id",user.id).maybeSingle();
+      if(!ativo)return;
+      setPixReady(!pix.error);
+      setKey(pix.data?.chave??"");
+      setPrice(pix.data?(pix.data.preco_centavos/100).toFixed(2).replace(".",","):"");
       setEmail(user.email??"");
       setAvatar(user.user_metadata?.avatar_url||user.user_metadata?.picture||"");
       if(error){setErro(true);setMensagem("Não foi possível carregar a identidade do estúdio.");}
@@ -152,6 +162,10 @@ export default function PerfilPage() {
   }
   async function salvar() {
     if (salvando) return;
+    const cents=Math.round(Number(price.replace(",","."))*100);
+    if(dirty&&(key.trim()||price)&&(!pixKey(key)||!/[a-zA-Z0-9]/.test(nomeEstudio.normalize("NFD"))||!/^\d+([.,]\d{1,2})?$/.test(price)||cents<100||cents>2147483647)){
+      setErro(true);setMensagem("Confira nome do estúdio, chave PIX e preço mínimo de R$ 1,00.");return;
+    }
     setErro(false); setMensagem("");
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) { router.replace("/login"); return; }
@@ -164,6 +178,12 @@ export default function PerfilPage() {
       ...(permissoes.foto ? {hero_foto_capa_ativo: fotoFundo} : {}),
       atualizado_em: new Date().toISOString()
     });
+    if(!error&&dirty&&pixReady){
+      const pix=key.trim()?await supabase.from("pix_perfis").upsert({fotografo_id:userData.user.id,chave:pixKey(key),preco_centavos:cents})
+        :await supabase.from("pix_perfis").delete().eq("fotografo_id",userData.user.id);
+      if(pix.error){setSalvando(false);setErro(true);setMensagem("Perfil salvo, mas o PIX não foi atualizado. Tente novamente.");return}
+      setDirty(false);
+    }
     setSalvando(false);
     if (error) { setErro(true); setMensagem("Não foi possível salvar o perfil."); return; }
 
@@ -231,6 +251,17 @@ export default function PerfilPage() {
               Usar a foto de capa do projeto como fundo
             </label>
             <div id="cover-plan" className="hint">{!planoVerificado?(erro?"Opções de capa indisponíveis.":"Verificando plano…"):permissoes.foto?"A foto definida no projeto aparecerá na abertura da galeria após salvar.":<>Foto de capa disponível a partir do plano Profissional. Sua galeria usa a cor do estúdio. <a href={withLocalePath("/configuracoes?aba=planos",locale)} style={{color:"inherit",textDecoration:"underline"}}>Ver planos</a></>}</div>
+          </div>
+          <div id="pix" className="field">
+            <h3>PIX para fotos extras</h3>
+            <p className="hint">Você recebe diretamente e confere o depósito em Vendas. A chave aparece no código enviado ao cliente. Prefira uma chave aleatória.</p>
+            <div className="field"><label htmlFor="pix-key" className="field-label">Chave PIX</label>
+              <input id="pix-key" className="input" disabled={!pixReady||salvando} value={key} autoComplete="off" placeholder="CPF, CNPJ, e-mail, +55 ou chave aleatória" onChange={e=>{setDirty(true);setKey(e.target.value)}}/>
+            </div>
+            <div className="field"><label htmlFor="pix-price" className="field-label">Preço padrão por foto extra (R$)</label>
+              <input id="pix-price" className="input" disabled={!pixReady||salvando} value={price} inputMode="decimal" placeholder="8,00" onChange={e=>{setDirty(true);setPrice(e.target.value)}}/>
+            </div>
+            <p className="hint">{pixReady?"Mínimo de R$ 1,00. Ajuste o valor em cada projeto. Para remover o PIX, limpe os dois campos. Pedidos em aberto mantêm a chave original.":"Não foi possível carregar o PIX. Atualize a página."}</p>
           </div>
           <footer>
             <div role={erro?"alert":"status"}>{mensagem}</div>
