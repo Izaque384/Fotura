@@ -495,11 +495,12 @@ export async function PATCH(req: NextRequest) {
   const pastaIds = (pastas ?? []).map((g) => String(g.id));
 
   if (body.removerSenha) {
-    await Promise.all([
+    const results = await Promise.all([
       supabase.from("projeto_senhas").delete().eq("projeto", body.projeto),
       pastaIds.length ? supabase.from("senhas").delete().in("galeria", pastaIds) : Promise.resolve({ error: null }),
       supabase.from("galeria_projetos").update({ tem_senha: false, atualizado_em: new Date().toISOString() }).eq("id", body.projeto).eq("user_id", user.id),
     ]);
+    if (results.some(result => result.error)) return json({ error: "Não foi possível remover a senha." }, 500);
   } else if (body.senha !== undefined && body.senha !== null && body.senha.trim()) {
     const senha = body.senha.trim();
     if (senha.length > 256) return json({ error: "Senha muito longa." }, 400);
@@ -508,9 +509,11 @@ export async function PATCH(req: NextRequest) {
     });
     if (senhaError) return json({ error: "Não foi possível atualizar a senha." }, 500);
     if (pastaIds.length) {
-      await supabase.from("senhas").upsert(pastaIds.map((id) => ({ galeria: id, senha, atualizado_em: new Date().toISOString() })), { onConflict: "galeria" });
+      const synced = await supabase.from("senhas").upsert(pastaIds.map((id) => ({ galeria: id, senha, atualizado_em: new Date().toISOString() })), { onConflict: "galeria" });
+      if (synced.error) return json({ error: "Não foi possível sincronizar a senha das galerias." }, 500);
     }
-    await supabase.from("galeria_projetos").update({ tem_senha: true, atualizado_em: new Date().toISOString() }).eq("id", body.projeto).eq("user_id", user.id);
+    const activated = await supabase.from("galeria_projetos").update({ tem_senha: true, atualizado_em: new Date().toISOString() }).eq("id", body.projeto).eq("user_id", user.id);
+    if (activated.error) return json({ error: "Não foi possível ativar a senha." }, 500);
   }
 
   const alteracoes = { ...update, download_pin_hash: undefined,

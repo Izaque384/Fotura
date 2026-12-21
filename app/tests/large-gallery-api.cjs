@@ -347,3 +347,39 @@ test("project totals combine galleries once and never display partial counts",()
  assert.deepEqual(resumoFotosProjeto([final,{etapa:"prova",count:2}]),{count:5,unit:"fotos"});
  assert.equal(resumoFotosProjeto([final,{etapa:"prova"}]).count,null);
 });
+
+test("public delivery permits individual and ZIP downloads and revokes stale sessions", async()=>{
+ const original={...galleryInfo}, previous=global.fetch;
+ const {criarTokenProjeto,nomeCookieProjeto}=require("../lib/project-access");
+ process.env.GALLERY_SESSION_SECRET="fixture-only";
+ let stamp="2026-12-21T10:00:00Z";
+ try {
+   files=["a.jpg","b.jpg"];registry=[];legacy=[];
+   Object.assign(galleryInfo,{projeto_id:folder,prova:false,etapa:"entrega",entrega_publicada_em:stamp,tem_senha:false,
+     download_pin_hash:null,download_ativo:true,download_individual:true,download_completo:true});
+   global.fetch=async(input,init)=>{
+     const path=new URL(input.url||input).pathname;
+     if(path==="/rest/v1/galeria_projetos")return json([{watermark_ativo:false}]);
+     if(path==="/rest/v1/galeria_foto_metadata")return json([{nome:"final-a.jpg"}]);
+     if(path==="/rest/v1/projeto_senhas")return json([{atualizado_em:stamp}]);
+     if(path.startsWith("/storage/v1/object/sign/fotos/"))return json({signedURL:"/synthetic/final-a.jpg"});
+     return previous(input,init);
+   };
+   const check=async(cookie,status)=>{
+     for(const params of ["arquivo=final-a.jpg","formato=plano"]){
+       const req=new NextRequest("https://example.test/api/galeria/download?galeria="+gallery+"&"+params,{headers:{cookie}});
+       const response=await download.GET(req);
+       const data=await response.json();
+       assert.equal(response.status,status,JSON.stringify(data));
+       if(status===200)assert.ok(data.url);
+     }
+   };
+   await check("",200);
+   galleryInfo.tem_senha=true;
+   await check("",401);
+   const cookie=nomeCookieProjeto(folder)+"="+criarTokenProjeto(folder,folder+":"+stamp).valor;
+   await check(cookie,200);
+   stamp="2026-12-21T11:00:00Z";
+   await check(cookie,401);
+ } finally {global.fetch=previous;Object.assign(galleryInfo,original)}
+});

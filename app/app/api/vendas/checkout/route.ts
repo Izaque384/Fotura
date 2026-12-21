@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { stripeConnectedPost, obterContaFotografo, recebimentosAtivos, type StripeSaleCheckout } from "../../../../lib/stripe-connect";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 import { uuidValido } from "../../../../lib/validation";
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
   const supabase = createServiceClient();
   const { data: g } = await supabase.from("galerias")
-    .select("id,user_id,titulo,prova,limite,prazo,link_ate,tem_senha,cliente_id,venda_extras_ativa,preco_foto_extra_centavos")
+    .select("projeto_id,id,user_id,titulo,prova,limite,prazo,link_ate,tem_senha,cliente_id,venda_extras_ativa,preco_foto_extra_centavos")
     .eq("id", galeria).maybeSingle();
   if (!g) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
   if (!g.prova) return NextResponse.json({ error: "Esta galeria não está em modo prova." }, { status: 403 });
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (dataCalendarioExpirada(linkAte)) return NextResponse.json({ error: "Link expirado." }, { status: 403 });
   const prazo = g.prazo as string | null;
   if (dataCalendarioExpirada(prazo)) return NextResponse.json({ error: "Prazo da seleção encerrado." }, { status: 403 });
-  if (g.tem_senha && !temAcessoGaleria(req, galeria)) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
+  if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
 
   const limite = Number(g.limite ?? 0);
   const preco = Number(g.preco_foto_extra_centavos ?? 0);

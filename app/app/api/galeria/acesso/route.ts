@@ -1,3 +1,4 @@
+import { accessVersion } from "../../../../lib/access-version.server";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { criarTokenGaleria, nomeCookieGaleria } from "../../../../lib/gallery-access";
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
   }
 
   const supabase = createServiceClient();
-  const { data: g, error: galleryError } = await supabase.from("galerias").select("id,tem_senha,link_ate").eq("id", galeria).maybeSingle();
+  const { data: g, error: galleryError } = await supabase.from("galerias").select("id,projeto_id,tem_senha,link_ate").eq("id", galeria).maybeSingle();
   if (galleryError) {
     registrarErro("gallery.access.lookup", req, galleryError, { galeria });
     return NextResponse.json({ error: "Não foi possível verificar a galeria." }, { status: 500 });
@@ -46,14 +47,18 @@ export async function POST(req: NextRequest) {
   }
   if (!g.tem_senha) return NextResponse.json({ ok: true });
 
-  const { data: ok, error } = await supabase.rpc("verificar_senha_galeria", { p_galeria: galeria, p_senha: senha });
+  const version = await accessVersion(supabase, g.projeto_id, galeria);
+  if (!version) return NextResponse.json({error:"Não foi possível validar a senha."},{status:503});
+  const { data: ok, error } = g.projeto_id
+    ? await supabase.rpc("verificar_senha_projeto", { p_projeto: g.projeto_id, p_senha: senha })
+    : await supabase.rpc("verificar_senha_galeria", { p_galeria: galeria, p_senha: senha });
   if (error) {
     registrarErro("gallery.access.password_rpc", req, error, { galeria });
     return NextResponse.json({ error: "Não foi possível validar a senha agora." }, { status: 500 });
   }
   if (ok !== true) return NextResponse.json({ error: "Senha incorreta." }, { status: 401 });
 
-  const token = criarTokenGaleria(galeria);
+  const token = criarTokenGaleria(galeria, version);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(nomeCookieGaleria(galeria), token.valor, {
     httpOnly: true,

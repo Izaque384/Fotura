@@ -13,16 +13,16 @@ export function nomeCookieProjeto(projeto: string) {
   return `fotura_project_${projeto.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 }
 
-function assinatura(projeto: string, expira: number) {
-  return createHmac("sha256", segredoProjeto()).update(`project.${projeto}.${expira}`).digest("hex");
+function assinatura(projeto: string, expira: number, versao: string) {
+  return createHmac("sha256", segredoProjeto()).update(`project.${projeto}.${expira}.${versao}`).digest("hex");
 }
 
-export function criarTokenProjeto(projeto: string) {
+export function criarTokenProjeto(projeto: string, versao: string) {
   const expira = Math.floor(Date.now() / 1000) + TTL_SEGUNDOS;
-  return { valor: `${expira}.${assinatura(projeto, expira)}`, maxAge: TTL_SEGUNDOS };
+  return { valor: `${expira}.${assinatura(projeto, expira, versao)}`, maxAge: TTL_SEGUNDOS };
 }
 
-export function temAcessoProjeto(req: NextRequest, projeto: string) {
+export function temAcessoProjeto(req: NextRequest, projeto: string, versao: string) {
   const valor = req.cookies.get(nomeCookieProjeto(projeto))?.value;
   if (!valor) return false;
   const partes = valor.split(".");
@@ -30,7 +30,7 @@ export function temAcessoProjeto(req: NextRequest, projeto: string) {
   const [expiraTxt, recebida] = partes;
   const expira = Number(expiraTxt);
   if (!Number.isInteger(expira) || expira < Math.floor(Date.now() / 1000) || !/^[a-f0-9]{64}$/i.test(recebida)) return false;
-  const esperada = assinatura(projeto, expira);
+  const esperada = assinatura(projeto, expira, versao);
   const recebidaBuffer = Buffer.from(recebida, "hex");
   const esperadaBuffer = Buffer.from(esperada, "hex");
   return recebidaBuffer.length === esperadaBuffer.length && timingSafeEqual(recebidaBuffer, esperadaBuffer);

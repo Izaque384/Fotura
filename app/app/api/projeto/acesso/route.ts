@@ -1,3 +1,4 @@
+import { accessVersion } from "../../../../lib/access-version.server";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { criarTokenProjeto, nomeCookieProjeto } from "../../../../lib/project-access";
@@ -43,7 +44,10 @@ export async function POST(req: NextRequest) {
   const linkAte = (p.link_ate as string | null) ?? null;
   if (dataCalendarioExpirada(linkAte)) return NextResponse.json({ error: "Link expirado." }, { status: 403 });
 
-  if (p.tem_senha) {
+  if (!p.tem_senha) return NextResponse.json({ ok: true });
+  const version = await accessVersion(supabase, projeto);
+  if (!version) return NextResponse.json({error:"Não foi possível validar a senha."},{status:503});
+  {
     const { data: ok, error: senhaError } = await supabase.rpc("verificar_senha_projeto", { p_projeto: projeto, p_senha: senha });
     if (senhaError) {
       registrarErro("project.access.password_rpc", req, senhaError, { projeto });
@@ -53,7 +57,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { data: pastas } = await supabase.from("galerias").select("id").eq("projeto_id", projeto).eq("visivel", true);
-  const tokenProjeto = criarTokenProjeto(projeto);
+  const tokenProjeto = criarTokenProjeto(projeto, version);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(nomeCookieProjeto(projeto), tokenProjeto.valor, {
     httpOnly: true,
@@ -64,7 +68,7 @@ export async function POST(req: NextRequest) {
   });
   for (const pasta of pastas ?? []) {
     const id = String(pasta.id);
-    const token = criarTokenGaleria(id);
+    const token = criarTokenGaleria(id, version);
     res.cookies.set(nomeCookieGaleria(id), token.valor, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

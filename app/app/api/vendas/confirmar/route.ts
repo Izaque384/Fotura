@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { stripeConnectedGet, type StripeSaleCheckout } from "../../../../lib/stripe-connect";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { uuidValido } from "../../../../lib/validation";
 
@@ -25,11 +25,11 @@ export async function GET(req: NextRequest) {
 
   const supabase = createServiceClient();
   const [{ data: g }, { data: venda }] = await Promise.all([
-    supabase.from("galerias").select("id,user_id,titulo,tem_senha").eq("id", galeria).maybeSingle(),
+    supabase.from("galerias").select("projeto_id,id,user_id,titulo,tem_senha").eq("id", galeria).maybeSingle(),
     supabase.from("vendas_fotos").select("id,galeria,fotos,qtd_extras,valor_total_centavos,status,stripe_conta_id,stripe_checkout_session_id").eq("id", pedido).eq("galeria", galeria).maybeSingle(),
   ]);
   if (!g || !venda) return NextResponse.json({ error: "Pedido não encontrado." }, { status: 404 });
-  if (g.tem_senha && !temAcessoGaleria(req, galeria)) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
+  if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
   if (venda.status === "pago") {
     return NextResponse.json({ ok:true, pago:true, fotos:venda.fotos, extras:venda.qtd_extras, totalCentavos:venda.valor_total_centavos });
   }

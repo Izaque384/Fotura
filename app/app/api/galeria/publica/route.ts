@@ -4,7 +4,7 @@ import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.serve
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { publicGalleryRef } from "../../../../lib/gallery-links";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { uuidValido } from "../../../../lib/validation";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   const linkAte = (g.link_ate as string | null) ?? null;
   const linkExpirado = dataCalendarioExpirada(linkAte);
   const protegida = Boolean(g.tem_senha);
-  const desbloqueada = !protegida || temAcessoGaleria(req, galeria);
+  const desbloqueada = !protegida || (await gallerySession(req, supabase, galeria, g.projeto_id));
 
   const [{ data: perfil, error: perfilError }, { data: assinatura }, selecaoRes] = await Promise.all([
     supabase.from("perfis")

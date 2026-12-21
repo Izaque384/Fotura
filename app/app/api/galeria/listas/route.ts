@@ -2,7 +2,7 @@ import {listarCatalogoGaleriaHibrido} from "../../../../lib/gallery-media-catalo
 import {selectionBody,RequestBodyTooLargeError} from "../../../../lib/selection-body";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 import { uuidValido } from "../../../../lib/validation";
@@ -28,10 +28,10 @@ function comentariosValidos(valor: unknown) {
 
 async function contexto(req: NextRequest, galeria: string) {
   const supabase = createServiceClient();
-  const { data: g } = await supabase.from("galerias").select("id,user_id,tem_senha,link_ate").eq("id", galeria).maybeSingle();
+  const { data: g } = await supabase.from("galerias").select("projeto_id,id,user_id,tem_senha,link_ate").eq("id", galeria).maybeSingle();
   if (!g) return { erro: json({ error: "Galeria não encontrada." }, 404), supabase, g: null };
   if (dataCalendarioExpirada((g.link_ate as string | null) ?? null)) return { erro: json({ error: "Link expirado." }, 403), supabase, g: null };
-  if (g.tem_senha && !temAcessoGaleria(req, galeria)) return { erro: json({ error: "Acesso à galeria necessário." }, 401), supabase, g: null };
+  if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return { erro: json({ error: "Acesso à galeria necessário." }, 401), supabase, g: null };
   return { erro: null, supabase, g };
 }
 

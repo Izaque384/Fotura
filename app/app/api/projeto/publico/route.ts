@@ -1,3 +1,4 @@
+import { accessVersion } from "../../../../lib/access-version.server";
 import {mapMediaBatches} from "../../../../lib/batch-in-filter";
 import {readAppearance} from "../../../../lib/gallery-appearance";
 import { readEvent } from "../../../../lib/project-event";
@@ -43,7 +44,8 @@ export async function GET(req: NextRequest) {
   const linkAte = (p.link_ate as string | null) ?? null;
   const linkExpirado = dataCalendarioExpirada(linkAte);
   const protegida = Boolean(p.tem_senha);
-  const desbloqueada = !protegida || temAcessoProjeto(req, resolvido.id);
+  const version = protegida ? await accessVersion(supabase, resolvido.id) : null;
+  const desbloqueada = !protegida || Boolean(version && temAcessoProjeto(req, resolvido.id, version));
 
   const [{ data: perfil }, { data: assinatura }, { data: pastas }] = await Promise.all([
     supabase.from("perfis").select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo,hero_foto_capa_ativo,stripe_recebimentos_ativo").eq("id", p.user_id).maybeSingle(),
@@ -207,9 +209,9 @@ export async function GET(req: NextRequest) {
     })) : [],
   });
 
-  if (protegida && desbloqueada) {
+  if (version && desbloqueada) {
     for (const pasta of pastas ?? []) {
-      const token = criarTokenGaleria(String(pasta.id));
+      const token = criarTokenGaleria(String(pasta.id), version);
       response.cookies.set(nomeCookieGaleria(String(pasta.id)), token.valor, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",

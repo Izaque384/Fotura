@@ -3,7 +3,7 @@ import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.serve
 import { protectedPhotoUrl } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { temAcessoDownload } from "../../../../lib/gallery-download-access";
 import { registrarErro } from "../../../../lib/observability";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
   if (!g || g.visivel === false) return json({ error: "Galeria não encontrada." }, 404);
   const linkAte = (g.link_ate as string | null) ?? null;
   if (dataCalendarioExpirada(linkAte)) return json({ error: "Link expirado." }, 403);
-  if (g.tem_senha && !temAcessoGaleria(req, galeria)) return json({ error: "Acesso à galeria necessário." }, 401);
+  if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return json({ error: "Acesso à galeria necessário." }, 401);
 
   const dono = g.user_id as string;
   const etapa = (g.etapa as string | null) || (g.prova ? "prova" : "entrega");
