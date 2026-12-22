@@ -12,7 +12,7 @@ export function Metrics({loading=false, children}: {loading?: boolean; children:
 }
 
 export function Metric({label,value,onClick}: {label:string;value:ReactNode;onClick?:()=>void}) {
-  const content = <><strong>{value}</strong><span>{label}</span></>;
+  const content = <><strong data-money={typeof value === "string" && /R\$\s/.test(value) ? "" : undefined}>{value}</strong><span>{label}</span></>;
   return onClick ? <button type="button" onClick={onClick}>{content}</button> : <div>{content}</div>;
 }
 

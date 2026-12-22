@@ -1,4 +1,5 @@
 "use client";
+import { formatPricingAmount } from "../../lib/pricing-markets";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -45,9 +46,7 @@ export default function AdminPage() {
     return () => { ativo = false; };
   }, [router, supabase]);
 
-  const moeda = (centavos: number) => new Intl.NumberFormat("pt-BR", {
-    style: "currency", currency: "BRL"
-  }).format(centavos / 100);
+  const moeda = (centavos: number) => formatPricingAmount(centavos, "BRL");
 
   return (
     <main className="adm admin-overview">

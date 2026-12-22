@@ -1,4 +1,5 @@
 "use client";
+import { pixOrderReference } from "../../../lib/pix-display";
 import GalleryCredit from "../../components/GalleryCredit";
 
 import PublicProjectLoadingScreen from "../../components/PublicProjectLoadingScreen";
@@ -465,7 +466,7 @@ function imagemFalhou(e:React.SyntheticEvent<HTMLImageElement>,foto:Foto){const 
  {emProva&&<div className={ui.page}><button ref={i===0?primeiraBolinhaSelecao:undefined} className={ui.heart} disabled={bloqueado} aria-pressed={sel} onClick={()=>alternar(f.nome)} aria-label={(sel?"Retirar foto ":"Selecionar foto ")+numberOf(i)}><Heart active={sel}/></button>
  {comentarios[f.nome]?.trim()&&<span aria-label="Com comentário" className={ui.badge}>✎</span>}</div>}</article>})}</div>)}</div>{(indices?.length??fotos.length)>limiteVisiveis&&<div ref={sentinelaFotos} className="gc-more-photos-sentinel" aria-hidden="true"/>}</main>}
  {emProva&&pix?.status==="aguardando_pix"&&pix.pix_codigo&&<PixDialog key={pix.id} order={pix} studio={perfil.nome||"o fotógrafo"} action={pixAction}/>}
- {emProva&&pix?.status==="pendente"&&<div role="status" className="gc-bar done" style={{width:"min(92vw, 600px)",borderRadius:20}}><span style={{overflowWrap:"anywhere"}}>PIX informado. Referência do pedido {pix.id.replaceAll("-","").slice(0,25)}. Aguarde a conferência do fotógrafo em até 1 dia útil. As extras chegam na publicação das finais.</span></div>}
+ {emProva&&pix?.status==="pendente"&&<div role="status" className="gc-bar done" style={{width:"min(92vw, 600px)",borderRadius:20}}><span style={{overflowWrap:"anywhere"}}>PIX informado. <strong>Pedido nº {pixOrderReference(pix.id).short}</strong>. Aguarde a conferência do fotógrafo em até 1 dia útil. As extras chegam na publicação das finais.</span></div>}
  {emProva&&!bloqueado&&selecionadas.length>0&&<PhotoSelection photos={fotos} comments={comentarios} meta={meta} chosen={selecionadas}
  busy={finalizando||processandoCompra} paying={processandoCompra} message={mensagem}
  review={confirmandoFinalizacao} setReview={setConfirmandoFinalizacao} remove={alternar} submit={finalizar}/>}

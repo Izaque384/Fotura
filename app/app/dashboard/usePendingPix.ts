@@ -1,4 +1,5 @@
 "use client";
+import { formatPricingAmount } from "../../lib/pricing-markets";
 
 import { useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase-client";
@@ -36,6 +37,6 @@ export function usePendingPix() {
   },[]);
   return (folders:{id:string}[]) => {
     const total=folders.reduce((sum,f)=>sum+(amounts[f.id]??0),0);
-    return total ? "PIX aguardando conferência · "+(total/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : "";
+    return total ? "PIX aguardando conferência · "+formatPricingAmount(total,"BRL") : "";
   };
 }

@@ -1,4 +1,5 @@
 "use client";
+import { formatPricingAmount } from "../../../../lib/pricing-markets";
 
 import ExtrasPlanNotice, { isFreePlan } from "../../../components/ExtrasPlanNotice";
 
@@ -68,7 +69,7 @@ const EVENTOS:Record<string,string>={
  extra_sale_payment_confirmed:"Pagamento de fotos extras confirmado",
 };
 
-function dinheiro(centavos:number,moeda="brl"){return new Intl.NumberFormat("pt-BR",{style:"currency",currency:String(moeda||"brl").toUpperCase()}).format((centavos||0)/100)}
+function dinheiro(centavos:number,moeda="brl"){return formatPricingAmount(centavos||0,String(moeda||"brl").toUpperCase())}
 function data(valor:string|null|undefined){if(!valor)return"—";return new Intl.DateTimeFormat("pt-BR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(valor))}
 function baixarArquivo(nome:string,conteudo:string,tipo="text/plain;charset=utf-8"){const blob=new Blob([conteudo],{type:tipo}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 

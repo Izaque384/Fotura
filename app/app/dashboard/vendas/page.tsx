@@ -1,4 +1,6 @@
 "use client";
+import { formatPricingAmount } from "../../../lib/pricing-markets";
+import { pixOrderReference } from "../../../lib/pix-display";
 
 import ExtrasPlanNotice from "../../components/ExtrasPlanNotice";
 
@@ -37,7 +39,7 @@ type Filtro = "todas"|"pago"|"pendente";
 const opcoesFiltro = [["todas","Todas"],["pago","Pagas"],["pendente","Pendentes"]] as [Filtro,string][];
 
 function dinheiro(centavos:number){
-  return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format((centavos||0)/100);
+  return formatPricingAmount(centavos||0,"BRL");
 }
 function dataCurta(valor:string|null){
   if(!valor)return "—";
@@ -272,7 +274,7 @@ export default function VendasPage(){
           <div className="ft-drawer-field"><strong>Método de pagamento</strong>{vendaSelecionada.metodo_pagamento||"Não informado"}</div>
           <div className="ft-drawer-field"><strong>Solicitado em</strong>{dataCurta(vendaSelecionada.criado_em)}</div>
           {!!vendaSelecionada.pago_em&&<div className="ft-drawer-field"><strong>Pagamento confirmado em</strong>{dataCurta(vendaSelecionada.pago_em)}</div>}
-          <p className="ft-drawer-note">{vendaSelecionada.provedor==="pix_direto"?"PIX direto para você. Referência "+vendaSelecionada.id.replaceAll("-","").slice(0,25):"Venda anterior ao PIX direto."}</p>
+          <p className="ft-drawer-note">{vendaSelecionada.provedor==="pix_direto"?`PIX direto para você. Pedido nº ${pixOrderReference(vendaSelecionada.id).short}. Referência completa: ${pixOrderReference(vendaSelecionada.id).full}`:"Venda anterior ao PIX direto."}</p>
         </section>
         <section className="ft-drawer-section">
           <h3>Fotos da seleção ({vendaSelecionada.fotos?.length??0})</h3>

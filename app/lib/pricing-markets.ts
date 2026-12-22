@@ -65,7 +65,7 @@ export function approvedMonthlyPrice(
 
 export function formatPricingAmount(
   amountInMinorUnits: number,
-  currency: PricingCurrency,
+  currency: string,
   locale: "pt" | "en" | "es" = "pt",
 ) {
   const localeTag = locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "en-US";
@@ -73,5 +73,5 @@ export function formatPricingAmount(
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-  }).format(amountInMinorUnits / 100);
+  }).format(amountInMinorUnits / 100).replace(/R\$\s*(?=\d)/g, "R$\u00a0");
 }
