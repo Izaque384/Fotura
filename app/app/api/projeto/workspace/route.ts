@@ -1,3 +1,4 @@
+import { projectUploadGuard } from "../../../../lib/project-upload-guard";
 import {mapMediaBatches} from "../../../../lib/batch-in-filter";
 import {galleryResponse} from "../../../../lib/large-gallery";
 import { planoFotura } from "../../../../lib/billing-plans";
@@ -529,7 +530,7 @@ type PostBody =
   | { acao: "reordenar_pastas"; projetoId?: string; pastas?: string[] }
   | { acao: "atualizar_pasta"; projetoId?: string; pastaId?: string; nome?: string; visivel?: boolean; capaArquivo?: string | null; ordemFotos?: OrdemFotos }
   | { acao: "definir_capa_se_vazia"; projetoId?: string; pastaId?: string; arquivo?: string }
-  | { acao: "excluir_projeto"; projetoId?: string; confirmacao?: string };
+  | { acao: "excluir_projeto"; projetoId?: string; confirmacao?: string; descartarEnvios?: boolean };
 
 export async function POST(req: NextRequest) {
   if (!requisicaoMesmoOrigin(req)) return json({ error: "Origem inválida." }, 403);
@@ -761,24 +762,34 @@ export async function POST(req: NextRequest) {
         .select("id").eq("projeto_id", body.projetoId).eq("user_id", user.id);
       if (foldersError) return json({ error: "Não foi possível conferir os arquivos do projeto." }, 503);
       const folderIds = (folders ?? []).map((folder) => String(folder.id));
+      const reservations: { created_at: string; upload_id: string | null }[] = [];
+      const now = Date.now();
       for (let start = 0; start < folderIds.length; start += 20) {
         const expressions = folderIds.slice(start, start + 20)
           .map((id) => "object_key.like." + user.id + "/" + id + "/%");
         // Fotos confirmadas no R2 são removidas pela fila persistente criada
         // transacionalmente pelo trigger BEFORE DELETE de cada galeria.
         // Não bloqueie a exclusão por haver fotos válidas no catálogo.
+        // Pick the strongest blocker per batch: any multipart first, otherwise
+        // the newest simple upload. Keep all keys for verified worker cleanup.
         const { data: pendingPhotos, error: pendingError } = await supabase
-          .from("fotura_r2_upload_reservations").select("object_key")
+          .from("fotura_r2_upload_reservations").select("created_at,upload_id")
           .eq("bucket", "fotos").eq("owner_id", user.id)
-          // Match the upload finalizer. Expired tickets cannot register new photos.
-          // Keep their keys for the leased worker until DELETE + HEAD succeeds.
-          .eq("state", "pending").gt("expires_at", new Date().toISOString())
-          .or(expressions.join(",")).limit(1);
+          .eq("state", "pending").gt("expires_at", new Date(now).toISOString())
+          .or(expressions.join(","))
+          .order("upload_id", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false }).limit(1);
         if (pendingError) return json({ error: "Não foi possível conferir os envios de fotos. Tente novamente." }, 503);
-        if ((pendingPhotos ?? []).length) return json({
-          error: "Há fotos sendo enviadas neste projeto agora. Aguarde o envio terminar e tente excluir novamente.",
-        }, 409);
+        reservations.push(...(pendingPhotos ?? []));
       }
+      const guard = projectUploadGuard(reservations, now, body.descartarEnvios);
+      if (guard === "blocked") return json({
+        error: "Há fotos sendo enviadas neste projeto agora. Aguarde o envio terminar e tente excluir novamente.",
+      }, 409);
+      if (guard === "confirm") return json({
+        code: "CONFIRM_UPLOAD_DISCARD",
+        error: "Há envios iniciados há pelo menos uma hora que não foram concluídos. Ao excluir o projeto, as fotos ainda em envio serão descartadas. Esta ação não pode ser desfeita.",
+      }, 409);
       const { data: videos, error: videoError } = await supabase.from("fotura_media_objects")
         .select("object_key").eq("bucket", VIDEO_ABERTURA_BUCKET).eq("owner_id", user.id)
         .like("object_key", user.id + "/" + body.projetoId + "/%").limit(1);

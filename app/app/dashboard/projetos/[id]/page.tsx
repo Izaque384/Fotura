@@ -85,6 +85,7 @@ export default function ProjetoWorkspacePage(){
  const[editandoPasta,setEditandoPasta]=useState<string|null>(null),[nomePastaEdicao,setNomePastaEdicao]=useState(""),[salvandoPasta,setSalvandoPasta]=useState<string|null>(null),[excluirPasta,setExcluirPasta]=useState<Pasta|null>(null),[excluindoPasta,setExcluindoPasta]=useState(false),[reordenandoPastas,setReordenandoPastas]=useState(false),[arrastandoPasta,setArrastandoPasta]=useState<string|null>(null);
  const[capaIndividual,setCapaIndividual]=useState(false);
  const[modalCapa,setModalCapa]=useState(false),[pastaCapa,setPastaCapa]=useState(""),[fotosCapa,setFotosCapa]=useState<CapaFoto[]>([]),[carregandoCapa,setCarregandoCapa]=useState(false),[salvandoCapa,setSalvandoCapa]=useState(false);
+ const [discard,setDiscard]=useState<"initial"|"warning"|"confirmed">("initial");
  const[modalExcluirProjeto,setModalExcluirProjeto]=useState(false),[confirmacaoProjeto,setConfirmacaoProjeto]=useState(""),[excluindoProjeto,setExcluindoProjeto]=useState(false),[erroExclusaoProjeto,setErroExclusaoProjeto]=useState("");
  const[salvando,setSalvando]=useState(false);
  const[videoOcupado,setVideoOcupado]=useState(false);
@@ -182,7 +183,7 @@ export default function ProjetoWorkspacePage(){
  async function post(body:Record<string,unknown>){
   const access=await token();if(!access)throw new Error("Sua sessão expirou.");
   const r=await fetch("/api/projeto/workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(body)});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível concluir a ação.");return d;
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||"Não foi possível concluir a ação."),{code:d.code});return d;
  }
 
  async function criarPasta(event:FormEvent){
@@ -266,16 +267,17 @@ export default function ProjetoWorkspacePage(){
  }
 
  async function confirmarExclusaoProjeto(){
-  if(!dados||excluindoProjeto||confirmacaoProjeto.trim()!==dados.projeto.nome)return;
+  if(!dados||excluindoProjeto||discard==="warning"||confirmacaoProjeto.trim()!==dados.projeto.nome)return;
   setExcluindoProjeto(true);setAviso("");setErroExclusaoProjeto("");
   try{
-   const d=await post({acao:"excluir_projeto",projetoId:id,confirmacao:confirmacaoProjeto.trim()}) as {ok?:boolean;limpezaPendente?:boolean;aviso?:string};
+   const d=await post({acao:"excluir_projeto",projetoId:id,confirmacao:confirmacaoProjeto.trim(),descartarEnvios:discard==="confirmed"}) as {ok?:boolean;limpezaPendente?:boolean;aviso?:string};
    setModalExcluirProjeto(false);setConfirmacaoProjeto("");setErroExclusaoProjeto("");
    router.replace("/dashboard/projetos");
    router.refresh();
    if(d.limpezaPendente&&d.aviso)console.warn(d.aviso);
   }catch(e){
    const mensagem=e instanceof Error?e.message:"Não foi possível excluir o projeto.";
+   setDiscard(e instanceof Error && "code" in e && e.code==="CONFIRM_UPLOAD_DISCARD"?"warning":"initial");
    setAviso(mensagem);setErroExclusaoProjeto(mensagem);
    // Mantém a confirmação aberta, sem apagar o nome digitado, para permitir nova tentativa.
   }finally{setExcluindoProjeto(false)}
@@ -406,7 +408,7 @@ export default function ProjetoWorkspacePage(){
           <div className="pw-menu-sep"/>
 
           <div className="pw-menu-label">ZONA DE PERIGO</div>
-          <button role="menuitem" className="pw-menu-danger" onClick={()=>{setMenuProjetoAberto(false);setConfirmacaoProjeto("");setErroExclusaoProjeto("");setModalExcluirProjeto(true)}}><TrashIcon size={16}/> Excluir projeto</button>
+          <button role="menuitem" className="pw-menu-danger" onClick={()=>{setMenuProjetoAberto(false);setConfirmacaoProjeto("");setErroExclusaoProjeto("");setDiscard("initial");setModalExcluirProjeto(true)}}><TrashIcon size={16}/> Excluir projeto</button>
         </div>}
       </div>
     </div>
@@ -538,7 +540,7 @@ export default function ProjetoWorkspacePage(){
 <div className="pw-config-card pw-config-extras"><span>OPCIONAL</span><h3>Venda de fotografias adicionais</h3><Toggle label="Permitir compra de fotos adicionais" value={vendaExtras&&dados.comercial.vendaFotosDisponivel} set={setVendaExtras} disabled={!dados.comercial.vendaFotosDisponivel}/><label className="pw-field">Preço por foto extra neste projeto (R$)<input value={precoExtra} onChange={e=>setPrecoExtra(e.target.value.replace(/[^0-9,.]/g,""))} placeholder="Ex: 8,00" disabled={!vendaExtras||!dados.comercial.vendaFotosDisponivel}/></label>{dados.comercial.vendaFotosDisponivel?<p className="pw-note">Receba via PIX direto. O preço deste projeto pode ser diferente do padrão do perfil. Confira o pagamento em Vendas.</p>:(!dados.comercial.assinaturaAtiva || isFreePlan(dados.comercial.planoCodigo))?<ExtrasPlanNotice/>:<p className="pw-note commercial-warning"><a href="/perfil#pix">Cadastre o PIX, o nome do estúdio e o preço no Perfil.</a></p>}</div>
   </div></div>
   {configSecao==="avancado"&&<div className="pw-config-advanced-note"><SettingsIcon size={18}/><p>Estas ações são permanentes e não afetam as demais configurações até que você as confirme.</p></div>}
-  {configSecao==="avancado"&&<div className="pw-danger-zone"><div><span>ZONA DE PERIGO</span><h3>Excluir este projeto</h3><p>Remove permanentemente o projeto e suas {dados.pastas.length} galeria{dados.pastas.length===1?"":"s"}, {totalFotos} foto{totalFotos===1?"":"s"}, seleções, comentários, entregas e dados associados.</p></div><button type="button" onClick={()=>{setConfirmacaoProjeto("");setErroExclusaoProjeto("");setModalExcluirProjeto(true)}}>Excluir projeto</button></div>}
+  {configSecao==="avancado"&&<div className="pw-danger-zone"><div><span>ZONA DE PERIGO</span><h3>Excluir este projeto</h3><p>Remove permanentemente o projeto e suas {dados.pastas.length} galeria{dados.pastas.length===1?"":"s"}, {totalFotos} foto{totalFotos===1?"":"s"}, seleções, comentários, entregas e dados associados.</p></div><button type="button" onClick={()=>{setConfirmacaoProjeto("");setErroExclusaoProjeto("");setDiscard("initial");setModalExcluirProjeto(true)}}>Excluir projeto</button></div>}
   </div>
   </div>
   </section></FoturaDrawer>}
@@ -578,7 +580,11 @@ export default function ProjetoWorkspacePage(){
  <ProjectShareCenter aberto={compartilharAberto} galeriaUnica={galeriaUnica} fechar={()=>setCompartilharAberto(false)} nome={p.nome} url={publicUrl} displayUrl={canonicalUrl} cliente={dados.cliente?.nome??null} protegido={p.tem_senha} linkAte={p.link_ate} prova={p.prova} downloadAtivo={p.download_ativo} downloadIndividual={p.download_individual} downloadCompleto={p.download_completo} downloadTamanho={p.download_tamanho} downloadPin={p.download_pin_configurado} pastas={dados.pastas} copiar={()=>{void copiarLinkProjeto();setCompartilharAberto(false)}} configurar={()=>{setCompartilharAberto(false);abrirConfiguracoes()}}/>
  {modalPasta&&!galeriaUnica&&<div className="pw-modal" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!criandoPasta)setModalPasta(false)}}><form className="pw-modal-card" onSubmit={criarPasta}><div className="pw-modal-head"><div><span>NOVA GALERIA</span><h2>Organize mais fotografias</h2><p>Esta galeria será exibida dentro do mesmo link do projeto.</p></div><button type="button" onClick={()=>setModalPasta(false)} disabled={criandoPasta}><CloseIcon size={18}/></button></div><label className="pw-field">Nome da galeria<input autoFocus value={nomePasta} onChange={e=>setNomePasta(e.target.value)} placeholder="Ex.: Bastidores, Retratos ou Destaques" required/></label><div className="pw-modal-actions"><button type="button" onClick={()=>setModalPasta(false)} disabled={criandoPasta}>Cancelar</button><button className="primary" type="submit" disabled={!nomePasta.trim()||criandoPasta}>{criandoPasta?"Criando…":"Criar galeria e adicionar fotos"}</button></div></form></div>}
 
- {modalExcluirProjeto&&<div className="pw-modal pw-project-modal-above-drawer" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!excluindoProjeto){setModalExcluirProjeto(false);setConfirmacaoProjeto("")}}}><div className="pw-modal-card pw-danger-modal" role="dialog" aria-modal="true" aria-labelledby="pw-delete-project-title" onKeyDown={e=>{if(e.key==="Escape"&&!excluindoProjeto){setModalExcluirProjeto(false);setConfirmacaoProjeto("")}}}><div className="pw-modal-head"><div><span>ZONA DE PERIGO</span><h2 id="pw-delete-project-title">Excluir “{p.nome}”?</h2><p>Esta ação não pode ser desfeita. Todas as galerias, fotos, thumbnails, seleções, comentários, entregas e vendas relacionadas a este Projeto serão removidas.</p></div><button type="button" onClick={()=>{setModalExcluirProjeto(false);setConfirmacaoProjeto("")}} disabled={excluindoProjeto}><CloseIcon size={18}/></button></div><div className="pw-danger-summary"><strong>{`${dados.pastas.length} galeria${dados.pastas.length===1?"":"s"} · ${totalFotos} foto${totalFotos===1?"":"s"}`}</strong><span>O link público do Projeto também deixará de funcionar imediatamente.</span></div><label className="pw-field pw-confirm-field">Para confirmar, digite exatamente <b>{p.nome}</b><input autoFocus autoComplete="off" value={confirmacaoProjeto} onChange={e=>setConfirmacaoProjeto(e.target.value)} placeholder={p.nome}/></label>{erroExclusaoProjeto&&<p className="pw-delete-error" role="alert">{erroExclusaoProjeto}</p>}<div className="pw-modal-actions"><button type="button" onClick={()=>{setModalExcluirProjeto(false);setConfirmacaoProjeto("")}} disabled={excluindoProjeto}>Cancelar</button><button type="button" className="pw-delete-project" onClick={()=>void confirmarExclusaoProjeto()} disabled={excluindoProjeto||confirmacaoProjeto.trim()!==p.nome}>{excluindoProjeto?"Excluindo…":"Excluir projeto permanentemente"}</button></div></div></div>}
+ {modalExcluirProjeto&&<div className="pw-modal pw-project-modal-above-drawer" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!excluindoProjeto){setModalExcluirProjeto(false);setConfirmacaoProjeto("")}}}><div className="pw-modal-card pw-danger-modal" role="dialog" aria-modal="true" aria-labelledby="pw-delete-project-title" onKeyDown={e=>{if(e.key==="Escape"&&!excluindoProjeto){setModalExcluirProjeto(false);setConfirmacaoProjeto("")}}}><div className="pw-modal-head"><div><span>ZONA DE PERIGO</span><h2 id="pw-delete-project-title">Excluir “{p.nome}”?</h2><p>Esta ação não pode ser desfeita. Todas as galerias, fotos, thumbnails, seleções, comentários, entregas e vendas relacionadas a este Projeto serão removidas.</p></div><button type="button" onClick={()=>{setModalExcluirProjeto(false);setConfirmacaoProjeto("")}} disabled={excluindoProjeto}><CloseIcon size={18}/></button></div><div className="pw-danger-summary"><strong>{`${dados.pastas.length} galeria${dados.pastas.length===1?"":"s"} · ${totalFotos} foto${totalFotos===1?"":"s"}`}</strong><span>O link público do Projeto também deixará de funcionar imediatamente.</span></div><label className="pw-field pw-confirm-field">Para confirmar, digite exatamente <b>{p.nome}</b><input autoFocus autoComplete="off" value={confirmacaoProjeto} disabled={excluindoProjeto} onChange={e=>{setDiscard("initial");setErroExclusaoProjeto("");setConfirmacaoProjeto(e.target.value)}} placeholder={p.nome}/></label>{erroExclusaoProjeto&&<p className="pw-delete-error" role="alert">{erroExclusaoProjeto}</p>}
+ {discard!=="initial"&&<label style={{display:"flex",alignItems:"center",gap:8,marginBlock:12}}>
+   <input type="checkbox" checked={discard==="confirmed"} disabled={excluindoProjeto} onChange={e=>setDiscard(e.target.checked?"confirmed":"warning")}/>
+   Entendo que as fotos ainda em envio serão descartadas.
+ </label>}<div className="pw-modal-actions"><button type="button" onClick={()=>{setModalExcluirProjeto(false);setConfirmacaoProjeto("")}} disabled={excluindoProjeto}>Cancelar</button><button type="button" className="pw-delete-project" onClick={()=>void confirmarExclusaoProjeto()} disabled={excluindoProjeto||discard==="warning"||confirmacaoProjeto.trim()!==p.nome}>{excluindoProjeto?"Excluindo…":discard!=="initial"?"Descartar envios e excluir projeto":"Excluir projeto permanentemente"}</button></div></div></div>}
 
  <ConfirmDialog open={Boolean(excluirPasta)} title={excluirPasta?`Excluir “${excluirPasta.titulo}”?`:"Excluir galeria?"} description={excluirPasta?`Esta ação é permanente: ${excluirPasta.qtd} foto${excluirPasta.qtd===1?"":"s"}, seleção, comentários e dados de entrega desta galeria serão excluídos. Se ela estiver sendo usada como origem da capa do Projeto, a capa também será removida.`:""} confirmLabel="Excluir galeria" cancelLabel="Cancelar" danger loading={excluindoPasta} onConfirm={()=>void confirmarExclusaoPasta()} onCancel={()=>{if(!excluindoPasta)setExcluirPasta(null)}}/>
 

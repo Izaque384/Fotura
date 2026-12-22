@@ -1,3 +1,4 @@
+import { projectUploadGuard } from "../../lib/project-upload-guard";
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -181,9 +182,12 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(api).toContain('rpc("excluir_projeto_backend"');
     expect(api).toContain('fotura_r2_upload_reservations');
     const guard = api.split("data: pendingPhotos")[1].split("if (pendingError)")[0];
-    expect(guard).toContain('.eq("state", "pending").gt("expires_at", new Date().toISOString())');
+    expect(guard).toContain('.eq("state", "pending").gt("expires_at", new Date(now).toISOString())');
     expect(guard).toContain('.eq("bucket", "fotos").eq("owner_id", user.id)');
     expect(guard).toContain('.or(expressions.join(","))');
+    expect(guard).toContain('.order("upload_id", { ascending: false, nullsFirst: false })');
+    expect(guard).toContain('.order("created_at", { ascending: false }).limit(1)');
+    expect(workspace).toContain('descartarEnvios:discard==="confirmed"');
     expect(api).not.toContain("fotografias R2 em envio");
     expect(api).not.toContain("Este projeto tem fotografias no R2. A exclusão segura ainda está em preparação");
     expect(api).toContain("storage_cleanup_jobs");
@@ -327,4 +331,17 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(migration).toContain("SET download_tamanho = 'original'");
   });
 
+});
+
+test("exclusão protege envios recentes e em partes mesmo com confirmação", () => {
+  const now = Date.parse("2026-12-22T13:30:00Z");
+  const old = { created_at: new Date(now - 3600000).toISOString(), upload_id: null };
+  const recent = { ...old, created_at: new Date(now - 3599999).toISOString() };
+  const multi = { created_at: new Date(now - 23 * 3600000).toISOString(), upload_id: "part" };
+  expect(projectUploadGuard([], now, false)).toBe("allow");
+  expect(projectUploadGuard([old], now, false)).toBe("confirm");
+  expect(projectUploadGuard([old], now, "true")).toBe("confirm");
+  expect(projectUploadGuard([old], now, true)).toBe("allow");
+  expect(projectUploadGuard([old, recent], now, true)).toBe("blocked");
+  expect(projectUploadGuard([old, multi], now, true)).toBe("blocked");
 });
