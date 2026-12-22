@@ -6,7 +6,7 @@ import {PanelLoading} from "../../components/PanelKit";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
 import {useDirectoryMotion} from "../../StudioMotion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
@@ -64,6 +64,7 @@ export default function VendasPage(){
   const router=useRouter();
   const supabase=useMemo(()=>createClient(),[]);
   const [vendas,setVendas]=useState<Venda[]>([]);
+  const [clientes,setClientes]=useState<Record<string,string>>({});
   const [titulos,setTitulos]=useState<Record<string,string>>({});
   const [carregando,setCarregando]=useState(true);
   const [erro,setErro]=useState("");
@@ -79,6 +80,7 @@ export default function VendasPage(){
     if(inicial==="pago"||inicial==="pendente") setFiltro(inicial);
   },[]);
 
+  const lock=useRef(false);
   const [revision,refresh]=useState(0);
   useEffect(()=>{
     const update=()=>{if(!document.hidden)refresh(x=>x+1)};
@@ -101,16 +103,23 @@ export default function VendasPage(){
       .eq("fotografo_id",session.user.id)
       .order("criado_em",{ascending:false})
       .limit(200);
-    if(!ativo)return;
+    if(!ativo||lock.current)return;
     if(error){setErro("Não foi possível carregar suas vendas agora.");setCarregando(false);return}
     const lista=(data??[]) as Venda[];
     setErro("");setVendas(lista);
     const ids=[...new Set(lista.map(v=>v.galeria))];
     if(ids.length){
-      const {data:gs}=await supabase.from("galerias").select("id,titulo").eq("user_id",session.user.id).in("id",ids);
+      const {data:gs}=await supabase.from("galerias").select("id,titulo,cliente:clientes!galerias_cliente_id_fkey(nome),projeto:galeria_projetos!galerias_projeto_owner_fk(nome)").eq("user_id",session.user.id).in("id",ids);
       if(ativo){
         const mapa:Record<string,string>={};
-        for(const g of gs??[])mapa[String(g.id)]=String(g.titulo||"Galeria");
+        const nomes:Record<string,string>={};
+        for(const g of gs??[]){
+          const cliente=Array.isArray(g.cliente)?g.cliente[0]:g.cliente;
+          const projeto=Array.isArray(g.projeto)?g.projeto[0]:g.projeto;
+          mapa[g.id]=projeto?.nome||g.titulo||"Galeria";
+          nomes[g.id]=cliente?.nome||"Cliente sem vínculo";
+        }
+        setClientes(nomes);
         setTitulos(mapa);
       }
     }
@@ -119,16 +128,42 @@ export default function VendasPage(){
 
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
-  async function decide(v:Venda,acao:"aprovar"|"recusar"){
-    if(busy||!window.confirm(acao==="aprovar"?"Confirma que recebeu "+dinheiro(v.valor_total_centavos)+" no seu banco? A seleção será finalizada.":"Recusar o pedido e permitir que o cliente revise a seleção?"))return;
-    setBusy(true);setNotice("");
+  const [decision,setDecision]=useState<"aprovar"|"recusar"|null>(null);
+  const [success,setSuccess]=useState("");
+
+  async function decide(v:Venda){
+    if(lock.current || !decision || v.status!=="pendente" || v.provedor!=="pix_direto")return;
+    lock.current=true;
+    setBusy(true);setNotice("");setSuccess("");
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),20000);
     try{
-      const {data}=await supabase.auth.getSession();
-      const r=await fetch("/api/vendas/checkout",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session?.access_token},body:JSON.stringify({acao,pedido:v.id,galeria:v.galeria})});
-      if(!r.ok)throw Error();
-      setVendas(list=>list.map(item=>item.id!==v.id?item:{...item,status:acao==="aprovar"?"pago":"recusado",pago_em:acao==="aprovar"?new Date().toISOString():null}));
-    }catch{setNotice("Não foi possível atualizar o pedido. Recarregue a lista antes de tentar novamente.")}
-    finally{setBusy(false)}
+      const {data}=await Promise.race([
+        supabase.auth.getSession(),
+        new Promise<never>((_,reject)=>controller.signal.addEventListener("abort",()=>reject(Error("timeout")),{once:true}))
+      ]);
+      if(!data.session){setNotice("Sessão expirada. Entre novamente para conferir o pedido.");return}
+      const r=await fetch("/api/vendas/checkout",{
+        method:"PATCH",signal:controller.signal,
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+data.session.access_token},
+        body:JSON.stringify({acao:decision,pedido:v.id,galeria:v.galeria})
+      });
+      const result=await r.json().catch(()=>null);
+      if(!r.ok || result?.ok!==true){
+        setNotice(r.status===401?"Sessão expirada. Entre novamente para conferir o pedido.":
+          typeof result?.error==="string" && result.error ? result.error : "Não foi possível confirmar a alteração. Atualize a lista e confira o pedido.");
+        return;
+      }
+      const paid=decision==="aprovar";
+      setVendas(list=>list.map(item=>item.id!==v.id?item:{...item,status:paid?"pago":"recusado",pago_em:paid?new Date().toISOString():null}));
+      setSuccess(paid?"PIX aprovado. Seleção confirmada com as extras. Inclua essas fotos na publicação das finais.":"Pedido recusado. O cliente já pode rever a seleção na galeria.");
+    }catch{
+      setNotice("Não foi possível verificar o resultado. Confira sua conexão e atualize a lista antes de tentar novamente.");
+    }finally{
+      clearTimeout(timeout);
+      setDecision(null);setBusy(false);lock.current=false;
+      refresh(x=>x+1);
+    }
   }
   const fx=useDirectoryMotion();
   const vendaSelecionada=vendas.find(v=>v.id===vendaDetalhes)||null;
@@ -189,7 +224,7 @@ export default function VendasPage(){
           <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>
           <div className="sales-small">{dataCurta(v.pago_em||v.criado_em)}</div>
           <div className="sales-actions">
-            <PanelButton className="sales-action" onClick={()=>{setNotice("");setVendaDetalhes(v.id)}}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
+            <PanelButton className="sales-action" onClick={()=>{setDecision(null);setSuccess("");setNotice("");setVendaDetalhes(v.id)}}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
             <PanelButton className="sales-action" primary={v.status==="pago"} onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</PanelButton>
             <PanelButton className="sales-action" onClick={()=>window.open(`/g/${v.galeria}`,"_blank","noopener,noreferrer")}>Galeria</PanelButton>
           </div>
@@ -197,17 +232,32 @@ export default function VendasPage(){
       </section>
     </M.div>
     {vendaSelecionada&&
-      <FoturaDrawer title="Detalhes da venda" description="Informações da transação e fotos selecionadas" onClose={()=>setVendaDetalhes(null)}
-        footer={<>
+      <FoturaDrawer title="Detalhes da venda" description="Informações da transação e fotos selecionadas" suspended={busy} onClose={()=>setVendaDetalhes(null)}
+        footer={!busy&&<>
           <PanelButton className="ft-drawer-button" type="button" onClick={()=>{setVendaDetalhes(null);router.push("/dashboard/selecoes?galeria="+encodeURIComponent(vendaSelecionada.galeria))}}>Ver seleção</PanelButton>
           <PanelButton primary className="ft-drawer-button primary" type="button" onClick={()=>window.open("/g/"+encodeURIComponent(vendaSelecionada.galeria),"_blank","noopener,noreferrer")}>Abrir galeria <span aria-hidden="true">→</span></PanelButton>
         </>}>
-        {vendaSelecionada.status==="pendente"&&vendaSelecionada.provedor==="pix_direto"&&<>
-          <p>Confira {dinheiro(vendaSelecionada.valor_total_centavos)} no seu banco em até 1 dia útil. Ao aprovar, inclua as extras na publicação das finais.</p>
-          <PanelButton primary disabled={busy} onClick={()=>void decide(vendaSelecionada,"aprovar")}>Aprovar PIX</PanelButton>{" "}
-          <PanelButton disabled={busy} onClick={()=>void decide(vendaSelecionada,"recusar")}>Recusar</PanelButton>
-          {notice&&<p role="alert">{notice}</p>}
-        </>}
+        {success&&<p role="status" className="ft-drawer-note">{success}</p>}
+        {notice&&<div role="alert" className="sales-error">{notice}{" "}
+          <PanelButton onClick={()=>{setVendaDetalhes(null);refresh(x=>x+1)}}>Atualizar lista</PanelButton>
+        </div>}
+        {vendaSelecionada.status==="pendente"&&vendaSelecionada.provedor==="pix_direto"&&!notice&&(
+          decision?<section aria-label="Confirmação do pedido">
+            <h3 className="ft-drawer-name">{decision==="aprovar"?"Confirmar recebimento do PIX?":"Recusar este pedido?"}</h3>
+            <p><strong>{dinheiro(vendaSelecionada.valor_total_centavos)}</strong> de {clientes[vendaSelecionada.galeria]} no projeto {titulos[vendaSelecionada.galeria]}.</p>
+            <p>{decision==="aprovar"?"Confirme somente se o valor entrou na sua conta. A seleção será finalizada com as fotos extras.":"As extras não serão liberadas. O cliente poderá rever a seleção na galeria."}</p>
+            <PanelButton autoFocus disabled={busy} onClick={()=>setDecision(null)}>Cancelar</PanelButton>{" "}
+            <PanelButton primary disabled={busy} onClick={()=>void decide(vendaSelecionada)}>
+              {busy?"Processando…":decision==="aprovar"?"Confirmar recebimento":"Confirmar recusa"}
+            </PanelButton>
+          </section>:<>
+            <p>Confira {dinheiro(vendaSelecionada.valor_total_centavos)} no seu banco em até 1 dia útil. Ao aprovar, inclua as extras na publicação das finais.</p>
+            {titulos[vendaSelecionada.galeria]?<>
+              <PanelButton primary onClick={()=>setDecision("aprovar")}>Aprovar PIX</PanelButton>{" "}
+              <PanelButton onClick={()=>setDecision("recusar")}>Recusar</PanelButton>
+            </>:<p role="alert">Dados do projeto indisponíveis. <PanelButton onClick={()=>refresh(x=>x+1)}>Tentar novamente</PanelButton></p>}
+          </>
+        )}
         <h3 className="ft-drawer-name">{titulos[vendaSelecionada.galeria]||"Galeria"}</h3>
         <div className="ft-drawer-badges">
           <StatusPill>{statusLabel(vendaSelecionada.status)}</StatusPill>
