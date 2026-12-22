@@ -180,6 +180,11 @@ test.describe("arquitetura centrada em projetos", () => {
     const workspace = read("app/dashboard/projetos/[id]/page.tsx");
     expect(api).toContain('rpc("excluir_projeto_backend"');
     expect(api).toContain('fotura_r2_upload_reservations');
+    const guard = api.split("data: pendingPhotos")[1].split("if (pendingError)")[0];
+    expect(guard).toContain('.eq("state", "pending").gt("expires_at", new Date().toISOString())');
+    expect(guard).toContain('.eq("bucket", "fotos").eq("owner_id", user.id)');
+    expect(guard).toContain('.or(expressions.join(","))');
+    expect(api).not.toContain("fotografias R2 em envio");
     expect(api).not.toContain("Este projeto tem fotografias no R2. A exclusão segura ainda está em preparação");
     expect(api).toContain("storage_cleanup_jobs");
     expect(api).toContain('bucket", VIDEO_ABERTURA_BUCKET');

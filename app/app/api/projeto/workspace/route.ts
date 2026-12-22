@@ -770,26 +770,29 @@ export async function POST(req: NextRequest) {
         const { data: pendingPhotos, error: pendingError } = await supabase
           .from("fotura_r2_upload_reservations").select("object_key")
           .eq("bucket", "fotos").eq("owner_id", user.id)
+          // Match the upload finalizer. Expired tickets cannot register new photos.
+          // Keep their keys for the leased worker until DELETE + HEAD succeeds.
+          .eq("state", "pending").gt("expires_at", new Date().toISOString())
           .or(expressions.join(",")).limit(1);
-        if (pendingError) return json({ error: "Não foi possível verificar envios pendentes no R2." }, 503);
+        if (pendingError) return json({ error: "Não foi possível conferir os envios de fotos. Tente novamente." }, 503);
         if ((pendingPhotos ?? []).length) return json({
-          error: "Este projeto possui fotografias R2 em envio. Nenhum dado foi excluído.",
+          error: "Há fotos sendo enviadas neste projeto agora. Aguarde o envio terminar e tente excluir novamente.",
         }, 409);
       }
       const { data: videos, error: videoError } = await supabase.from("fotura_media_objects")
         .select("object_key").eq("bucket", VIDEO_ABERTURA_BUCKET).eq("owner_id", user.id)
         .like("object_key", user.id + "/" + body.projetoId + "/%").limit(1);
-      if (videoError) return json({ error: "Não foi possível conferir os vídeos R2." }, 503);
+      if (videoError) return json({ error: "Não foi possível conferir os vídeos do projeto. Tente novamente." }, 503);
       if ((videos ?? []).length) return json({
-        error: "Este projeto tem vídeos no R2. A exclusão segura ainda está em preparação; nada foi removido.",
+        error: "Este projeto tem vídeos de abertura que impedem a exclusão. Entre em contato com o suporte. Nenhum arquivo foi removido.",
       }, 409);
       const { data: pendingVideos, error: pendingVideoError } = await supabase
         .from("fotura_r2_upload_reservations").select("object_key")
         .eq("bucket", VIDEO_ABERTURA_BUCKET).eq("owner_id", user.id)
         .like("object_key", user.id + "/" + body.projetoId + "/%").limit(1);
-      if (pendingVideoError) return json({ error: "Não foi possível verificar vídeos R2 pendentes." }, 503);
+      if (pendingVideoError) return json({ error: "Não foi possível conferir os envios de vídeos. Tente novamente." }, 503);
       if ((pendingVideos ?? []).length) return json({
-        error: "Este projeto possui vídeos R2 em envio. Nenhum dado foi excluído.",
+        error: "Há envios de vídeo pendentes neste projeto. Aguarde a conclusão e tente excluir novamente.",
       }, 409);
     }
 
