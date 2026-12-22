@@ -43,14 +43,14 @@ type Pasta={id:string;slug:string;titulo:string;capa:string|null;capaUrl:string|
 type Venda={id:string;galeria:string;qtd_extras:number;valor_total_centavos:number;moeda:string;status:string;criado_em:string;pago_em:string|null};
 type Evento={id:number;evento:string;entidade_id:string;detalhes:Record<string,unknown>|null;criado_em:string;sessao_id:string|null};
 type Preset={id:string;nome:string;config:Record<string,unknown>;criado_em:string;atualizado_em:string};
-type Projeto={
+type Projeto={convite_email?:string|null;convite_enviado_em?:string|null;
  heroPreview?:{studio:string;variant:"minimal"|"premium"|"tech"|null;color:string;photo:boolean};
  id:string;user_id:string;cliente_id:string|null;nome:string;descricao:string|null;slug:string;modelo:ModeloProjeto|null;capa_galeria_id:string|null;capa_arquivo:string|null;reservaUrl?:string|null;capaUrl:string|null;
  prova:boolean;limite:number;prazo:string|null;link_ate:string|null;tem_senha:boolean;venda_extras_ativa:boolean;preco_foto_extra_centavos:number|null;
  download_ativo:boolean;download_individual:boolean;download_completo:boolean;download_tamanho:"original"|"web";download_pin_configurado:boolean;
  watermark_ativo:boolean;watermark_texto:string|null;watermark_opacidade:number;assistente_ativo:boolean;abertura_config?:unknown;og_capa_autorizada:boolean;ogCapaUrl?:string|null;shareVersion?:string;criado_em:string;atualizado_em:string;publicRef:string;
 };
-type Comercial={planoCodigo:string;assinaturaAtiva:boolean;pixConfigurado:boolean;precoPadrao?:number|null;vendaFotosDisponivel:boolean};
+type Comercial={envioEmail:boolean;planoCodigo:string;assinaturaAtiva:boolean;pixConfigurado:boolean;precoPadrao?:number|null;vendaFotosDisponivel:boolean};
 type Dados={projeto:Projeto;cliente:Cliente|null;clientes:Cliente[];pastas:Pasta[];vendas:Venda[];eventos:Evento[];presets:Preset[];comercial:Comercial};
 type Aba="resumo"|"atividade"|"vendas";
 type ConfigSecao="projeto"|"abertura"|"selecao"|"vendas"|"avancado";
@@ -117,7 +117,7 @@ export default function ProjetoWorkspacePage(){
   const r=await fetch(`/api/projeto/workspace?projeto=${encodeURIComponent(id)}`,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){setErro(d.error||"Não foi possível abrir o projeto.");setCarregando(false);return}
-  const recebido=d as Dados;const w={...recebido,comercial:recebido.comercial??{planoCodigo:"sem_plano",assinaturaAtiva:false,pixConfigurado:false,vendaFotosDisponivel:false}};setDados(w);aplicarForm(w.projeto,w.comercial.precoPadrao);setOrigem(window.location.origin);setCarregando(false);
+  const recebido=d as Dados;const w={...recebido,comercial:recebido.comercial??{envioEmail:false,planoCodigo:"sem_plano",assinaturaAtiva:false,pixConfigurado:false,vendaFotosDisponivel:false}};setDados(w);aplicarForm(w.projeto,w.comercial.precoPadrao);setOrigem(window.location.origin);setCarregando(false);
  }
  useEffect(()=>{void carregar()},[id]);
  const acompanhar=dados?.projeto.id===id&&dados.projeto.prova&&!carregando;
@@ -577,7 +577,9 @@ export default function ProjetoWorkspacePage(){
        return {...g,qtd:Math.max(0,g.qtd-movidas.length),...(perdeuCapa?{capa:null,capaUrl:null}:{})};
      })};
  })}/>}
- <ProjectShareCenter aberto={compartilharAberto} galeriaUnica={galeriaUnica} fechar={()=>setCompartilharAberto(false)} nome={p.nome} url={publicUrl} displayUrl={canonicalUrl} cliente={dados.cliente?.nome??null} protegido={p.tem_senha} linkAte={p.link_ate} prova={p.prova} downloadAtivo={p.download_ativo} downloadIndividual={p.download_individual} downloadCompleto={p.download_completo} downloadTamanho={p.download_tamanho} downloadPin={p.download_pin_configurado} pastas={dados.pastas} copiar={()=>{void copiarLinkProjeto();setCompartilharAberto(false)}} configurar={()=>{setCompartilharAberto(false);abrirConfiguracoes()}}/>
+ <ProjectShareCenter key={id} previous={p.convite_email&&p.convite_enviado_em?{email:p.convite_email,sentAt:p.convite_enviado_em}:null} email={dados.cliente?.email??""} allowed={dados.comercial.envioEmail}
+ enviar={(email,requestId)=>post({acao:"convidar_cliente",projetoId:id,email,requestId})}
+ aberto={compartilharAberto} galeriaUnica={galeriaUnica} fechar={()=>setCompartilharAberto(false)} nome={p.nome} url={publicUrl} displayUrl={canonicalUrl} cliente={dados.cliente?.nome??null} protegido={p.tem_senha} linkAte={p.link_ate} prova={p.prova} downloadAtivo={p.download_ativo} downloadIndividual={p.download_individual} downloadCompleto={p.download_completo} downloadTamanho={p.download_tamanho} downloadPin={p.download_pin_configurado} pastas={dados.pastas} copiar={()=>{void copiarLinkProjeto();setCompartilharAberto(false)}} configurar={()=>{setCompartilharAberto(false);abrirConfiguracoes()}}/>
  {modalPasta&&!galeriaUnica&&<div className="pw-modal" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!criandoPasta)setModalPasta(false)}}><form className="pw-modal-card" onSubmit={criarPasta}><div className="pw-modal-head"><div><span>NOVA GALERIA</span><h2>Organize mais fotografias</h2><p>Esta galeria será exibida dentro do mesmo link do projeto.</p></div><button type="button" onClick={()=>setModalPasta(false)} disabled={criandoPasta}><CloseIcon size={18}/></button></div><label className="pw-field">Nome da galeria<input autoFocus value={nomePasta} onChange={e=>setNomePasta(e.target.value)} placeholder="Ex.: Bastidores, Retratos ou Destaques" required/></label><div className="pw-modal-actions"><button type="button" onClick={()=>setModalPasta(false)} disabled={criandoPasta}>Cancelar</button><button className="primary" type="submit" disabled={!nomePasta.trim()||criandoPasta}>{criandoPasta?"Criando…":"Criar galeria e adicionar fotos"}</button></div></form></div>}
 
  {modalExcluirProjeto&&<div className="pw-modal pw-project-modal-above-drawer" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!excluindoProjeto){setModalExcluirProjeto(false);setConfirmacaoProjeto("")}}}><div className="pw-modal-card pw-danger-modal" role="dialog" aria-modal="true" aria-labelledby="pw-delete-project-title" onKeyDown={e=>{if(e.key==="Escape"&&!excluindoProjeto){setModalExcluirProjeto(false);setConfirmacaoProjeto("")}}}><div className="pw-modal-head"><div><span>ZONA DE PERIGO</span><h2 id="pw-delete-project-title">Excluir “{p.nome}”?</h2><p>Esta ação não pode ser desfeita. Todas as galerias, fotos, thumbnails, seleções, comentários, entregas e vendas relacionadas a este Projeto serão removidas.</p></div><button type="button" onClick={()=>{setModalExcluirProjeto(false);setConfirmacaoProjeto("")}} disabled={excluindoProjeto}><CloseIcon size={18}/></button></div><div className="pw-danger-summary"><strong>{`${dados.pastas.length} galeria${dados.pastas.length===1?"":"s"} · ${totalFotos} foto${totalFotos===1?"":"s"}`}</strong><span>O link público do Projeto também deixará de funcionar imediatamente.</span></div><label className="pw-field pw-confirm-field">Para confirmar, digite exatamente <b>{p.nome}</b><input autoFocus autoComplete="off" value={confirmacaoProjeto} disabled={excluindoProjeto} onChange={e=>{setDiscard("initial");setErroExclusaoProjeto("");setConfirmacaoProjeto(e.target.value)}} placeholder={p.nome}/></label>{erroExclusaoProjeto&&<p className="pw-delete-error" role="alert">{erroExclusaoProjeto}</p>}

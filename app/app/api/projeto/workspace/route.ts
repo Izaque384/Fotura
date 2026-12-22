@@ -1,7 +1,9 @@
+import { projectInvite } from "../../../../lib/project-invite";
+import { dataCalendarioExpirada } from "../../../../lib/date-only";
 import { projectUploadGuard } from "../../../../lib/project-upload-guard";
 import {mapMediaBatches} from "../../../../lib/batch-in-filter";
 import {galleryResponse} from "../../../../lib/large-gallery";
-import { planoFotura } from "../../../../lib/billing-plans";
+import { planoFotura, planoEfetivoAssinatura } from "../../../../lib/billing-plans";
 import { estiloHeroEfetivo } from "../../../../lib/gallery-hero";
 import {appearance,readAppearance} from "../../../../lib/gallery-appearance";
 import { readEvent, validateEvent } from "../../../../lib/project-event";
@@ -49,7 +51,7 @@ function slugify(valor: string) {
 async function projetoDoUsuario(projeto: string, userId: string) {
   const supabase = createServiceClient();
   const { data } = await supabase.from("galeria_projetos")
-    .select("id,user_id,cliente_id,nome,descricao,slug,capa_galeria_id,capa_arquivo,modelo,prova,limite,prazo,link_ate,tem_senha,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,abertura_config,og_capa_autorizada,config_revisada_em,criado_em,atualizado_em")
+    .select("id,user_id,cliente_id,convite_email,convite_enviado_em,nome,descricao,slug,capa_galeria_id,capa_arquivo,modelo,prova,limite,prazo,link_ate,tem_senha,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,abertura_config,og_capa_autorizada,config_revisada_em,criado_em,atualizado_em")
     .eq("id", projeto).eq("user_id", userId).maybeSingle();
   return data ?? null;
 }
@@ -226,6 +228,7 @@ export async function GET(req: NextRequest) {
     eventos: eventosR.data ?? [],
     presets: presetsR.data ?? [],
     comercial: {
+      envioEmail: recursos.envioEmail,
       planoCodigo,
       assinaturaAtiva,
       pixConfigurado, precoPadrao:pixR.data?.preco_centavos??null,
@@ -530,6 +533,7 @@ type PostBody =
   | { acao: "reordenar_pastas"; projetoId?: string; pastas?: string[] }
   | { acao: "atualizar_pasta"; projetoId?: string; pastaId?: string; nome?: string; visivel?: boolean; capaArquivo?: string | null; ordemFotos?: OrdemFotos }
   | { acao: "definir_capa_se_vazia"; projetoId?: string; pastaId?: string; arquivo?: string }
+  | { acao: "convidar_cliente"; projetoId?: string; email?: string; requestId?: string }
   | { acao: "excluir_projeto"; projetoId?: string; confirmacao?: string; descartarEnvios?: boolean };
 
 export async function POST(req: NextRequest) {
@@ -743,6 +747,50 @@ export async function POST(req: NextRequest) {
       capa_galeria_id: body.pastaId, capa_arquivo: body.arquivo, atualizado_em: new Date().toISOString(),
     }).eq("id", body.projetoId).eq("user_id", user.id).is("capa_arquivo", null);
     return error ? json({ error: "Não foi possível definir a capa." }, 500) : json({ ok: true, alterada: true });
+  }
+
+  if (body.acao === "convidar_cliente") {
+    if (!uuidValido(body.projetoId) || !uuidValido(body.requestId)) return json({error:"Convite inválido."},400);
+    const email=typeof body.email==="string"?body.email.trim():"";
+    if(email.length>254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email))
+      return json({error:"Informe um endereço de e-mail válido."},400);
+    const p=await projetoDoUsuario(body.projetoId!,user.id);
+    if(!p)return json({error:"Projeto indisponível. Atualize a página."},404);
+    const billing=await supabase.from("assinaturas").select("plano_codigo,status").eq("user_id",user.id).maybeSingle();
+    if(billing.error)return json({error:"Não foi possível verificar seu plano. Tente novamente."},503);
+    if(!planoEfetivoAssinatura(billing.data).recursos.envioEmail)
+      return json({error:"Convites por e-mail estão disponíveis a partir do Essencial."},403);
+    if(dataCalendarioExpirada(p.link_ate))return json({error:"Atualize a validade do link antes de enviar."},409);
+    if(!await consumirRateLimit(req,"gallery_email_send",user.id,600,10))
+      return json({error:"Limite de convites atingido. Tente novamente em alguns minutos."},429);
+    const profile=await supabase.from("perfis").select("nome_estudio,logo_url").eq("id",user.id).maybeSingle();
+    if(profile.error)return json({error:"Não foi possível carregar a identidade do estúdio. Tente novamente."},503);
+    const key=process.env.RESEND_API_KEY?.trim();
+    if(!key)return json({error:"Envio indisponível. Entre em contato com o suporte."},503);
+    const origin=(process.env.NEXT_PUBLIC_SITE_URL||"https://foturax.com.br").replace(/\/$/,"");
+    const message=projectInvite(p,projectShareVersion(p),profile.data,origin);
+    const from=process.env.FOTURA_EMAIL_FROM?.trim()||"Fotura <galerias@foturax.com.br>";
+    try {
+      const response=await fetch("https://api.resend.com/emails",{
+        method:"POST",signal:AbortSignal.timeout(15000),
+        headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"invite-"+p.id+"-"+body.requestId},
+        body:JSON.stringify({from,to:[email],...message})
+      });
+      if(!response.ok || !(await response.json())?.id)
+        return json({error:"Não foi possível enviar. Confira o endereço e tente novamente."},502);
+    }catch{
+      return json({error:"Não foi possível confirmar o envio. Tente novamente com o mesmo endereço."},503);
+    }
+    const sentAt=new Date().toISOString();
+    try {
+      const saved=await supabase.from("galeria_projetos")
+        .update({convite_email:email,convite_enviado_em:sentAt})
+        .eq("id",p.id).eq("user_id",user.id).select("id").single();
+      if(saved.error)throw saved.error;
+    }catch{
+      return json({ok:true,email,sentAt,warning:"Convite enviado, mas não foi possível salvar o registro. Não é necessário reenviar."});
+    }
+    return json({ok:true,email,sentAt});
   }
 
   if (body.acao === "excluir_projeto") {
