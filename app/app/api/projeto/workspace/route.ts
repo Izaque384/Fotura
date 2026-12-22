@@ -1,3 +1,4 @@
+import { reserveInvite } from "../../../../lib/project-invite-limit";
 import { projectInvite } from "../../../../lib/project-invite";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
 import { projectUploadGuard } from "../../../../lib/project-upload-guard";
@@ -761,8 +762,6 @@ export async function POST(req: NextRequest) {
     if(!planoEfetivoAssinatura(billing.data).recursos.envioEmail)
       return json({error:"Convites por e-mail estão disponíveis a partir do Essencial."},403);
     if(dataCalendarioExpirada(p.link_ate))return json({error:"Atualize a validade do link antes de enviar."},409);
-    if(!await consumirRateLimit(req,"gallery_email_send",user.id,600,10))
-      return json({error:"Limite de convites atingido. Tente novamente em alguns minutos."},429);
     const profile=await supabase.from("perfis").select("nome_estudio,logo_url").eq("id",user.id).maybeSingle();
     if(profile.error)return json({error:"Não foi possível carregar a identidade do estúdio. Tente novamente."},503);
     const key=process.env.RESEND_API_KEY?.trim();
@@ -770,15 +769,31 @@ export async function POST(req: NextRequest) {
     const origin=(process.env.NEXT_PUBLIC_SITE_URL||"https://foturax.com.br").replace(/\/$/,"");
     const message=projectInvite(p,projectShareVersion(p),profile.data,origin);
     const from=process.env.FOTURA_EMAIL_FROM?.trim()||"Fotura <galerias@foturax.com.br>";
+    const context = { projetoId: p.id, conviteId: body.requestId! };
+    try {
+      const blocked = await reserveInvite(p.id, email, args => supabase.rpc("consume_api_rate_limit", args));
+      if (blocked) return json({error: blocked}, 429);
+    } catch (error) {
+      registrarErro("project.invite.limit", req, error, context);
+      return json({error:"Não foi possível verificar o limite de convites. Tente novamente em alguns minutos."},503);
+    }
     try {
       const response=await fetch("https://api.resend.com/emails",{
         method:"POST",signal:AbortSignal.timeout(15000),
         headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"invite-"+p.id+"-"+body.requestId},
         body:JSON.stringify({from,to:[email],...message})
       });
-      if(!response.ok || !(await response.json())?.id)
-        return json({error:"Não foi possível enviar. Confira o endereço e tente novamente."},502);
+      if (!response.ok) {
+        registrarErro("project.invite.rejected", req, new Error("Resend recusou o convite"), {
+          ...context, status: response.status, providerRequestId: response.headers.get("x-request-id")
+        });
+        return json({error: response.status === 429
+          ? "O serviço de e-mail atingiu o limite de envios. Aguarde alguns minutos e tente novamente."
+          : "O serviço de e-mail recusou o convite. Confira o endereço e, se o problema persistir, fale com o suporte."},502);
+      }
+      if (!(await response.json())?.id) throw new Error("Sem confirmação do Resend");
     }catch{
+      registrarErro("project.invite.unconfirmed", req, new Error("Envio sem confirmação"), context);
       return json({error:"Não foi possível confirmar o envio. Tente novamente com o mesmo endereço."},503);
     }
     const sentAt=new Date().toISOString();

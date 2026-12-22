@@ -73,5 +73,5 @@ export function formatPricingAmount(
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-  }).format(amountInMinorUnits / 100).replace(/R\$\s*(?=\d)/g, "R$\u00a0");
+  }).format(amountInMinorUnits / 100).replace(/R\$\s*(?=\d)/g, "R$ ");
 }

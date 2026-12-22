@@ -19,7 +19,7 @@ html body .mf-shift:has(> .studio-navigation) {
     font:640 clamp(21px,1.8vw,28px)/1.2 var(--font-sora),sans-serif!important;
     letter-spacing:-.04em!important;color:var(--sn-ink)!important;font-variant-numeric:tabular-nums;
   }
-  & .panel-metrics strong[data-money] {letter-spacing:normal!important;word-spacing:.08em}
+  & .panel-metrics strong[data-money] {white-space:nowrap;letter-spacing:normal!important;word-spacing:.08em}
   & .panel-metrics span {
     font:450 13px/1.45 var(--font-sora),sans-serif!important;
     letter-spacing:normal!important;color:var(--sn-sub)!important;
