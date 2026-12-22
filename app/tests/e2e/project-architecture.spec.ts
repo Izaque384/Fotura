@@ -1,3 +1,4 @@
+import { getCachedGalleryGrid, setCachedGalleryGrid, clearCachedGalleryGrid } from "../../app/g/[slug]/gallery-image-cache";
 import { projectUploadGuard } from "../../lib/project-upload-guard";
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
@@ -29,9 +30,11 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(blocoItens).not.toContain('rota: "/dashboard/selecoes"');
 
     expect(projetos).toContain("Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente.");
-    expect(workspace).toContain('(["resumo",...(p.prova?["selecao","entrega"]:[])] as Aba[])');
-    expect(workspace).toContain('className="pw-share"');
-    expect(workspace).toContain("Copiar link do projeto");
+    expect(workspace).toContain('aba==="resumo"');
+    expect(workspace).toContain('id="pw-selecao"');
+    expect(workspace).toContain("Preparar entrega");
+    expect(workspace).toContain('className="pw-share-action"');
+    expect(workspace).toContain("Copiar link");
     expect(workspace).toContain("pw-overflow-menu project");
   });
 
@@ -51,7 +54,7 @@ test.describe("arquitetura centrada em projetos", () => {
       "pw-config-protection", "pw-config-extras",
     ]) expect(workspace).toContain(item);
     expect(styles).toContain('.pw-page .pw-config-grid[data-active="projeto"]');
-    expect(styles).toContain('.pw-page .pw-config-grid[data-active="entrega"]');
+    expect(styles).toContain('.pw-page .pw-config-grid[data-active="selecao"]');
     expect(styles).toContain('.pw-page .pw-config-grid[data-active="vendas"]');
     expect(workspace).toContain("salvarConfiguracoes()");
     expect(workspace).toContain("Excluir projeto");
@@ -69,8 +72,10 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(workspace).toContain("Usar capa do projeto");
     expect(workspace).toContain("setModalCapa(true)");
     expect(api).toContain("update.capa = arquivo");
-    expect(publicGallery).toContain("imageUrl={projectContext.capaUrl}");
-    expect(publicGallery).toContain("title={projectContext.nome}");
+    expect(publicGallery).toContain("imageUrl={capaRender}");
+    expect(publicGallery).toContain("const capaRender=projectContext?projectContext.capaUrl");
+    expect(publicGallery).toContain("title={tituloProjeto}");
+    expect(publicGallery).toContain("const tituloProjeto=projectContext?.nome||meta.titulo");
     expect(publicGallery).toContain("description={null}");
     expect(migration).toContain("drop trigger if exists trg_bloquear_capa_individual_pasta");
   });
@@ -88,8 +93,9 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(publicGallery).toContain("Trocar galeria");
     expect(publicGallery).toContain("gc-gallery-switch");
     expect(publicGallery).not.toContain("gc-folder-nav");
-    expect(publicGallery).toContain('{perfil.nome||"Fotógrafo"}');
-    expect(publicGallery).toContain("title={projectContext.nome}");
+    expect(publicGallery).toContain('(perfil.nome||"Fotógrafo")');
+    expect(publicGallery).toContain("title={tituloProjeto}");
+    expect(publicGallery).toContain("const tituloProjeto=projectContext?.nome||meta.titulo");
     expect(publicApi).toContain('eq("projeto_id", resolvido.id)');
     expect(publicApi).toContain("heroPresetDataUrl");
     expect(publicApi).toContain("estiloHeroEfetivo");
@@ -210,20 +216,30 @@ test.describe("arquitetura centrada em projetos", () => {
     const metadataApi = read("app/api/fotos/metadata/route.ts");
     const upload = read("app/upload/page.tsx");
     const delivery = read("app/dashboard/entrega/[id]/page.tsx");
-    const cache = read("app/g/[slug]/gallery-image-cache.ts");
-    const masonry = read("app/g/[slug]/gallery-masonry.ts");
     const tour = read("app/g/[slug]/FirstAccessTour.tsx");
     const migration = read("../supabase/migrations/20261013100000_gallery_photo_metadata_hardening.sql");
 
     expect(publicGallery).toContain('from "./gallery-image-cache"');
-    expect(publicGallery).toContain('from "./gallery-masonry"');
+    expect(publicGallery).toContain("const linhas=useMemo");
+    expect(publicGallery).toContain('className="gc-row"');
     expect(publicGallery).toContain('from "./gallery-types"');
     expect(publicGallery).toContain("<FirstAccessTour");
     expect(publicGallery).toContain('loading={i<4?"eager":"lazy"}');
     expect(publicGallery).toContain("e.touches.length!==1");
-    expect(cache).toContain("44*60*1000");
-    expect(masonry).toContain("alturas[destino]");
-    expect(tour).toContain("PASSO {step} DE 2");
+    const originalNow=Date.now;
+    const start=originalNow();
+    const fixture={fotos:[],capaUrl:null};
+    try {
+      setCachedGalleryGrid("fixture",fixture);
+      Date.now=()=>start+119_000;
+      expect(getCachedGalleryGrid("fixture")).toEqual(fixture);
+      Date.now=()=>start+121_000;
+      expect(getCachedGalleryGrid("fixture")).toBeNull();
+    } finally {
+      Date.now=originalNow;
+      clearCachedGalleryGrid("fixture");
+    }
+    expect(tour).toContain("PASSO ${step} DE 2");
 
     expect(signedPhotos).toContain("listarCatalogoGaleriaHibrido");
     expect(signedPhotos).toContain("signPrivateMediaUrls");
@@ -232,8 +248,8 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(projectApi).toContain("signPrivateMediaUrls");
     expect(metadataApi).toContain('from("galeria_foto_metadata").upsert');
     expect(upload).toContain("gerarMiniaturaComMetadata");
-    expect(upload).toContain('"principal",metadados');
-    expect(delivery).toContain('"entrega",metadados');
+    expect(upload).toContain('"principal",batch');
+    expect(delivery).toContain('"entrega",batch');
     expect(migration).toContain("Storage remains authoritative");
     expect(migration).toContain("galeria_foto_metadata");
   });
@@ -279,13 +295,15 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(projectPage).toContain("onPointerEnter={()=>onPrefetch(p.id)}");
   });
 
-  test("monetização só aparece pronta quando plano e Stripe estão aptos", () => {
+  test("monetização só aparece pronta quando plano e PIX direto estão aptos", () => {
     const api = read("app/api/projeto/workspace/route.ts");
     const workspace = read("app/dashboard/projetos/[id]/page.tsx");
     expect(api).toContain("vendaFotosDisponivel");
-    expect(api).toContain("stripe_recebimentos_ativo");
+    expect(api).toContain("vendaFotosDisponivel: planoComVendas && pixConfigurado");
     expect(workspace).toContain("dados.comercial.vendaFotosDisponivel");
-    expect(workspace).toContain("Conecte os recebimentos pelo Stripe");
+    expect(api).toContain('from("pix_perfis")');
+    expect(workspace).toContain("PIX");
+    expect(workspace).not.toContain("Conecte os recebimentos pelo Stripe");
   });
 
   test("grade leve e originais só em galeria autorizada, com default original", () => {
@@ -305,10 +323,10 @@ test.describe("arquitetura centrada em projetos", () => {
 
     // Originais apenas para entregas e apenas com download permitido; PIN
     // continua exigido para assinar uma foto individual.
-    expect(signedPhotos).toContain('const originalHabilitado = (etapa === "entrega" || !g.prova) && Boolean(g.download_ativo)');
+    expect(signedPhotos).toContain('const originalHabilitado = !protection.active && (etapa === "entrega" || !g.prova || Boolean(g.entrega_publicada_em)) && Boolean(g.download_ativo)');
     expect(signedPhotos).toContain("g.download_pin_hash && !temAcessoDownload(req, galeria)");
     expect(signedPhotos).toContain("Originais não estão habilitados para esta galeria.");
-    expect(publicGallery).toContain("const entregue=!meta?.prova||meta?.etapa");
+    expect(publicGallery).toContain('const emProva=meta.prova&&meta.etapa!=="entrega"&&!meta.entregaPublicadaEm');
     expect(publicGallery).toContain("setLightboxUrl(null)");
     expect(publicGallery).toContain("setLightboxUrl(url)");
     expect(publicGallery).not.toContain("agendarPreloadOriginal");
@@ -322,7 +340,7 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(publicProjectApi).not.toContain('caminhos.push(`\${base}/thumbs/\${nome}`,`\${base}/\${nome}`)');
 
     // Novos projetos entregam originais por padrão, sem prejudicar as thumbs.
-    expect(workspace).toContain("Qualidade máxima · arquivos originais");
+    expect(workspace).toContain("Download de originais");
     expect(workspace).not.toContain("compartilhamento leve");
     expect(workspace).not.toContain("Marca d’água nas prévias");
     expect(migration).toContain("ALTER TABLE public.galeria_projetos");

@@ -41,10 +41,12 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
   test("Projetos têm somente grade, cartão inteiro clicável e nenhuma preferência antiga",()=>{
     expect(projectPage).toContain('className="project-list project-grid"');
     expect(projectPage).toContain('import Link from "next/link"');
-    expect(projectPage).toContain('<Link className="project-card" href={`/dashboard/projetos/${p.id}`}');
+    expect(projectPage).toContain('<Link className="project-open" href={`/dashboard/projetos/${p.id}`}');
     expect(projectPage).toContain('aria-label={`Abrir projeto ${p.nome}`}');
-    expect(projectPage).toContain('p.capaUrl?<img src={p.capaUrl}');
-    expect(projectPage).toContain('loading="lazy" decoding="async"');
+    expect(projectPage).toContain('<ProjectCover project={p} index={index}/>');
+    expect(projectPage).toContain("project.capaUrl,...(project.reservas??[])");
+    expect(projectPage).toContain('loading={index<6?"eager":"lazy"}');
+    expect(projectPage).toContain('decoding="async"');
     expect(projectPage).not.toContain('role="group" aria-label="Visualização dos projetos"');
     expect(projectPage).not.toContain('mudarModo(');
     expect(projectPage).not.toContain('fotura-projetos-modo');
@@ -78,22 +80,22 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
   });
 
   test("home do projeto prioriza galerias e não duplica a lista dentro dos detalhes",()=>{
-    expect(workspace).toContain('aria-label="Resumo em números"');
+    expect(workspace).toContain("<Metrics>");
     expect(workspace).toContain('pw-project-info-title">Detalhes do projeto');
     expect(workspace).not.toContain('pw-project-info-gallery-list');
     expect(workspace.indexOf('id="pw-gallery-section"')).toBeLessThan(workspace.indexOf('className="pw-project-info pw-overview-card"'));
-    expect(workspace).toContain('data(galeriaPrincipal.criado_em)');
+    expect(workspace).toContain('data(p.criado_em)');
     expect(workspace).toContain('data(x.criado_em)');
     expect(workspaceCss).toContain('grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)');
   });
 
-  test("ícones com gradientes continuam usando os números reais",()=>{
-    expect(projectPage).toContain('<InternalMetricIcon name="projects"/>');
-    expect(projectPage).toContain('<InternalMetricIcon name="folders"/>');
-    expect(projectPage).toContain('<InternalMetricIcon name="photos"/>');
-    expect(clientsPage).toContain('<InternalMetricIcon name="clients"/>');
-    expect(salesPage).toContain('<InternalMetricIcon name="revenue"/>');
-    expect(salesPage).toContain('<InternalMetricIcon name="pending"/>');
+  test("métricas compartilhadas continuam usando os números reais",()=>{
+    expect(projectPage).toContain('<Metric value={projetos.length} label="Projetos"/>');
+    expect(projectPage).toContain('<Metric value={comPastas} label="Projetos com galerias"/>');
+    expect(projectPage).toContain('<Metric value={totalPastas} label="Galerias criadas"/>');
+    expect(clientsPage).toContain('<Metric value={clientes.length} label="Clientes cadastrados"/>');
+    expect(salesPage).toContain('<Metric value={dinheiro(receita)} label="Volume bruto pago"/>');
+    expect(salesPage).toContain('<Metric value={pendentes} label="Pagamentos pendentes"/>');
     expect(salesPage).toContain('dinheiro(receita)');
     expect(clientsPage).toContain('clientes.length');
     expect(layout).toContain('import "./internal-visual-system.css"');

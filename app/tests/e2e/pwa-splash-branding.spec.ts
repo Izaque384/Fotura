@@ -27,7 +27,7 @@ test("manifesto do PWA mantém cores e ícones da nova abertura", async () => {
   expect(manifest.icons.some((item: { src: string; sizes: string }) => item.sizes === "512x512" && item.src.startsWith("/fotura-pwa-"))).toBe(true);
 });
 
-test("dashboard usa o mesmo carregamento do restante do Fotura", async () => {
+test("dashboard mantém menu e carregamento local", async () => {
   const root = process.cwd();
   const tela = await fs.readFile(path.join(root, "app/components/FoturaLoadingScreen.tsx"), "utf8");
   const dashboard = await fs.readFile(path.join(root, "app/dashboard/loading.tsx"), "utf8");
@@ -35,5 +35,7 @@ test("dashboard usa o mesmo carregamento do restante do Fotura", async () => {
   expect(tela).toContain("#111222");
   expect(tela).toContain('url("/favicon.svg")');
   expect(tela).toContain("prefers-reduced-motion");
-  expect(dashboard).toContain("FoturaLoadingScreen");
+  expect(dashboard).toContain("<MenuFotografo/>");
+  expect(dashboard).toContain('<PanelLoading label="Carregando painel"/>');
+  expect(dashboard).not.toContain("<FoturaLoadingScreen");
 });

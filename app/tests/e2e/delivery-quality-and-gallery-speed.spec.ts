@@ -18,10 +18,13 @@ test("configurações preservam entrega original e permitem marca d’água nas 
   expect(file).toContain("watermarkUpdate(body)");
  }
  const ui=read("app/dashboard/projetos/[id]/page.tsx");
- expect(ui).toContain("Qualidade máxima · arquivos originais");
+ expect(ui).toContain("Download de originais");
  expect(ui).not.toContain("Web · 960 px");
  expect(ui).toContain("Proteger prévias com marca-d’água");
- expect(ui).toContain("Novo PIN");
+ expect(ui).toContain('label="Foto individual"');
+ expect(ui).toContain('label="Galeria em ZIP"');
+ // PINs previously configured are still enforced by the server.
+ expect(read("app/api/fotos/signed/route.ts")).toContain("g.download_pin_hash && !temAcessoDownload");
 });
 test("navegação usa thumbs progressivas sem baixar originais automaticamente",()=>{
  const viewer=read("app/g/[slug]/page.tsx");

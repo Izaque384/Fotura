@@ -78,8 +78,11 @@ test("verifica codec real H.264 e MP4 Fast Start, não só a extensão", () => {
 });
 
 test("abertura reaparece no link em cada visita, e permite voltar, avançar e pular", async ({ page }) => {
+  // Test navigation independently of automatic transitions under CPU load.
+  await page.clock.install({ time: new Date("2026-12-22T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-22T12:00:01Z"));
   await page.route("**/api/projeto/publico?**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(exemplo) }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   const tela = page.getByRole("dialog", { name: "Apresentação do projeto" });
   await expect(tela).toBeVisible();
   await expect(page.getByText("Alguns momentos merecem ser revividos.")).toBeVisible();
@@ -112,17 +115,22 @@ test("abertura reaparece no link em cada visita, e permite voltar, avançar e pu
   await page.mouse.click(direita, y);
   await expect(tela).toHaveCount(0);
   await expect(page.getByText("Escolha uma galeria")).toBeVisible();
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(tela).toBeVisible();
   await expect(tela.getByRole("heading", { name: exemplo.projeto.abertura.frase })).toBeVisible();
+  await page.clock.runFor(10_000);
+  await expect(tela.getByRole("heading", { name: exemplo.projeto.nome })).toBeVisible();
   await page.getByRole("button", { name: /Pular introdução/ }).click();
   await expect(page.getByText("Escolha uma galeria")).toBeVisible();
 });
 
 test("navegação por áreas funciona no viewport mobile e pelas setas do teclado", async ({ page }) => {
+  // Test navigation independently of automatic transitions under CPU load.
+  await page.clock.install({ time: new Date("2026-12-22T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-22T12:00:01Z"));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/projeto/publico?**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(exemplo) }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   const tela = page.getByRole("dialog", { name: "Apresentação do projeto" });
   await expect(tela).toBeVisible();
   await page.mouse.click(320, 430);
@@ -141,11 +149,14 @@ test("navegação por áreas funciona no viewport mobile e pelas setas do teclad
 });
 
 test("terceira cena sem descrição não usa texto genérico", async ({ page }) => {
+  // Test navigation independently of automatic transitions under CPU load.
+  await page.clock.install({ time: new Date("2026-12-22T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-22T12:00:01Z"));
   await page.route("**/api/projeto/publico?**", (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ...exemplo, projeto: { ...exemplo.projeto, descricao: "   " } }),
   }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   const tela = page.getByRole("dialog", { name: "Apresentação do projeto" });
   await expect(tela).toBeVisible();
   await page.keyboard.press("ArrowRight");
@@ -158,13 +169,16 @@ test("terceira cena sem descrição não usa texto genérico", async ({ page }) 
 });
 
 test("terceira cena suporta descrições extensas sem cortar texto", async ({ page }) => {
+  // Test navigation independently of automatic transitions under CPU load.
+  await page.clock.install({ time: new Date("2026-12-22T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-22T12:00:01Z"));
   const descricaoLonga = "Descrição personalizada para o cliente. ".repeat(14).trim();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/projeto/publico?**", (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ...exemplo, projeto: { ...exemplo.projeto, descricao: descricaoLonga } }),
   }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("dialog", { name: "Apresentação do projeto" })).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
@@ -175,13 +189,16 @@ test("terceira cena suporta descrições extensas sem cortar texto", async ({ pa
 });
 
 test("descrição da abertura usa tipografia editorial leve no iPhone sem alterar os títulos", async ({ page }) => {
+  // Test navigation independently of automatic transitions under CPU load.
+  await page.clock.install({ time: new Date("2026-12-22T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-22T12:00:01Z"));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/projeto/publico?**", (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ...exemplo, projeto: { ...exemplo.projeto,
       descricao: "Uma história de amor, encontros e instantes que merecem ser lembrados por muitos anos." } }),
   }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   const tela = page.getByRole("dialog", { name: "Apresentação do projeto" });
   await expect(tela).toBeVisible();
   await expect(tela.locator(".fci-title")).toHaveCSS("font-family", /Sora/i);
@@ -203,7 +220,7 @@ test("cabe nome completo do estúdio no topo mobile e botão pular é discreto",
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ...exemplo, perfil: { ...exemplo.perfil, nome: nomeEstudio } }),
   }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   const tela = page.getByRole("dialog", { name: "Apresentação do projeto" });
   await expect(tela).toBeVisible();
   const estudio = tela.locator(".fci-studio");
@@ -228,7 +245,7 @@ test("projeto protegido não exibe fotos da introdução antes de desbloquear", 
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ...exemplo, projeto: { ...exemplo.projeto, temSenha: true, desbloqueado: false, abertura: { ...exemplo.projeto.abertura, ativo: false, fotos: [] } }, pastas: [] }),
   }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   await expect(page.getByText("PROJETO PROTEGIDO")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Apresentação do projeto" })).toHaveCount(0);
 });
@@ -238,7 +255,7 @@ test("projeto sem abertura continua indo diretamente para as galerias", async ({
     status: 200, contentType: "application/json",
     body: JSON.stringify({ ...exemplo, projeto: { ...exemplo.projeto, abertura: { ...exemplo.projeto.abertura, ativo: false } } }),
   }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("dialog", { name: "Apresentação do projeto" })).toHaveCount(0);
   await expect(page.getByText("Escolha uma galeria")).toBeVisible();
 });
@@ -421,11 +438,22 @@ test("iPhone sem botão: toque na própria abertura recupera vídeo com autoplay
 });
 
 test("movimento reduzido e economia de rede não impedem a tentativa do MP4", async ({ page }) => {
+  // Control playback independently of the browser's codecs and the 12s buffering watchdog.
+  await page.clock.install({ time: new Date("2026-12-22T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-22T12:00:01Z"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "connection", {
       configurable: true, value: { saveData: true, effectiveType: "3g" },
     });
+    Object.defineProperty(HTMLMediaElement.prototype, "paused", {
+      configurable: true, get: () => true,
+    });
+    HTMLMediaElement.prototype.play = function () {
+      this.setAttribute("data-play-attempted", "true");
+      this.dispatchEvent(new Event("playing"));
+      return Promise.resolve();
+    };
   });
   await page.route("**/cinematic.mp4?**", async () => {});
   await page.route("**/api/projeto/publico?**", (route) => route.fulfill({
@@ -438,11 +466,15 @@ test("movimento reduzido e economia de rede não impedem a tentativa do MP4", as
       } },
     }),
   }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   const tela = page.getByRole("dialog", { name: "Apresentação do projeto" });
   await expect(tela).toBeVisible();
-  await expect(tela.locator(".fci-video")).toHaveCount(1);
-  await expect(tela.locator(".fci-video")).toHaveCSS("opacity", "1");
+  const video = tela.locator(".fci-video");
+  await expect(video).toHaveCount(1);
+  await page.bringToFront();
+  await video.dispatchEvent("canplay");
+  await expect(video).toHaveAttribute("data-play-attempted", "true");
+  await expect(video).toHaveCSS("opacity", "1");
   await expect(tela.locator(".fci-images img")).toHaveCount(0);
   await page.keyboard.press("ArrowRight");
   await expect(tela.getByRole("heading", { name: exemplo.projeto.nome })).toBeVisible();
@@ -482,8 +514,10 @@ test("exclusão definitiva limpa vídeos e o limite do plano os contabiliza", ()
 
 
 test("as três cenas não exibem rótulos decorativos da abertura", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-22T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-12-22T12:00:01Z"));
   await page.route("**/api/projeto/publico?**", route => route.fulfill({ json: exemplo }));
-  await page.goto("/p/casamento-ana-pedro-1e86ef4c");
+  await page.goto("/p/casamento-ana-pedro-1e86ef4c", { waitUntil: "domcontentloaded" });
   const tela=page.getByRole("dialog",{name:"Apresentação do projeto"});
   await expect(tela).toBeVisible();
   for (let etapa=0; etapa<3; etapa++) {

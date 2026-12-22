@@ -73,7 +73,8 @@ test.describe("Fotura design system",()=>{
     expect(confirm).toContain("var(--ft-backdrop)");
     expect(selecao).toContain("var(--ft-shadow-modal)");
     expect(selecao).toContain("var(--ft-border)");
-    expect(delivery).toContain("var(--ft-app-bg)");
+    expect(delivery).toContain('className="delivery-page mf-shift"');
+    expect(read("app/globals.css")).toContain("background:var(--ft-app-bg)!important");
   });
   test("Projetos e workspace compartilham o mesmo fundo pelo shell autenticado",()=>{
     const css=read("app/globals.css");

@@ -83,7 +83,7 @@ test.describe("contrato de planos e armazenamento", () => {
   test("entitlement de e-mail, franquia visível e retorno ao grátis", () => {
     const send=fs.readFileSync(path.join(process.cwd(),"app","api","galeria","enviar","route.ts"),"utf8");
     const deliver=fs.readFileSync(path.join(process.cwd(),"app","api","galeria","entrega","route.ts"),"utf8");
-    const page=fs.readFileSync(path.join(process.cwd(),"app","dashboard","assinatura","page.tsx"),"utf8");
+    const page=fs.readFileSync(path.join(process.cwd(),"app","dashboard","assinatura","BillingPanel.tsx"),"utf8");
     const sql=fs.readFileSync(path.join(process.cwd(),"..","supabase","migrations","20261019221000_align_plan_limits_and_free_fallback.sql"),"utf8");
     expect(send).toContain("planoEfetivoAssinatura(assinatura).recursos.envioEmail");
     expect(deliver).toContain("emailPermitido && !clienteNotificado");

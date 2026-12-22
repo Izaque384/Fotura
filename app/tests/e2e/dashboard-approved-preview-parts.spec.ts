@@ -14,7 +14,7 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     expect(dashboard).toContain('className="dash mf-shift ft-overview-premium"');
     expect(dashboard).toContain("<MenuFotografo />");
     expect(dashboard).toContain("<StorageUsageIndicator/>");
-    expect(dashboard).toContain("<DashboardActionCenter />");
+    expect(dashboard).toMatch(/<DashboardActionCenter\s+waiting=/);
     expect(dashboard).toContain("calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos)");
     expect(dashboard).toContain("setVisaoGraficos(\"pastas\")");
     const tools=readFileSync("app/StudioTools.tsx","utf8");
@@ -23,9 +23,10 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     expect(tools).toContain("onClick={marcarNotificacoesComoLidas}");
     expect(dashboard).toContain("onClick={() => router.push(\"/dashboard/projetos?novo=1\")}");
     expect(board).toContain("<Picture url={p.capaUrl}");
-    expect(dashboard).toContain("g.capaUrl ? <img");
+    expect(board).toContain("function Picture(");
+    expect(board).toContain("<Picture url={folder.capaUrl}");
     expect(board).toContain("onClick={() => go(p.path)}");
-    expect(board).toContain('path: "/dashboard/projetos/" + p.id');
+    expect(board).toContain('path: pix ? pendingSalesPath : "/dashboard/projetos/" + p.id');
     expect(dashboard).not.toContain("Estúdio Aurora");
     expect(dashboard).not.toContain("Dados ilustrativos");
     expect(dashboard).not.toContain("Seu trabalho, em números.");
@@ -39,14 +40,15 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     const portfolio = readFileSync("app/dashboard/portfolio/page.tsx", "utf8");
     const profile = readFileSync("app/perfil/page.tsx", "utf8");
     const account = sidebar.slice(sidebar.indexOf("const itensSecundarios"), sidebar.indexOf("function navegar"));
-    expect([...account.matchAll(/rota: "([^"]+)"/g)].map(m => m[1])).toEqual(["/perfil","/configuracoes","/ajuda"]);
+    expect([...account.matchAll(/rota: "([^"]+)"/g)].map(m => m[1])).toEqual(["/perfil","/configuracoes","/configuracoes?aba=planos","/ajuda"]);
     for (const route of ["/dashboard","/dashboard/clientes","/dashboard/projetos","/dashboard/atividade","/dashboard/vendas","/dashboard/portfolio"])
       expect(sidebar).toContain(`rota: "${route}"`);
     expect(sidebar).toContain('body?.admin === true && body.papel === "owner"');
     expect(sidebar.slice(sidebar.indexOf("<nav"), sidebar.indexOf("</nav>"))).not.toContain("/admin");
     expect(sidebar.slice(sidebar.indexOf('className="sn-tools"'), sidebar.indexOf('className="sn-profile"'))).toMatch(/admin &&[\s\S]*router\.push\("\/admin"\)/);
-    expect(settings).toContain("onClick={sair}");
-    expect(settings).toContain('href="?aba=planos"');
+    expect(sidebar).toContain("supabase.auth.signOut()");
+    expect(settings).toContain('useSearchParams().get("aba") === "planos"');
+    expect(settings).toContain("<BillingPanel/>");
     expect(profile).not.toContain("<PortfolioEditor");
     expect(portfolio).toContain("<PortfolioEditor standalone");
     expect(sidebar).toContain('aria-current={appPathname===item.rota?"page":undefined}');
@@ -59,7 +61,7 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
   test("armazenamento usa dados reais e mantém o clique no plano", () => {
     expect(usage).toContain('fetch("/api/billing/usage"');
     expect(usage).toContain('className={`storage-usage${alerta');
-    expect(usage).toContain("formatarUso(usadoBytes)");
+    expect(usage).toContain("formatSize(usadoBytes)");
     expect(usage).toContain("onClick={() => router.push(\"/configuracoes?aba=planos\")}");
     expect(usage).toContain("${percentual}% de ${limiteGb} GB");
   });

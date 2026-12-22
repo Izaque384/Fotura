@@ -21,6 +21,10 @@ const payload = {
 
 test("carregamento público é minimalista, responsivo e não depende de fotos privadas", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  const mediaRequests: string[] = [];
+  page.on("request", request => {
+    if (/\/api\/fotos\/(signed|preview)/.test(request.url())) mediaRequests.push(request.url());
+  });
   let releaseResponse: () => void = () => {};
   const heldResponse = new Promise<void>((resolve) => { releaseResponse = resolve; });
   await page.route("**/api/projeto/publico?**", async (route) => {
@@ -31,22 +35,18 @@ test("carregamento público é minimalista, responsivo e não depende de fotos p
   });
 
   await page.goto("/p/ensaio-1e86ef4c", { waitUntil: "domcontentloaded" });
-  const status = page.getByRole("status", { name: "Carregando projeto fotográfico" });
+  const status = page.getByRole("status", { name: "Carregando fotografias" });
   try {
     await expect(status).toBeVisible();
-    await expect(status.getByText("Cada momento merece ser revivido.")).toHaveCount(0);
-    await expect(status.getByText("Preparando suas fotos…")).toBeVisible();
-    await expect(status.getByText("FOTURA", { exact: true })).toBeVisible();
-    await expect(status.locator(".fpl-symbol")).toBeVisible();
-    await expect(status.locator(".fpl-footnote, .fpl-ambient, .fpl-mark-glow, .fpl-rule")).toHaveCount(0);
-    await expect(status.locator(".fpl-progress span")).toHaveCount(1);
-    await expect(status).toHaveCSS("background-color", "rgb(246, 247, 251)");
+    await expect(status).toHaveAttribute("aria-busy", "true");
+    await expect(status.locator("img, video")).toHaveCount(0);
+    expect(mediaRequests).toEqual([]);
+    await expect(status.locator("[aria-hidden=true]").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(status.locator(".fpl-progress span")).toHaveCSS("animation-name", "none");
+    expect(await status.evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(status).toBeVisible();
-    await expect(status.getByText("Preparando suas fotos…")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   } finally {
     // Release only *after* verifying all loading screen details.
@@ -57,8 +57,7 @@ test("carregamento público é minimalista, responsivo e não depende de fotos p
 });
 
 test("recurso respeita redução de movimento e não adiciona atrasos artificiais", () => {
-  expect(arquivo).toContain("prefers-reduced-motion: reduce");
-  expect(arquivo).toContain('url("/favicon.svg")');
+  expect(arquivo).not.toMatch(/animation|<img|<video/);
   expect(arquivo).not.toContain("setTimeout");
   expect(arquivo).not.toContain("setInterval");
   const publicPage = fs.readFileSync("app/p/[slug]/page.tsx", "utf8");

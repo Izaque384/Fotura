@@ -75,7 +75,7 @@ for (const width of [390, 1440])
         writes.push(r.request().postDataJSON().fotos);
         return r.fulfill({ json: { ok: true } });
       });
-      await page.goto("/g/" + id);
+      await page.goto("/g/" + id, { waitUntil: "domcontentloaded" });
       const click = (name: string) =>
         page.getByRole("button", { name, exact: true }).click();
       await click("Ampliar foto 01");
@@ -106,7 +106,7 @@ for (const width of [390, 1440])
           ),
         ),
       ).toBe(false);
-      await page.reload();
+      await page.reload({ waitUntil: "domcontentloaded" });
       await expect(
         page.getByRole("button", { name: "Ampliar foto 01" }),
       ).toBeVisible();

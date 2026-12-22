@@ -31,7 +31,7 @@ test.describe("Fotura: UX dos projetos",()=>{
  });
  test("novas pastas herdam o modelo e alterações do projeto são sincronizadas",()=>{
   const api=read("app/api/projeto/workspace/route.ts");
-  for(const key of ["prova: p.prova","download_tamanho: p.download_tamanho","watermark_ativo: p.watermark_ativo","const atualizarPastas = Object.fromEntries","if (compartilhados.error)","if (provasAbertas.error)"])expect(api).toContain(key);
+  for(const key of ["prova: p.prova",'download_tamanho: "original"',"watermark_ativo: p.watermark_ativo","const atualizarPastas = Object.fromEntries","if (compartilhados.error)","if (provasAbertas.error)"])expect(api).toContain(key);
  });
  test("compartilhamento revisa o acesso antes de enviar o link",()=>{
   const codigo=read("app/dashboard/ProjectShareCenter.tsx");
@@ -47,15 +47,15 @@ test.describe("Fotura: UX dos projetos",()=>{
  test("contagem do workspace inclui mídia final do R2 e não anuncia galeria entregue como vazia",()=>{
   const api=read("app/api/projeto/workspace/route.ts");
   const pagina=read("app/dashboard/projetos/[id]/page.tsx");
-  const contador=api.split("async function contarFotos(")[1]?.split("async function urlCapa(")[0]??"";
-  expect(contador).toContain("listarCatalogoGaleriaHibrido");
-  expect(contador).not.toContain('supabase.rpc("listar_fotos_galeria_storage"');
-  expect(contador).toContain("if (error || !data) throw");
+  const catalog = read("lib/gallery-media-catalog.ts");
+  expect(api).toContain("resumoCatalogoAtivo(supabase, user.id");
+  expect(catalog).toContain("variantePublicaDaGaleria(db, gallery)");
+  expect(catalog).toContain("listarCatalogoGaleriaHibrido(db, userId, gallery.id, variant)");
+  expect(catalog).not.toContain('supabase.rpc("listar_fotos_galeria_storage"');
+  expect(catalog).toContain("if (error || !data) throw");
   expect(api).toContain("project.workspace.photo_count");
-  const proximoPasso=pagina.split("const proximoPasso =")[1]?.split("function irParaGalerias()")[0]??"";
-  expect(proximoPasso.indexOf("entregues===dados.pastas.length")).toBeGreaterThanOrEqual(0);
-  expect(proximoPasso.indexOf("entregues===dados.pastas.length")).toBeLessThan(proximoPasso.indexOf("totalFotos===0"));
-  expect(pagina).toContain('galeriaPrincipal?.etapa==="entrega"?"Sua galeria foi entregue"');
-  expect(pagina).toContain('galeriaPrincipal.etapa==="entrega"?"· Entrega publicada"');
+  expect(pagina).toContain('dados.pastas.every(x=>x.etapa==="entrega")?"Entregue"');
+  expect(pagina).toContain('value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais"');
+  expect(pagina).toContain('x.etapa==="entrega"?"Fotos finais publicadas"');
  });
 });

@@ -11,7 +11,7 @@ test("seletor de capa mostra o catálogo final R2 em galerias com entrega public
   expect(picker).toContain("capaPasta=");
   expect(picker).toContain("setFotosCapa((d.fotos??[])");
   expect(picker).toContain("capaArquivo:foto.nome");
-  expect(api).toContain('.select("id,etapa,prova,entrega_publicada_em").eq("id", capaPasta)');
+  expect(api).toContain('.select("id,etapa,prova,entrega_publicada_em,ordem_fotos,sequencia_principal,sequencia_entrega").eq("id", capaPasta)');
   expect(api).toContain("variante = await variantePublicaDaGaleria(supabase, pasta)");
   expect(api).toContain('listarCatalogoGaleriaHibrido(supabase, user.id, capaPasta, variante)');
   expect(api).toContain('variante === "entrega" ? "/entrega" : ""');
@@ -60,6 +60,10 @@ test("mesma foto escolhida aparece no workspace, página pública, painel e prev
 test("contagem da galeria segue a entrega final após publicação", () => {
   const api = read("app/api/projeto/workspace/route.ts");
   expect(api).toContain("const variante = await variantePublicaDaGaleria(supabase, pasta)");
-  expect(api).toContain("listarCatalogoGaleriaHibrido(supabase, userId, pasta.id, variante)");
-  expect(api).toContain("if (error || !data) throw");
+  const catalog = read("lib/gallery-media-catalog.ts");
+  expect(api).toContain("resumoCatalogoAtivo(supabase, user.id");
+  expect(catalog).toContain("variantePublicaDaGaleria(db, gallery)");
+  expect(catalog).toContain("listarCatalogoGaleriaHibrido(db, userId, gallery.id, variant)");
+  expect(catalog).toContain("if (error || !data) throw");
+  expect(catalog).toContain("qtd: data.length");
 });

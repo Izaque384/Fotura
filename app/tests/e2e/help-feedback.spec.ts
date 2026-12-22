@@ -9,11 +9,11 @@ test.describe("ajuda e feedback", () => {
   test("área voluntária reúne ajuda, problemas, sugestões e feedback sem pop-ups", () => {
     const page = read("app/ajuda/page.tsx");
     expect(page).toContain('StudioHeader title="Ajuda e feedback"');
-    expect(page).toContain("Reportar problema");
-    expect(page).toContain("Enviar sugestão");
-    expect(page).toContain("Dar feedback");
-    expect(page).toContain("Screenshot opcional");
-    expect(page).toContain("Canal voluntário");
+    expect(page).toContain('problema: { titulo: "Problema"');
+    expect(page).toContain('sugestao: { titulo: "Sugestão"');
+    expect(page).toContain('feedback: { titulo: "Feedback"');
+    expect(page).toContain("Captura de tela opcional");
+    expect(page).toContain("Contexto técnico da página incluído automaticamente");
     expect(page).not.toContain("window.alert");
     expect(page).not.toContain("setTimeout(() => set");
   });

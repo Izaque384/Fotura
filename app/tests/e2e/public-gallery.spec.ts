@@ -15,6 +15,8 @@ test("cliente seleciona, comenta e finaliza uma prova", async ({ page }) => {
           titulo: "Ensaio E2E",
           capa: null,
           prova: true,
+          etapa: "prova",
+          entregaPublicadaEm: null,
           limite: 2,
           prazo: null,
           linkAte: null,
@@ -52,20 +54,26 @@ test("cliente seleciona, comenta e finaliza uma prova", async ({ page }) => {
     });
   });
 
+  await page.route("**/api/fotos/preview?**", route => {
+    const name=new URL(route.request().url()).searchParams.get("arquivo");
+    return route.fulfill({contentType:"image/svg+xml",body:decodeURIComponent(foto(name||"Foto").split(",")[1])});
+  });
+  await page.route("**/api/analytics/event", route=>route.fulfill({json:{ok:true}}));
+
   await page.route("**/api/galeria/selecao", async (route) => {
     const body = route.request().postDataJSON() as { fotos: string[]; finalizada: boolean; comentarios: Record<string, string> };
     salvamentos.push(body);
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
   });
 
-  await page.goto("/g/00000000-0000-4000-8000-000000000001");
+  await page.goto("/g/00000000-0000-4000-8000-000000000001", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Ensaio E2E" })).toBeVisible();
   await expect(page.getByText("2 fotos")).toBeVisible();
-  await expect(page.locator(".gc-grid-col")).toHaveCount(4);
+  await expect(page.locator(".gc-grid .gc-card")).toHaveCount(2);
   await expect(page.locator(".gc-grid-img").first()).toHaveAttribute("loading", "eager");
 
   const cards = page.locator(".gc-card");
-  await cards.nth(0).getByRole("button", { name: "Selecionar" }).click();
+  await cards.nth(0).getByRole("button", { name: "Selecionar foto 01", exact: true }).click();
   await expect(page.getByText("1 de 2 incluídas")).toBeVisible();
 
   await cards.nth(0).locator("img").click();
@@ -76,7 +84,7 @@ test("cliente seleciona, comenta e finaliza uma prova", async ({ page }) => {
   await page.getByRole("button",{name:"Fechar foto"}).click();
   await expect(page.locator(".gc-lightbox")).toHaveCount(0);
 
-  await cards.nth(1).getByRole("button", { name: "Selecionar" }).click();
+  await cards.nth(1).getByRole("button", { name: "Selecionar foto 02", exact: true }).click();
   await expect(page.getByText("2 de 2 incluídas")).toBeVisible();
 
   await page.getByRole("button", { name: "Revisar seleção" }).click();
@@ -759,7 +767,7 @@ test("tutorial do projeto ensina apenas seletor e download em lote", async ({ pa
   await expect(tutorial).toHaveCount(0);
 });
 
-test("masonry mantém todas as colunas ocupadas quando há fotos suficientes", async ({ page }) => {
+test("grade mantém todas as fotos na ordem, sem células vazias, inclusive na última linha", async ({ page }) => {
   await page.route("**/api/galeria/publica**", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({
@@ -775,7 +783,7 @@ test("masonry mantém todas as colunas ocupadas quando há fotos suficientes", a
   await page.route("**/api/fotos/signed**", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({
-      fotos: Array.from({ length: 8 }, (_, i) => ({
+      fotos: Array.from({ length: 9 }, (_, i) => ({
         nome: `foto-${i}.jpg`, url: foto(`Foto ${i}`), thumb: foto(`Foto ${i}`),
         largura: i % 3 === 0 ? 800 : 1200, altura: i % 3 === 0 ? 1200 : 800,
       })),
@@ -785,8 +793,11 @@ test("masonry mantém todas as colunas ocupadas quando há fotos suficientes", a
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/g/66666666-6666-4666-8666-666666666666");
-  await expect(page.locator(".gc-grid-col")).toHaveCount(4);
-  for (let i = 0; i < 4; i++) await expect(page.locator(".gc-grid-col").nth(i).locator(".gc-card")).not.toHaveCount(0);
+  const cards=page.locator(".gc-grid .gc-card");
+  await expect(cards).toHaveCount(9);
+  await expect(page.locator(".gc-row")).toHaveCount(3);
+  await expect(page.locator(".gc-row").last().locator(".gc-card")).toHaveCount(1);
+  for(let i=0;i<9;i++) await expect(cards.nth(i).getByRole("button",{name:`Ampliar foto ${String(i+1).padStart(2,"0")}`})).toBeVisible();
 });
 
 

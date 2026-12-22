@@ -81,8 +81,8 @@ test("painel assina capas R2 por rota autenticada e mantém capa do projeto como
   expect(page).toContain('Authorization:`Bearer ${token}`');
   expect(page).toContain("caminhosProjetos");
   expect(page).toContain('"/api/dashboard/covers"');
-  expect(page).toContain("resumoPorId.set(id,cover.name)");
-  expect(page).toContain("mapaUrls.set(`${uid}/${id}/thumbs/${cover.name}`,cover.url)");
+  expect(page).toContain("counts.set(id,cover.count)");
+  expect(page).toContain("capasGalerias.set(id,cover.url)");
   expect(page).not.toContain("caminhosLegados");
   expect(page).not.toContain("supabase.storage");
   expect(page).toContain("projetosBase.find(p=>p.id===g.projeto_id");

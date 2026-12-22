@@ -180,7 +180,7 @@ test("miniaturas novas e previews retina respeitam a privacidade das galerias", 
   expect(galeria).toContain('src={fonteGrade(f,slug,qualidadeMobile,i)}');
   expect(preview).toContain("variantePublicaDaGaleria(db,galeria)");
   expect(preview).toContain('downloadPrivateMediaBlob(db,"fotos",base+"/thumbs/"+arquivo)');
-  expect(preview).toContain("temAcessoGaleria(req,galeriaId)");
+  expect(preview).toContain("gallerySession(req, db, galeriaId, galeria.projeto_id)");
   expect(preview).toContain("dataCalendarioExpirada(galeria.link_ate");
   expect(preview).toContain('downloadPrivateMediaBlob(db,"fotos",path)');
   expect(preview).toContain("withoutEnlargement:true");
@@ -243,16 +243,20 @@ test("download mostra progresso e confirmação ao iniciar transferência",async
   await page.setViewportSize({width:390,height:844});
   await abrirGaleria(page);
   await page.route("**/api/fotura-e2e-original-download",route=>route.fulfill({status:200,contentType:"image/jpeg",body:"fotura-test-image-bytes"}));
+  let release:()=>void=()=>{};
+  const held=new Promise<void>(resolve=>{release=resolve});
   await page.route("**/api/galeria/download?**",async route=>{
-    await new Promise(resolve=>setTimeout(resolve,350));
+    await held;
     await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({url:"/api/fotura-e2e-original-download"})});
   });
   await page.locator(".gc-grid-img").first().click();
   const button=page.locator(".gc-lightbox [data-state]");
   await button.click();
-  await expect(button).toHaveAttribute("data-state","baixando");
-  await expect(button).toBeDisabled();
-  await expect(button.locator(".gc-download-spinner")).toBeVisible();
+  try {
+    await expect(button).toHaveAttribute("data-state","baixando");
+    await expect(button).toBeDisabled();
+    await expect(button.locator(".gc-download-spinner")).toBeVisible();
+  } finally { release(); }
   await expect(button).toHaveAttribute("data-state","iniciado");
   await expect(button.locator(".gc-download-confirm")).toBeVisible();
   await expect(button).toHaveAttribute("data-state","idle",{timeout:5000});
