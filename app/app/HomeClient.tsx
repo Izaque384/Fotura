@@ -280,6 +280,7 @@ function DemoScreen({ etapa }: { etapa: number }) {
 export default function Home({ initialCurrency, videoAsPageBackground = false, suppressLandingAnalytics = false }: { initialCurrency: PricingCurrency; videoAsPageBackground?: boolean; suppressLandingAnalytics?: boolean }) {
   const { locale, t } = useI18n();
   const supabase = useMemo(() => createClient(), []);
+  const [fromGallery,setFromGallery]=useState(false);
   const [logado, setLogado] = useState(false);
   const [etapaAtiva, setEtapaAtiva] = useState(0);
 
@@ -294,6 +295,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
   useEffect(() => {
     // A prévia não contamina as métricas reais; o site público continua registrando visitas.
     if (suppressLandingAnalytics) return;
+    setFromGallery(new URLSearchParams(window.location.search).get("utm_source")==="galeria");
     registrarEventoProduto("landing_view", {
       rota: "/",
       detalhes: utmAtual(),
@@ -321,7 +323,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
   }
 
   const footerText = footerCopy[locale];
-  const destinoPrincipal = withLocalePath(logado ? "/dashboard" : "/login?modo=cadastro", locale);
+  const destinoPrincipal = withLocalePath(logado ? "/dashboard" : "/login?modo=cadastro"+(fromGallery?"&utm_source=galeria":""), locale);
   const destinoLogin = withLocalePath(logado ? "/dashboard" : "/login", locale);
 
   return (

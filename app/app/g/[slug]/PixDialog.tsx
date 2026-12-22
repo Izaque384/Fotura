@@ -29,7 +29,7 @@ export function PixDialog({order,studio,action}:{order:NonNullable<Meta["pix"]>;
       <p>O fotógrafo confere o recebimento em até 1 dia útil. Após a aprovação, as extras ficam disponíveis para download quando ele publicar as fotos finais.</p>
       {expired?<><p>Pedido expirado. Não use este código. Se já pagou, fale com o fotógrafo.</p><button onClick={()=>location.reload()}>Voltar à galeria</button></>:<>
         <QRCodeSVG value={order.pix_codigo} size={210} marginSize={4} style={{margin:"auto",display:"block",maxWidth:"100%",height:"auto"}}/>
-        <p>Use até {new Date(order.expira_em).toLocaleString("pt-BR")}. Depois, descarte o código.</p>
+        <p>Válido por 24 horas a partir da emissão. Use até {new Date(order.expira_em).toLocaleString("pt-BR")}. Depois, descarte o código.</p>
         <textarea readOnly aria-label="PIX copia e cola" style={{width:"100%"}} value={order.pix_codigo} onFocus={e=>e.target.select()}/>
         <button onClick={async()=>{try{await navigator.clipboard.writeText(order.pix_codigo);setNote("Código copiado.")}catch{setNote("Selecione e copie o código acima.")}}}>Copiar código PIX</button>
         <button className={css.primary} disabled={busy} onClick={()=>void send("informar")}>Já paguei</button>

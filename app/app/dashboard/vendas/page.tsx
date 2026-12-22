@@ -170,10 +170,10 @@ export default function VendasPage(){
   const [days,period]=useState(0);
   const termo=busca.trim().toLocaleLowerCase("pt-BR");
   const lista=vendas.filter(v=>(!days||Date.parse(v.pago_em||v.criado_em)>=Date.now()-days*86400000)&&(filtro==="todas"||v.status===filtro)&&(!termo||(titulos[v.galeria]||"Galeria").toLocaleLowerCase("pt-BR").includes(termo)));
-  const pagas=lista.filter(v=>v.status==="pago");
+  const pagas=vendas.filter(v=>v.status==="pago");
   const receita=pagas.reduce((s,v)=>s+v.valor_total_centavos,0);
   const fotos=pagas.reduce((s,v)=>s+v.qtd_extras,0);
-  const pendentes=lista.filter(v=>v.status==="pendente").length;
+  const pendentes=vendas.filter(v=>v.status==="pendente").length;
 
 
   return <main className="sales-page mf-shift" data-studio="sales">
@@ -202,6 +202,7 @@ export default function VendasPage(){
         </div>
         <div className="sales-note">Confira o PIX no seu banco antes de aprovar.</div>
       </div>
+      <p className="sales-small">{vendas.length===200?"Resumo dos 200 pedidos mais recentes":"Resumo geral"} · Os filtros afetam apenas a lista.</p>
       <Metrics loading={carregando}>
           <Metric value={dinheiro(receita)} label="Volume bruto pago"/>
           <Metric value={pagas.length} label="Vendas confirmadas"/>

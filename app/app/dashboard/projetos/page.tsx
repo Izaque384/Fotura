@@ -1,4 +1,5 @@
 "use client";
+import { usePendingPix, pendingSalesPath } from "../usePendingPix";
 
 import { resumoFotosProjeto } from "../presentation";
 import {PanelLoading} from "../../components/PanelKit";
@@ -17,7 +18,7 @@ import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, FolderIcon as Fo
 import { createClient } from "../../../lib/supabase-client";
 import { type ModeloProjeto } from "../../../lib/project-templates";
 
-type Projeto={id:string;modelo:ModeloProjeto|null;prova:boolean;nome:string;descricao:string|null;cliente_id:string|null;slug:string|null;capa_galeria_id:string|null;capa_arquivo:string|null;criado_em:string;atualizado_em:string;capaUrl?:string;reserva?:string;quantidade?:string};
+type Projeto={id:string;modelo:ModeloProjeto|null;prova:boolean;nome:string;descricao:string|null;cliente_id:string|null;slug:string|null;capa_galeria_id:string|null;capa_arquivo:string|null;criado_em:string;atualizado_em:string;capaUrl?:string;reservas?:string[];quantidade?:string};
 type Pasta={id:string;titulo:string;projeto_id:string|null;cliente_id:string|null;etapa:string;criado_em:string};
 type Cliente={id:string;nome:string;avatar_path:string|null};
 type Filtro="todos"|"sem_pastas"|"modelo_selecao"|"modelo_entrega"|"modelo_pastas"|"aguardando"|"selecao"|"preparando"|"entregue";
@@ -34,11 +35,24 @@ function statusProjeto(ps:Pasta[],prova:boolean,modelo?:ModeloProjeto|null):{fil
 }
 
 
-function FolderIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.3A2.3 2.3 0 0 1 5.8 5h4l1.8 2h6.6a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3H5.8a2.3 2.3 0 0 1-2.3-2.3Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>}
+function ProjectCover({project,index}:{project:Projeto;index:number}){
+ const [attempt,setAttempt]=useState(0);
+ const [loaded,setLoaded]=useState("");
+ const sources=[...new Set([project.capaUrl,...(project.reservas??[])].filter(Boolean))];
+ const src=sources[attempt];
+ const loading=project.reservas===undefined || Boolean(src&&src!==loaded);
+ return <div className="project-cover" aria-busy={loading}>
+   {loading&&<span aria-hidden="true" className="project-skeleton"/>}
+   {src?<img key={src} src={src} alt="" loading={index<6?"eager":"lazy"} fetchPriority={index<3?"high":"auto"}
+      decoding="async" style={{opacity:loaded===src?1:0}} onLoad={()=>setLoaded(src)} onError={()=>setAttempt(i=>i+1)}/>
+     :!loading&&<ImageIcon size={21}/>}
+ </div>
+}
 function dataCurta(v:string){const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric"}).format(d)}
 
 export default function ProjetosPage(){
  const router=useRouter(),supabase=useMemo(()=>createClient(),[]);
+ const pixLabel=usePendingPix();
  const[uid,setUid]=useState(""),[projetos,setProjetos]=useState<Projeto[]>([]),[pastas,setPastas]=useState<Pasta[]>([]),[clientes,setClientes]=useState<Cliente[]>([]),[carregando,setCarregando]=useState(true);
  const[busca,setBusca]=useState(""),[filtro,setFiltro]=useState<Filtro>("todos"),[filtroAberto,setFiltroAberto]=useState(false);
  const[etapaCriacao,setEtapaCriacao]=useState<"fluxo"|"estrutura">("fluxo"),[fluxoProjeto,setFluxoProjeto]=useState<FluxoProjeto|null>(null),[estruturaProjeto,setEstruturaProjeto]=useState<EstruturaProjeto|null>(null);
@@ -67,7 +81,24 @@ export default function ProjetosPage(){
   const mapa=new Map<string,string>();
   const {data:session}=await supabase.auth.getSession();
   const access=session.session?.access_token;
-  const obterReservas=access?fetch("/api/dashboard/covers",{headers:{Authorization:"Bearer "+access},cache:"no-store"}).then(async r=>r.ok?(await r.json()).covers:{}).catch(()=>({})):{};
+  type Cover={url:string;fallback?:string;count:number};
+  async function loadCovers():Promise<Record<string,Cover>>{
+    if(!access)return {};
+    let covers:Record<string,Cover>={};
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const response=await fetch("/api/dashboard/covers",{headers:{Authorization:"Bearer "+access},cache:"no-store"});
+        if(!response.ok)continue;
+        const result=await response.json();
+        covers={...covers,...result.covers};
+        if(!result.incomplete && !Object.values(covers).some(c=>c.count>0&&!c.url))return covers;
+      }catch{ /* Mantém as capas já carregadas na primeira tentativa. */ }
+    }
+    setAvisoErro(true);setAviso("Algumas capas não carregaram. Tente novamente.");
+    return covers;
+  }
+  const obterReservas=loadCovers();
+  try{
   if(access){
    for(let i=0;i<thumbs.length;i+=200){
     const response=await fetch("/api/projetos/preview-urls",{
@@ -79,12 +110,13 @@ export default function ProjetosPage(){
     for(const [path,url] of Object.entries(signed.urls??{}))mapa.set(path,url);
    }
   }
-  const reservas:Record<string,{url:string;count:number}>=await obterReservas;
+  }catch{setAvisoErro(true);setAviso("Falha ao carregar as capas escolhidas. Exibindo as disponíveis.")}
+  const reservas=await obterReservas;
   setProjetos(lista.map(x=>{
     const pastas=(g.data??[]).filter(f=>f.projeto_id===x.id);
     const {count,unit}=resumoFotosProjeto(pastas.map(f=>({etapa:f.etapa,count:reservas[f.id]?.count})));
     return {...x,quantidade:count===null?undefined:`${count} ${unit}`,
-      reserva:pastas.map(f=>reservas[f.id]?.url).find(Boolean),
+      reservas:pastas.flatMap(f=>[reservas[f.id]?.url,reservas[f.id]?.fallback]).filter((url):url is string=>Boolean(url)),
       capaUrl:x.capa_galeria_id&&x.capa_arquivo?mapa.get(`${auth.user!.id}/${x.capa_galeria_id}/thumbs/${x.capa_arquivo}`):undefined};
   }));
 
@@ -122,15 +154,17 @@ export default function ProjetosPage(){
       )}
       <section className="panel list-panel">{carregando?<PanelLoading label="Carregando projetos…"/>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<PanelButton primary className="btn" onClick={abrirModal}>Criar projeto</PanelButton>}</div>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map((p,index)=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
-   return <Link className="project-card" href={`/dashboard/projetos/${p.id}`} aria-label={`Abrir projeto ${p.nome}`} key={p.id}>
+   const pix=pixLabel(ps);
+   return <div className="project-card" style={{position:"relative"}} key={p.id}>
+     <Link className="project-open" href={`/dashboard/projetos/${p.id}`} aria-label={`Abrir projeto ${p.nome}`}/>
      <div className="project-main">
-       <div className="project-cover">{(p.capaUrl||p.reserva)?<img src={p.capaUrl||p.reserva} alt="" loading={index<6?"eager":"lazy"} fetchPriority={index<3?"high":"auto"} decoding="async" onError={e=>{if(p.reserva&&e.currentTarget.getAttribute("src")!==p.reserva)e.currentTarget.src=p.reserva;else e.currentTarget.hidden=true}}/>:null}<FolderIcon/></div>
+       <ProjectCover project={p} index={index}/>
        <div className="project-copy">
-         <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span><StatusPill className="project-stage">{estado.rotulo}</StatusPill></div>
+         <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span>{pix?<Link href={pendingSalesPath} className="project-pix"><StatusPill status="Pendente" className="project-stage">{pix}</StatusPill></Link>:<StatusPill className="project-stage">{estado.rotulo}</StatusPill>}</div>
          <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span>{p.quantidade&&<span>{p.quantidade}</span>}<span>{`Atualizado ${dataCurta(p.atualizado_em)}`}</span></div>
        </div>
      </div>
-   </Link>;
+   </div>;
  })}</div>}</section>
  </M.main>
 
@@ -199,7 +233,13 @@ export default function ProjetosPage(){
 }
 
 const css=`
-.dash{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text)}.dash-body{max-width:1120px;margin:0 auto;padding:40px 40px 80px}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}.ey{font-size:12px;font-weight:600;letter-spacing:2px;color:#6f76a0}.h1{font-size:30px;margin:8px 0 0;letter-spacing:-.5px}.sub{font-size:13px;color:var(--ft-text-muted);margin:6px 0 0}.btn{min-height:38px;border:0;border-radius:10px;padding:0 14px;background:linear-gradient(90deg,var(--ft-brand-blue),var(--ft-brand-purple));color:#fff;font:700 12px inherit;cursor:pointer}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat{padding:15px 17px;border:1px solid var(--ft-border-soft);border-radius:14px;background:linear-gradient(180deg,var(--ft-surface),var(--ft-surface-muted))}.stat strong{display:block;font-size:23px}.stat span{display:block;margin-top:5px;color:#777d98;font-size:var(--ft-font-sm)}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.search-box{position:relative;display:inline-flex;align-items:center;width:min(320px,100%);flex:0 1 320px}.search-icon{position:absolute;left:10px;width:14px;color:#747a96}.search{width:100%;height:34px;box-sizing:border-box;padding:7px 10px 7px 31px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface-muted);color:var(--ft-text);font-size:12px;outline:none}.filter-wrap{position:relative}.filter-trigger{height:34px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface);color:#555b73;padding:0 11px;font-size:var(--ft-font-sm);font-weight:700;font-family:inherit}.filter-menu{position:absolute;top:40px;left:0;z-index:30;min-width:150px;padding:5px;border:1px solid var(--ft-border);border-radius:10px;background:var(--ft-surface);box-shadow:0 12px 28px rgba(49,42,79,.13)}.filter-option{width:100%;display:flex;justify-content:space-between;border:0;border-radius:var(--ft-radius-control);background:transparent;padding:8px 9px;color:#555b73;font:600 12px inherit;text-align:left}.filter-option.on,.filter-option:hover{background:#ECE7F6;color:var(--ft-accent-ink)}.panel{border:1px solid var(--ft-border-soft);border-radius:16px;background:linear-gradient(180deg,var(--ft-surface),var(--ft-surface-muted))}.list-panel{padding:14px}.project-list{display:grid;gap:9px}.project-card{padding:11px 12px;border:1px solid #DDD7E8;border-radius:var(--ft-radius-card);background:#FCFAFE;box-shadow:0 7px 20px rgba(65,52,111,.04)}.project-main{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center}.project-cover{width:64px;height:48px;border:1px solid #D8D0EA;border-radius:10px;overflow:hidden;background:#F2EEF8;color:#655B94;display:grid;place-items:center}.project-cover{position:relative}.project-cover img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover}.project-cover svg{width:21px;height:21px}.project-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.project-title-line h2{margin:0;font-size:14px}.count-badge{padding:4px 7px;border:1px solid #E0DAEB;border-radius:999px;background:#F6F2FA;color:#6A7087;font-size:var(--ft-font-xs);font-weight:700}.project-copy>p{margin:4px 0 0;color:#777D91;font-size:var(--ft-font-sm)}.project-meta{display:flex;gap:9px;margin-top:5px;color:#8A8D9E;font-size:var(--ft-font-xs)}.project-actions{display:flex;gap:6px}.mini{height:32px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface);color:#5F667E;padding:0 9px;font-size:var(--ft-font-xs);font-weight:700;font-family:inherit;cursor:pointer}.primary-mini{border-color:#cbbfe2;color:var(--ft-accent-ink);background:#f0ebf8}.mini.danger{color:var(--ft-danger)}.folder-list{display:grid;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid #E7E2EE}.folder-row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 9px;border:1px solid #e3ddea;border-radius:var(--ft-radius-control);background:var(--ft-surface-soft);color:#30354a;text-align:left}.folder-row strong{display:block;font-size:var(--ft-font-sm)}.folder-row div span{display:block;margin-top:2px;color:#858899;font-size:var(--ft-font-xs)}.folder-row>span{display:inline-flex;align-items:center;gap:5px;color:#716A92;font-size:var(--ft-font-xs)}.notice{margin-bottom:14px;padding:10px 12px;border:1px solid rgba(143,227,176,.18);border-radius:10px;background:rgba(143,227,176,.06);color:var(--ft-success);font-size:var(--ft-font-sm);display:flex;align-items:center;justify-content:space-between;gap:12px}.notice.err{color:var(--ft-danger);border-color:#EACFD2;background:#F8EDEE}.notice button{flex:none;min-height:32px;border:1px solid currentColor;border-radius:var(--ft-radius-control);background:transparent;color:inherit;padding:0 10px;font:700 var(--ft-font-xs) inherit;cursor:pointer}.notice button:disabled{opacity:.55;cursor:default}.empty,.empty-first{padding:46px 16px;text-align:center;color:var(--ft-text-muted)}.empty-first{display:grid;justify-items:center;gap:8px}.empty-first strong{color:#31364B;font-size:16px}.empty-first span{font-size:var(--ft-font-sm)}
+.dash{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text)}.dash-body{max-width:1120px;margin:0 auto;padding:40px 40px 80px}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}.ey{font-size:12px;font-weight:600;letter-spacing:2px;color:#6f76a0}.h1{font-size:30px;margin:8px 0 0;letter-spacing:-.5px}.sub{font-size:13px;color:var(--ft-text-muted);margin:6px 0 0}.btn{min-height:38px;border:0;border-radius:10px;padding:0 14px;background:linear-gradient(90deg,var(--ft-brand-blue),var(--ft-brand-purple));color:#fff;font:700 12px inherit;cursor:pointer}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat{padding:15px 17px;border:1px solid var(--ft-border-soft);border-radius:14px;background:linear-gradient(180deg,var(--ft-surface),var(--ft-surface-muted))}.stat strong{display:block;font-size:23px}.stat span{display:block;margin-top:5px;color:#777d98;font-size:var(--ft-font-sm)}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.search-box{position:relative;display:inline-flex;align-items:center;width:min(320px,100%);flex:0 1 320px}.search-icon{position:absolute;left:10px;width:14px;color:#747a96}.search{width:100%;height:34px;box-sizing:border-box;padding:7px 10px 7px 31px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface-muted);color:var(--ft-text);font-size:12px;outline:none}.filter-wrap{position:relative}.filter-trigger{height:34px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface);color:#555b73;padding:0 11px;font-size:var(--ft-font-sm);font-weight:700;font-family:inherit}.filter-menu{position:absolute;top:40px;left:0;z-index:30;min-width:150px;padding:5px;border:1px solid var(--ft-border);border-radius:10px;background:var(--ft-surface);box-shadow:0 12px 28px rgba(49,42,79,.13)}.filter-option{width:100%;display:flex;justify-content:space-between;border:0;border-radius:var(--ft-radius-control);background:transparent;padding:8px 9px;color:#555b73;font:600 12px inherit;text-align:left}.filter-option.on,.filter-option:hover{background:#ECE7F6;color:var(--ft-accent-ink)}.panel{border:1px solid var(--ft-border-soft);border-radius:16px;background:linear-gradient(180deg,var(--ft-surface),var(--ft-surface-muted))}.list-panel{padding:14px}.project-list{display:grid;gap:9px}.project-card{padding:11px 12px;border:1px solid #DDD7E8;border-radius:var(--ft-radius-card);background:#FCFAFE;box-shadow:0 7px 20px rgba(65,52,111,.04)}.project-main{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center}.project-cover{width:64px;height:48px;border:1px solid #D8D0EA;border-radius:10px;overflow:hidden;background:#F2EEF8;color:#655B94;display:grid;place-items:center}.project-cover{position:relative}
+.project-skeleton{position:absolute;inset:0;background:linear-gradient(110deg,var(--ft-surface-muted),var(--ft-surface),var(--ft-surface-muted))}
+.project-open,.project-pix{color:inherit;text-decoration:none}
+.project-open{position:absolute;inset:0;z-index:2;border-radius:inherit}
+.project-pix{position:static}
+.project-pix .project-stage{white-space:normal;position:relative;z-index:3!important}
+.project-pix:focus-visible .project-stage{outline:2px solid currentColor}.project-cover img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover}.project-cover svg{width:21px;height:21px}.project-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.project-title-line h2{margin:0;font-size:14px}.count-badge{padding:4px 7px;border:1px solid #E0DAEB;border-radius:999px;background:#F6F2FA;color:#6A7087;font-size:var(--ft-font-xs);font-weight:700}.project-copy>p{margin:4px 0 0;color:#777D91;font-size:var(--ft-font-sm)}.project-meta{display:flex;gap:9px;margin-top:5px;color:#8A8D9E;font-size:var(--ft-font-xs)}.project-actions{display:flex;gap:6px}.mini{height:32px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface);color:#5F667E;padding:0 9px;font-size:var(--ft-font-xs);font-weight:700;font-family:inherit;cursor:pointer}.primary-mini{border-color:#cbbfe2;color:var(--ft-accent-ink);background:#f0ebf8}.mini.danger{color:var(--ft-danger)}.folder-list{display:grid;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid #E7E2EE}.folder-row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 9px;border:1px solid #e3ddea;border-radius:var(--ft-radius-control);background:var(--ft-surface-soft);color:#30354a;text-align:left}.folder-row strong{display:block;font-size:var(--ft-font-sm)}.folder-row div span{display:block;margin-top:2px;color:#858899;font-size:var(--ft-font-xs)}.folder-row>span{display:inline-flex;align-items:center;gap:5px;color:#716A92;font-size:var(--ft-font-xs)}.notice{margin-bottom:14px;padding:10px 12px;border:1px solid rgba(143,227,176,.18);border-radius:10px;background:rgba(143,227,176,.06);color:var(--ft-success);font-size:var(--ft-font-sm);display:flex;align-items:center;justify-content:space-between;gap:12px}.notice.err{color:var(--ft-danger);border-color:#EACFD2;background:#F8EDEE}.notice button{flex:none;min-height:32px;border:1px solid currentColor;border-radius:var(--ft-radius-control);background:transparent;color:inherit;padding:0 10px;font:700 var(--ft-font-xs) inherit;cursor:pointer}.notice button:disabled{opacity:.55;cursor:default}.empty,.empty-first{padding:46px 16px;text-align:center;color:var(--ft-text-muted)}.empty-first{display:grid;justify-items:center;gap:8px}.empty-first strong{color:#31364B;font-size:16px}.empty-first span{font-size:var(--ft-font-sm)}
 .modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(22,20,35,.52);backdrop-filter:blur(9px)}
 .create-panel{display:flex;flex-direction:column;width:min(748px,100%);max-height:min(92dvh,760px);overflow:hidden;box-sizing:border-box;padding:0;border:1px solid #e6e1ec;border-radius:22px;background:#fff;box-shadow:0 32px 90px rgba(30,24,56,.17),0 3px 14px rgba(34,29,60,.06);color:#293046}
 .create-panel .modal-head{display:flex;align-items:flex-start;justify-content:space-between;flex:none;gap:22px;padding:27px 30px 17px;margin:0;border-bottom:1px solid #efecf3}

@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
       db.from("galerias").select("id,capa,etapa,prova,entrega_publicada_em").eq("user_id", uid).order("id").range(from,to),
       row=>row.id);
     if (!galleries.length) return json({ covers: {} });
-    const covers: Record<string, { name: string; url: string; count: number }> = {};
+    const covers: Record<string, { name: string; url: string; fallback?: string; count: number }> = {};
     const summaries = await mapMediaBatches(galleries, async gallery => {
       try {
         return await resumoCatalogoAtivo(db, uid, gallery);
@@ -58,6 +58,9 @@ export async function GET(req: NextRequest) {
     for (const item of candidates) {
       const url = lookup[item.thumb] ?? lookup[item.original];
       if (url) covers[item.galleryId].url = url;
+      if (lookup[item.original] && lookup[item.original] !== url) {
+        covers[item.galleryId].fallback = lookup[item.original];
+      }
     }
     return json({ covers, incomplete: summaries.includes(null) });
   } catch {

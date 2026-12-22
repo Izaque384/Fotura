@@ -1,4 +1,5 @@
 "use client";
+import { usePendingPix, pendingSalesPath } from "./usePendingPix";
 import { diasAteDataCalendario } from "../../lib/date-only";
 import { activityFeed, clientActions, type Activity as EventRow } from "./activity-feed";
 import { eventTime, resumoFotosProjeto } from "./presentation";
@@ -84,6 +85,7 @@ export default function StudioDelivery({
 }) {
   const router = useRouter(),
     { locale, t } = useI18n();
+  const pixLabel=usePendingPix();
   const [expanded, expand] = useState(false);
   const [finished, select] = useState(false);
   const [events, setEvents] = useState<EventRow[] | null>(null),
@@ -144,22 +146,23 @@ export default function StudioDelivery({
       count === null
         ? group.length + " " + t(group.length === 1 ? "galeria" : "galerias")
         : count + " " + t(unit);
-    const text = t(actions[state]);
+    const pix=pixLabel(group);
+    const text = pix ? "Ver vendas" : t(actions[state]);
     return {
-      ...p,
+      ...p, pix,
       state,
       count,
       quantity,
       updated,
       text,
       group,
-      path: "/dashboard/projetos/" + p.id,
+      path: pix ? pendingSalesPath : "/dashboard/projetos/" + p.id,
     };
   });
   const featured = recent.slice(0, 3);
   const done = recent.filter((p) => p.state === "entregue").length;
   const queue = recent.filter((p) => (p.state === "entregue") === finished)
-    .sort((a,b)=> Number(b.group.some(pending))-Number(a.group.some(pending)));
+    .sort((a,b)=> Number(Boolean(b.pix))-Number(Boolean(a.pix)) || Number(b.group.some(pending))-Number(a.group.some(pending)));
   function activityPath(e: EventRow) {
     if (e.entidade === "cliente" && e.acao !== "cliente_excluido")
       return "/dashboard/clientes";
@@ -179,10 +182,10 @@ export default function StudioDelivery({
             <button
               key={p.id}
               onClick={() => go(p.path)}
-              aria-label={t("Abrir projeto") + " " + p.nome}
+              aria-label={(p.pix || t("Abrir projeto")) + " " + p.nome}
             >
               <Picture priority={index<3} url={p.capaUrl} reserva={folders.find(f=>f.projetoId===p.id&&f.capaUrl&&f.capaUrl!==p.capaUrl)?.capaUrl}/>
-              <StatusPill className={s.stage} status={labels[p.state]}>{t(labels[p.state])}</StatusPill>
+              <StatusPill className={s.stage} status={p.pix?"Pendente":labels[p.state]}>{p.pix||t(labels[p.state])}</StatusPill>
               <div className={s.label}>
                 <strong>{p.nome}</strong>
                 <small>
@@ -224,7 +227,7 @@ export default function StudioDelivery({
                 key={p.id}
                 onClick={() =>
                   go(
-                    p.path +
+                    p.pix ? pendingSalesPath : p.path +
                       (p.state === "preparando" || p.state === "selecao"
                         ? "?aba=entrega"
                         : ""),
@@ -238,7 +241,8 @@ export default function StudioDelivery({
                     {p.count !== null && <span style={{display:"block"}}>{p.quantity}</span>}
                     {`${p.group.length} ${t(p.group.length === 1 ? "galeria" : "galerias")}`}
                   </small>
-                  {p.group.filter(pending).map(folder=><small className={s.pending} key={folder.id}>
+                  {p.pix && <small className={s.pending}>{p.pix}</small>}
+                  {!p.pix && p.group.filter(pending).map(folder=><small className={s.pending} key={folder.id}>
                     {folder.titulo!==p.nome && <span style={{display:"block"}}>{folder.titulo}</span>}{pendingInfo(folder)}
                   </small>)}
                 </div>
@@ -246,8 +250,8 @@ export default function StudioDelivery({
                 <ChevronRightIcon size={17} />
               </button>
             ))}
-            {!finished && standalone.map(folder=><button key={folder.id} onClick={()=>go("/dashboard/selecoes?galeria="+encodeURIComponent(folder.id))}>
-              <Picture url={folder.capaUrl}/><div><strong>{folder.titulo}</strong><small className={s.pending}>{pendingInfo(folder)}</small></div>
+            {!finished && standalone.map(folder=><button key={folder.id} onClick={()=>go(pixLabel([folder])?pendingSalesPath:"/dashboard/selecoes?galeria="+encodeURIComponent(folder.id))}>
+              <Picture url={folder.capaUrl}/><div><strong>{folder.titulo}</strong><small className={s.pending}>{pixLabel([folder])||pendingInfo(folder)}</small></div>
               <ChevronRightIcon size={17}/>
             </button>)}
             {!queue.length && (finished || !standalone.length) && (

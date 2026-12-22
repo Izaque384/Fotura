@@ -188,7 +188,7 @@ export function PhotoSelection({
               <div className={css.summary}>
                 <span>
                   {extras}{" "}
-                  {extras === 1 ? "foto adicional" : "fotos adicionais"}
+                  {extras === 1 ? "foto adicional" : "fotos adicionais"} a {((meta.precoFotoExtraCentavos ?? 0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} cada
                 </span>
                 <strong>{cost}</strong>
               </div>
