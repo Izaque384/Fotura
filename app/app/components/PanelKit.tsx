@@ -16,8 +16,6 @@ export function Metrics({loading=false, children}: {loading?: boolean; children:
 }
 
 export function Metric({label,value,onClick}: {label:string;value:ReactNode;onClick?:()=>void}) {
-  const singular:Record<string,string>={"Seleções aguardando cliente":"Seleção aguardando cliente",Projetos:"Projeto",Galerias:"Galeria",Clientes:"Cliente",Fotos:"Foto",Provas:"Prova","Fotos finais":"Foto final","Fotos selecionadas":"Foto selecionada","Projetos com galerias":"Projeto com galerias","Fotos no projeto":"Foto no projeto","Seleções pendentes":"Seleção pendente"};
-  if(value===1)label=singular[label]??label;
   const content = <><strong data-money={typeof value === "string" && /R\$\s/.test(value) ? "" : undefined}>{value}</strong>{" "}<span>{label}</span></>;
   return onClick ? <button type="button" onClick={onClick}>{content}</button> : <div>{content}</div>;
 }
@@ -61,11 +59,11 @@ function Toast({item,remove}:{item:Feedback;remove:()=>void}){
   const [paused,pause]=useState(false);
   useEffect(()=>{
     if(paused&&!closing)return;
-    const timer=window.setTimeout(()=>closing?remove():setClosing(true),closing?220:3000);
+    const timer=window.setTimeout(()=>closing?remove():setClosing(true),closing?220:item.tone==="success"?4200:7000);
     return ()=>window.clearTimeout(timer);
   },[closing,paused,item.tone,remove]);
   return <div className="ft-toast" data-tone={item.tone} data-closing={closing}
-    onFocus={()=>pause(true)} onBlur={()=>pause(false)}>
+    onMouseEnter={()=>pause(true)} onMouseLeave={()=>pause(false)} onFocus={()=>pause(true)} onBlur={()=>pause(false)}>
     <i aria-hidden="true">{item.tone==="success"?<CheckIcon size={17}/>:"!"}</i>
     <span role={item.tone==="error"?"alert":"status"}>{item.message}</span>
     <button type="button" aria-label="Dispensar mensagem" onClick={()=>setClosing(true)}><CloseIcon size={16}/></button>

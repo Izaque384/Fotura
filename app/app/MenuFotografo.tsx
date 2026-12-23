@@ -14,14 +14,12 @@ import "./studio-navigation.css";
 import "./internal-theme.css";
 import "./studio-pages.css";
 import {ChevronDownIcon,UserIcon,SettingsIcon,ShieldIcon} from "./components/FoturaIcons";
-import {notify} from "./components/PanelKit";
 import StudioTools from "./StudioTools";
 import AvisosFotura from "./components/AvisosFotura";
 
 type Item = { rota: string; label: string; tipo: string; exato?: boolean };
 
 export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: boolean) => void } = {}) {
-  const [planName,setPlanName]=useState("");
   const [free, setFree] = useState(false);
   const router = useRouter();
   const fx=useDirectoryMotion();
@@ -98,7 +96,7 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
         const body = await resposta.json() as { plano?: { codigo?: string }; suspensao?: { ativa?: boolean } };
         if (ativo) {
           const freePlan = isFreePlan(body.plano?.codigo);
-          setFree(freePlan);setPlanName(freePlan?"Grátis":body.plano?.codigo||"");
+          setFree(freePlan);
           onFreePlan?.(freePlan);
         }
         if (ativo && body.suspensao?.ativa) {
@@ -256,15 +254,6 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
   }
 
   const inicial = (nome || email || "F")[0].toUpperCase();
-  useEffect(()=>{
-    function shortcut(e:KeyboardEvent){
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!document.querySelector('dialog[open],[role="dialog"]')){
-        e.preventDefault();setPanel("search");
-      }
-    }
-    document.addEventListener("keydown",shortcut);
-    return ()=>document.removeEventListener("keydown",shortcut);
-  },[]);
   const [panel,setPanel] = useState<"search"|"alerts"|null>(null);
   return <>
     <div className="studio-navigation" data-night={night}>
@@ -295,7 +284,7 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
               {adminNaoLidas > 0 && <span className="sn-admin-dot" aria-hidden="true"/>}
             </button>
           )}
-          <kbd className="sn-shortcut">Ctrl K</kbd><button aria-keyshortcuts="Control+k Meta+k" data-tip={t("Pesquisar no Fotura")} aria-label={t("Pesquisar no Fotura")} onClick={()=>setPanel("search")}>
+          <button data-tip={t("Pesquisar no Fotura")} aria-label={t("Pesquisar no Fotura")} onClick={()=>setPanel("search")}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
           </button>
           <button data-tip={t(night?"Tema claro":"Tema escuro")} aria-label={t(night?"Tema claro":"Tema escuro")} onClick={()=>{setNight(!night);try{localStorage.setItem("fotura:studio-theme",night?"light":"dark")}catch{}}}>
@@ -308,11 +297,10 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
           {panel && <StudioTools key={uid} mode={panel} uid={uid} count={selecoesNaoLidas} read={()=>setSelecoesNaoLidas(0)} close={()=>setPanel(null)}/>}
           <div className="sn-profile" ref={account}>
             <button type="button" ref={trigger} className="sn-account" aria-label={t("Menu da conta")} title={t("Menu da conta")} aria-controls={open?"sn-options":undefined} aria-expanded={open} onClick={()=>setOpen(!open)}>
-              <i>{logo?<img src={logo} alt="" onError={()=>setLogo(null)}/>:inicial}</i><span>{nome||<span aria-hidden="true" style={{display:"inline-block",width:78,height:11,borderRadius:6,background:"var(--ft-border)"}}/>}</span><ChevronDownIcon size={16}/>
+              <i>{logo?<img src={logo} alt=""/>:nome?inicial:null}</i><span>{nome||<span aria-hidden="true" style={{display:"inline-block",width:78,height:11,borderRadius:6,background:"var(--ft-border)"}}/>}</span><ChevronDownIcon size={16}/>
             </button>
             <AnimatePresence>{open && (
               <M.ul {...fx} exit={fx.initial||{opacity:0}} id="sn-options">
-                <li className="account-summary"><strong>{email}</strong><small>{planName&&`Plano ${planName[0].toUpperCase()+planName.slice(1)}`}</small></li>
                 {itensSecundarios.map(item=>(
                   <li key={item.rota}>
                     <button type="button" aria-current={appPathname===item.rota?"page":undefined} onClick={()=>navegar(item)}>
@@ -320,7 +308,6 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
                     </button>
                   </li>
                 ))}
-                <li><button type="button" onClick={async()=>{const {error}=await supabase.auth.signOut();if(error){notify("Não foi possível sair. Tente novamente.","error");return}router.replace(withLocalePath("/login",locale))}}>Sair</button></li>
               </M.ul>
             )}</AnimatePresence>
           </div>

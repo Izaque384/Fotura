@@ -47,7 +47,7 @@ function ProjectCover({project,index}:{project:Projeto;index:number}){
    {loading&&<span aria-hidden="true" className="project-skeleton"/>}
    {src?<img key={src} src={src} alt="" loading={index<6?"eager":"lazy"} fetchPriority={index<3?"high":"auto"}
       decoding="async" style={{opacity:loaded===src?1:0}} onLoad={()=>setLoaded(src)} onError={()=>setAttempt(i=>i+1)}/>
-     :!loading&&<span className="cover-fallback"><ImageIcon size={21}/>{project.nome}</span>}
+     :!loading&&<ImageIcon size={21}/>}
  </div>
 }
 function dataCurta(v:string){const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric"}).format(d)}
@@ -189,7 +189,7 @@ export default function ProjetosPage(){
           <legend aria-live="polite">{etapaCriacao==="fluxo"?"Como será a experiência do cliente?":"Como deseja organizar as fotografias?"}</legend>
           <div className="project-model-progress" aria-label={etapaCriacao==="fluxo"?"Etapa 1 de 2":"Etapa 2 de 2"}>
             <span className={etapaCriacao==="fluxo"?"current":"done"}/><span className={etapaCriacao==="estrutura"?"current":""}/>
-            <small>{etapaCriacao==="fluxo"?"1 de 2 · Tipo de entrega":"2 de 2 · Organização do projeto"}</small>
+            <small>{etapaCriacao==="fluxo"?"1 de 2 · Tipo de entrega":"2 de 2 · Organização do projeto"}</small>
           </div>
           <div className="project-model-slot">
             {etapaCriacao==="fluxo"?<div className="project-model-step" key="fluxo">
@@ -220,7 +220,7 @@ export default function ProjetosPage(){
             </div>}
           </div>
         </fieldset>
-       <label className="field create-description">Descrição <small>opcional</small><textarea rows={1} value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Detalhes do trabalho (opcional)"/></label>
+       <label className="field create-description">Descrição <small>opcional</small><textarea rows={2} value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Detalhes do trabalho (opcional)"/></label>
      </div>
      <div className="modal-actions">
        <span className="create-footer-note">Os detalhes podem ser ajustados depois.</span>

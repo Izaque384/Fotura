@@ -57,7 +57,7 @@ function descricaoStatus(v:Venda){
   if(v.status==="aguardando_pix")return "Aguardando o cliente informar o pagamento.";
   if(v.status==="recusado"||v.status==="expirado")return "Extras não liberados.";
   if(v.status==="pago"&&v.provedor==="pix_direto")return "PIX aprovado. Extras disponíveis ao publicar as finais.";
-  if(v.status==="pago") return `Pagamento confirmado · ${v.qtd_extras} foto${v.qtd_extras===1?"":"s"} extra${v.qtd_extras===1?"":"s"} liberada${v.qtd_extras===1?"":"s"}`;
+  if(v.status==="pago") return `Pagamento confirmado · ${v.qtd_extras} foto${v.qtd_extras===1?"":"s"} extra${v.qtd_extras===1?"":"s"} liberada${v.qtd_extras===1?"":"s"}`;
   if(v.status==="pendente") return "Confira o recebimento no banco e abra Detalhes.";
   if(v.status==="cancelado") return "Checkout encerrado sem pagamento. A seleção do cliente permanece salva.";
   return "O pagamento não foi concluído. A seleção não foi liberada como compra.";
@@ -224,8 +224,8 @@ export default function VendasPage(){
       {erro&&<div className="sales-error" role="alert">{erro}</div>}
       <section className="sales-card">
         <div className="sales-head"><span>Galeria</span><span>Extras</span><span>Valor</span><span>Status</span><span>Data</span><span>Ações</span></div>
-        {carregando?<PanelLoading label="Carregando vendas…"/>:lista.length===0?<EmptyState kind="sales" title={vendas.length?"Nenhuma venda encontrada":"Nenhuma venda registrada"} description={vendas.length?"Ajuste a busca ou o filtro.":"Os pedidos de fotos extras aparecerão aqui."}>{vendas.length?<button type="button" data-panel-action="secondary" onClick={()=>{period(0);setBusca("");setFiltro("todas")}}>Limpar filtros</button>:<button type="button" data-panel-action="secondary" onClick={()=>router.push("/dashboard/projetos")}>Ver projetos</button>}</EmptyState>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
-          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{`${v.qtd_incluidas} ${v.qtd_incluidas===1?"incluída":"incluídas"} · ${dinheiro(v.valor_unitario_centavos)} por extra`}</div><div className="sales-state">{descricaoStatus(v)}</div></div>
+        {carregando?<PanelLoading label="Carregando vendas…"/>:lista.length===0?<EmptyState kind="sales" title={vendas.length?"Nenhuma venda encontrada":"Nenhuma venda registrada"} description={vendas.length?"Ajuste a busca ou o filtro.":"Os pedidos de fotos extras aparecerão aqui."}/>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
+          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{`${v.qtd_incluidas} ${v.qtd_incluidas===1?"incluída":"incluídas"} · ${dinheiro(v.valor_unitario_centavos)} por extra`}</div><div className="sales-state">{descricaoStatus(v)}</div></div>
           <div className="sales-small">{`${v.qtd_extras} foto${v.qtd_extras===1?"":"s"}`}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>
           <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>

@@ -16,7 +16,7 @@ export function GalleryAccess({project,title,studio,logo,password,error,busy,onC
   return <main className="ft-access" lang="pt-BR" data-no-i18n="">
     <form onSubmit={e=>{e.preventDefault();if(!busy)enter()}}>
       {logo?<img src={logo} alt=""/>:<ShieldIcon size={28}/>}
-      {studio?.trim()&&<strong style={{color:"#514780",fontSize:17,marginBottom:12}}>{studio.trim()}</strong>}
+      {studio&&<strong>{studio}</strong>}
       <small>{project?"PROJETO PROTEGIDO":"GALERIA PROTEGIDA"}</small>
       <h1>{title}</h1>
       <p>Digite a senha enviada pelo fotógrafo para ver suas fotos.</p>

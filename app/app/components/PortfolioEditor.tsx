@@ -158,11 +158,11 @@ export function PortfolioEditor({
             <Portfolio profile={studioData(p)} works={chosen} preview />
           </aside>}
           <fieldset disabled={loading}>
-            {standalone && <h3>01 · Identidade</h3>}
+            {standalone && <h3>01 · Identidade</h3>}
             {field("name", "Nome público", "Nome do estúdio", 80)}
             {field(
               "slug",
-              "Endereço · foturax.com.br/portfolio/",
+              "Endereço · foturax.com.br/portfolio/",
               "seu-estudio",
               48,
             )}
@@ -178,7 +178,7 @@ export function PortfolioEditor({
               "Conte um pouco sobre seu trabalho",
               450,
             )}
-            {standalone && <h3>02 · Contatos</h3>}
+            {standalone && <h3>02 · Contatos</h3>}
             <div className={s.row}>
               {field("instagram", "Instagram", "@perfil", 40)}
               {field("facebook", "Facebook", "Nome de usuário", 60)}
@@ -189,7 +189,7 @@ export function PortfolioEditor({
               "55 11 99999 9999",
               24,
             )}
-            <h3>{`${standalone?"03 · ":""}Trabalhos · ${chosen.length}/12`}</h3>
+            <h3>{`${standalone?"03 · ":""}Trabalhos · ${chosen.length}/12`}</h3>
             <p>
               Selecione na ordem de exibição. Só entram capas de entregas
               visíveis, sem senha e dentro do prazo. Alterações de capa ou

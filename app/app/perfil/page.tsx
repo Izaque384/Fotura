@@ -232,7 +232,7 @@ export default function PerfilPage() {
               <div className="preview">{logoUrl?<img src={logoUrl} alt="Logo atual do estúdio"/>:<span>SEM LOGO</span>}</div>
               <div className="file-wrap">
                 <input id="profile-logo-upload" className="file profile-file-input" type="file" accept="image/png,image/jpeg,image/webp" disabled={enviandoLogo} onChange={e=>{const f=e.target.files?.[0];if(f)void enviarLogo(f);e.currentTarget.value="";}}/><label className={"profile-file-trigger"+(enviandoLogo?" busy":"")} htmlFor="profile-logo-upload">{enviandoLogo?"Enviando…":logoUrl?"Trocar logotipo":"Escolher imagem"}</label>
-                <p className="hint">{enviandoLogo?"Atualizando sua marca…":"PNG, JPG ou WEBP · até 5 MB. Atualizado ao escolher."}</p>
+                <p className="hint">{enviandoLogo?"Atualizando sua marca…":"PNG, JPG ou WEBP · até 5 MB. Atualizado ao escolher."}</p>
               </div>
             </div>
           </div>

@@ -228,7 +228,7 @@ export default function RedefinirSenhaPage() {
     : !sessaoOk ? (tokenHash ? copy.confirmIntro : copy.invalidIntro) : mensagem ? copy.successIntro : copy.intro;
 
   return (
-    <AuthFrame editorial eyebrow={copy.eyebrow} title={title} intro={intro}>
+    <AuthFrame eyebrow={copy.eyebrow} title={title} intro={intro}>
       {verificando ? (
         <p className="ft-auth-message" role="status" aria-live="polite">
           {t("Verificando link de recuperação…")}

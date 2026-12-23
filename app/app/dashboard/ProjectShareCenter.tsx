@@ -40,37 +40,35 @@ export default function ProjectShareCenter(p:Props){
  return <div className="ft-share-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)p.fechar()}} role="presentation">
    <section className="ft-share-card" role="dialog" aria-modal="true" aria-label="Revisar e compartilhar projeto">
     <header><div><small>REVISÃO DE ENTREGA</small><h2>Compartilhar projeto</h2><p>Confira como o cliente acessará <strong>{p.nome}</strong>.</p></div><button onClick={p.fechar} type="button" aria-label="Fechar">✕</button></header>
-    <div className="share-address">
-    <label className="ft-share-link">{p.galeriaUnica?"LINK DA GALERIA":"LINK DO PROJETO"}<input value={p.displayUrl} readOnly onFocus={e=>e.currentTarget.select()}/></label>
-      <PanelButton primary onClick={p.copiar} disabled={!pronto}>Copiar link</PanelButton>
-    </div>
     <div className="ft-share-ready"><strong>{pronto?"Tudo pronto para compartilhar":"Revise antes de compartilhar"}</strong><span>{pronto?"O link reúne as fotos e os controles de acesso.":"Adicione fotos e confirme a validade do link."}</span></div>
     <div className="ft-share-details">
-      <div><span>CLIENTE</span>{" "}<b>{p.cliente||"Sem cliente vinculado"}</b></div>
-      <div><span>ACESSO</span>{" "}<b>{p.protegido?"Com senha":"Pelo link"}</b></div>
-      <div><span>VALIDADE</span>{" "}<b>{p.linkAte?new Date(p.linkAte+"T12:00:00").toLocaleDateString("pt-BR"):"Sem prazo"}</b></div>
-      <div><span>DOWNLOADS</span>{" "}<b>{p.downloadAtivo?`${p.downloadTamanho==="original"?"Originais":"Web"} · ${p.downloadCompleto&&p.downloadIndividual?"individual e ZIP":p.downloadCompleto?"galeria completa":p.downloadIndividual?"individuais":"desativados"}`:"Desativados"}</b></div>
-      <div><span>SELEÇÃO</span>{" "}<b>{p.prova?"Ativada":"Entrega direta"}</b></div>
-      {p.downloadPin&&<div><span>PIN DE DOWNLOAD</span>{" "}<b>Configurado</b></div>}
+      <div><span>CLIENTE</span><b>{p.cliente||"Sem cliente vinculado"}</b></div>
+      <div><span>ACESSO</span><b>{p.protegido?"Com senha":"Pelo link"}</b></div>
+      <div><span>VALIDADE</span><b>{p.linkAte?new Date(p.linkAte+"T12:00:00").toLocaleDateString("pt-BR"):"Sem prazo"}</b></div>
+      <div><span>DOWNLOADS</span><b>{p.downloadAtivo?`${p.downloadTamanho==="original"?"Originais":"Web"} · ${p.downloadCompleto&&p.downloadIndividual?"individual e ZIP":p.downloadCompleto?"galeria completa":p.downloadIndividual?"individuais":"desativados"}`:"Desativados"}</b></div>
+      <div><span>SELEÇÃO</span><b>{p.prova?"Ativada":"Entrega direta"}</b></div>
+      {p.downloadPin&&<div><span>PIN DE DOWNLOAD</span><b>Configurado</b></div>}
     </div>
-    <div className="ft-share-folders"><strong>{p.galeriaUnica?"Galeria que o cliente receberá":`Galerias visíveis para o cliente (${publicadas.length})`}</strong><div>{p.pastas.map(x=><span key={x.id} className={!x.visivel?"muted":""}>{`${x.visivel?"✓":"—"} ${x.titulo} · ${x.qtd} foto${x.qtd===1?"":"s"}${!x.visivel?" · oculta":""}`}</span>)}</div></div>
+    <div className="ft-share-folders"><strong>{p.galeriaUnica?"Galeria que o cliente receberá":`Galerias visíveis para o cliente (${publicadas.length})`}</strong><div>{p.pastas.map(x=><span key={x.id} className={!x.visivel?"muted":""}>{`${x.visivel?"✓":"—"} ${x.titulo} · ${x.qtd} foto${x.qtd===1?"":"s"}${!x.visivel?" · oculta":""}`}</span>)}</div></div>
     {expirado&&<p className="ft-share-warning">O link expirou. Atualize a validade nas configurações.</p>}
     {vazias.length>0&&<p className="ft-share-warning">{p.galeriaUnica?"A galeria ainda não tem fotos.":vazias.length===1?"Uma galeria pública ainda não tem fotos.":`${vazias.length} galerias públicas ainda não têm fotos.`}</p>}
     {p.prova&&publicadas.some(g=>g.etapa!=="entrega")?<p className="ft-share-note">As provas estão bloqueadas. Ao publicar cada entrega, os originais finais serão liberados individualmente e em ZIP.</p>:!p.downloadAtivo&&<p className="ft-share-note">Os downloads estão desativados.</p>}
+    <label className="ft-share-link">{p.galeriaUnica?"LINK DA GALERIA":"LINK DO PROJETO"}<input value={p.displayUrl} readOnly onFocus={e=>e.currentTarget.select()}/></label>
+    <div className="ft-share-actions"><button className="secondary" onClick={p.configurar}>Configurações</button><button className="secondary" disabled={!p.url} onClick={()=>window.open(p.url,"_blank","noopener,noreferrer")}>Ver como cliente</button><button className="primary" onClick={p.copiar} disabled={!pronto}>Copiar link</button></div>
+    <div className="ft-share-channels"><a href={whatsapp} target="_blank" rel="noreferrer" aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>WhatsApp ↗</a></div>
     {p.allowed?<form onSubmit={e=>{e.preventDefault();if(pronto)void send()}}>
       <label className="ft-share-link">E-MAIL DO CLIENTE
         <input type="email" required maxLength={254} disabled={busy} value={email} placeholder="cliente@exemplo.com"
           onChange={e=>{setEmail(e.target.value);request.current=""}}/>
       </label>
       {p.protegido&&<p className="ft-share-note">Passe a senha ao cliente separadamente.</p>}
-      <div className="share-send"><a className="share-wa" href={whatsapp} target="_blank" rel="noreferrer" aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>WhatsApp ↗</a><PanelButton type="submit" disabled={busy||!pronto}>
+      <div className="ft-share-actions"><PanelButton primary className="primary" type="submit" disabled={busy||!pronto}>
         {busy?"Enviando…":last?"Reenviar convite por e-mail":"Enviar convite por e-mail"}
       </PanelButton></div>
-      {last&&<p className="ft-share-note" role="status">{`Último convite enviado para ${last.email} em ${new Date(last.sentAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}.`}</p>}
-    </form>:<div className="share-send"><a className="share-wa" href={whatsapp} target="_blank" rel="noreferrer" aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>WhatsApp ↗</a><aside className="ft-share-note">Envie convites por e-mail a partir do plano Essencial.
+      {last&&<p className="ft-share-note" role="status">{`Último convite enviado para ${last.email} em ${new Date(last.sentAt).toLocaleString("pt-BR")}.`}</p>}
+    </form>:<aside className="ft-share-note">Envie convites por e-mail a partir do plano Essencial.
       <div className="ft-share-channels"><a href={withLocalePath("/configuracoes?aba=planos",locale)}>Ver planos para enviar convite por e-mail</a></div>
-    </aside></div>}
-    <div className="ft-share-actions"><button className="secondary" onClick={p.configurar}>Configurações</button><button className="secondary" disabled={!p.url} onClick={()=>window.open(p.url,"_blank","noopener,noreferrer")}>Ver como cliente</button></div>
+    </aside>}
    </section>
    <style>{`
 .ft-share-backdrop{position:fixed;inset:0;z-index:140;display:grid;place-items:center;padding:18px;background:#151321aa;backdrop-filter:blur(5px);overflow-y:auto}

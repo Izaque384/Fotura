@@ -68,7 +68,7 @@ export default function EsqueciSenhaPage() {
   }
 
   return (
-    <AuthFrame editorial
+    <AuthFrame
       eyebrow={copy.eyebrow}
       title={enviado ? copy.sentTitle : copy.title}
       intro={enviado ? copy.sentIntro : copy.intro}

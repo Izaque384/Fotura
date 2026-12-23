@@ -241,7 +241,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate,wa
       </div>
 
       {carregando ? (
-        notifications ? null : <div className="studio-actions-loading" role="status" aria-label="Carregando ações"/>
+        <div className="studio-actions-loading" role="status">Organizando suas ações pendentes…</div>
       ) : (
         <>
           <div className="studio-actions-grid">

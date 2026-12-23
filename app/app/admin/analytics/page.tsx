@@ -88,7 +88,7 @@ export default function ProdutoAnalyticsPage() {
         @media(max-width:950px){.pa-grid{grid-template-columns:1fr 1fr}.pa-panels{grid-template-columns:1fr}.pa-events{grid-template-columns:1fr 1fr}.pa-funnel{grid-template-columns:1fr 1fr}.pa-kpis{grid-template-columns:1fr 1fr}}@media(max-width:600px){.pa{padding:34px 14px 90px}.pa-grid{grid-template-columns:1fr 1fr}.pa-card{padding:14px}.pa-card strong{font-size:23px}.pa-events{grid-template-columns:1fr}.pa-bars{height:145px}}
       `}</style>
       <div className="pa-wrap">
-        <div className="pa-ey">PRODUTO · ÚLTIMOS 30 DIAS</div>
+        <div className="pa-ey">PRODUTO · ÚLTIMOS 30 DIAS</div>
         <h1>Métricas de produto</h1>
         <p className="pa-sub">Aquisição, uso e sinais de conversão do Fotura. Eventos são agregados sem expor esta tabela diretamente ao navegador.</p>
 
@@ -149,7 +149,7 @@ export default function ProdutoAnalyticsPage() {
             </div>
             <div className="pa-session"><b>{sessaoPct}%</b> das sessões da LP registradas que chegaram ao painel fizeram isso na mesma sessão do navegador. Confirmações por e-mail ou retornos em outra sessão podem não entrar nessa medida.</div>
           </section>
-          <div className="pa-updated">{`Atualizado em ${new Date(dados.atualizadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}.`}</div>
+          <div className="pa-updated">{`Atualizado em ${new Date(dados.atualizadoEm).toLocaleString("pt-BR")}.`}</div>
         </>}
       </div>
     </main>

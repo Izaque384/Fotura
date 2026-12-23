@@ -88,8 +88,8 @@ test.describe("contrato de planos e armazenamento", () => {
     expect(send).toContain("planoEfetivoAssinatura(assinatura).recursos.envioEmail");
     expect(deliver).toContain("emailPermitido && !clienteNotificado");
     expect(page).toContain("Envios neste mês (uso justo)");
-    expect(page).toContain("MAIS ESCOLHIDO");
-    expect(page).not.toContain("RECOMENDADO");
+    expect(page).toContain("RECOMENDADO");
+    expect(page).not.toContain("MAIS ESCOLHIDO");
     expect(sql).toContain("v_plan := 'gratis'");
   });
 
