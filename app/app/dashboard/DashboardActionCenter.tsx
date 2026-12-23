@@ -232,6 +232,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate,wa
 
   const mostrarUpgrade = !notifications && plano === "gratis" && storagePercent !== null && storagePercent >= 50;
 
+  if (notifications && carregando) return null;
   if (waiting && !carregando && !acoes.length && !mostrarUpgrade) return null;
   return (
     <section className="studio-actions" aria-label="Próximas ações">
@@ -241,7 +242,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate,wa
       </div>
 
       {carregando ? (
-        <div className="studio-actions-loading" role="status">Organizando suas ações pendentes…</div>
+        <div className="studio-actions-loading" role="status" aria-label="Carregando ações"/>
       ) : (
         <>
           <div className="studio-actions-grid">

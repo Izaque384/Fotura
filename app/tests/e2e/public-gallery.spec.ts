@@ -489,6 +489,10 @@ test("senha incorreta não libera a galeria e senha correta libera", async ({ pa
   await expect(senha).toHaveAttribute("type","text");
   await page.getByRole("button",{name:"Ocultar senha"}).click();
   await expect(senha).toHaveAttribute("type","password");
+  await expect(page.locator(".ft-access h1")).toHaveCSS("font-family",/Georgia/);
+  await senha.focus();
+  await expect(senha).toHaveCSS("outline-style","none");
+  await expect(page.locator(".ft-password")).toHaveCSS("outline-style","solid");
   await senha.fill("errada");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.locator("form").getByRole("alert")).toContainText("Senha incorreta. Tente novamente.");

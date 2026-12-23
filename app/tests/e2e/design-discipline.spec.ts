@@ -40,6 +40,13 @@ for(const count of [1,3]){
     await page.getByRole("button",{name:"Compartilhar",exact:true}).click();
     const dialog=page.getByRole("dialog",{name:"Revisar e compartilhar projeto"});
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".ft-share-details")).toHaveCount(0);
+    const wa=dialog.getByRole("link",{name:/WhatsApp/});
+    const mail=dialog.getByRole("button",{name:/Reenviar convite/});
+    await expect(wa).toBeVisible();
+    await expect(mail).toBeVisible();
+    expect((await wa.boundingBox())!.y).toBeCloseTo((await mail.boundingBox())!.y,0);
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     await expect(dialog).toContainText("cliente@example.invalid em 22/12/2026");
   });
 }
@@ -51,3 +58,17 @@ test("autenticação mantém espaçamento e tipografia editorial",async({page})=
   await page.goto("/esqueci-senha");
   await expect(page.locator(".ft-auth-title")).toHaveCSS("font-family",/Sora/);
 });
+
+for(const width of [390,1280]){
+  test("criação exibe campos essenciais sem rolar em "+width,async({page})=>{
+    await mockProjectList(page);
+    await page.setViewportSize({width,height:680});
+    await page.goto("/dashboard/projetos?novo=1",{waitUntil:"domcontentloaded"});
+    const body=page.locator(".create-panel .create-body");
+    await expect(body).toBeVisible();
+    await expect(body.locator(".create-fields-row input")).toBeInViewport();
+    await expect(body.locator(".create-fields-row select")).toBeInViewport();
+    await expect(body.locator(".project-model-choice").last()).toBeInViewport({ratio:0.99});
+    expect(await body.evaluate(el=>el.scrollTop)).toBe(0);
+  });
+}

@@ -141,7 +141,7 @@ export default function AtividadePage() {
       )}
       {erro&&<div className="error" role="alert">{erro}</div>}
       <section className="card">
-        {carregando&&!itens.length?<PanelLoading label="Carregando atividade…"/>:filtrados.length===0?<EmptyState kind="activity" title={itens.length?"Nenhum evento encontrado":"Sem atividade recente"} description={itens.length?"Ajuste a busca ou o filtro.":"As ações do estúdio e dos clientes aparecerão aqui."}/>:filtrados.map((item,index)=>{
+        {carregando&&!itens.length?<PanelLoading label="Carregando atividade…"/>:filtrados.length===0?<EmptyState kind="activity" title={itens.length?"Nenhum evento encontrado":"Sem atividade recente"} description={itens.length?"Ajuste a busca ou o filtro.":"As ações do estúdio e dos clientes aparecerão aqui."}>{itens.length?<button type="button" data-panel-action="secondary" onClick={()=>{setBusca("");setFiltro("todas")}}>Limpar filtros</button>:<button type="button" data-panel-action="secondary" onClick={()=>router.push("/dashboard/projetos")}>Ver projetos</button>}</EmptyState>:filtrados.map((item,index)=>{
           const navegavel=(item.entidade==="selecao")||(item.entidade==="galeria"&&item.acao!=="galeria_excluida")||(item.entidade==="cliente"&&item.acao!=="cliente_excluido");
           const Simbolo=item.entidade==="galeria"?GridIcon:item.entidade==="cliente"?UserIcon:CheckIcon;
           return <Fragment key={item.id}>

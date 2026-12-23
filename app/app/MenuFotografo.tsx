@@ -253,7 +253,7 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
     router.push(withLocalePath(item.rota, locale));
   }
 
-  const inicial = (nome || email || "F")[0].toUpperCase();
+  const inicial = (nome?.trim() || email?.trim() || "F")[0].toUpperCase();
   const [panel,setPanel] = useState<"search"|"alerts"|null>(null);
   return <>
     <div className="studio-navigation" data-night={night}>
@@ -297,7 +297,7 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
           {panel && <StudioTools key={uid} mode={panel} uid={uid} count={selecoesNaoLidas} read={()=>setSelecoesNaoLidas(0)} close={()=>setPanel(null)}/>}
           <div className="sn-profile" ref={account}>
             <button type="button" ref={trigger} className="sn-account" aria-label={t("Menu da conta")} title={t("Menu da conta")} aria-controls={open?"sn-options":undefined} aria-expanded={open} onClick={()=>setOpen(!open)}>
-              <i>{logo?<img src={logo} alt=""/>:nome?inicial:null}</i><span>{nome||<span aria-hidden="true" style={{display:"inline-block",width:78,height:11,borderRadius:6,background:"var(--ft-border)"}}/>}</span><ChevronDownIcon size={16}/>
+              <i>{logo?<img src={logo} alt="" onError={()=>setLogo(null)}/>:inicial}</i><span>{nome||<span aria-hidden="true" style={{display:"inline-block",width:78,height:11,borderRadius:6,background:"var(--ft-border)"}}/>}</span><ChevronDownIcon size={16}/>
             </button>
             <AnimatePresence>{open && (
               <M.ul {...fx} exit={fx.initial||{opacity:0}} id="sn-options">
