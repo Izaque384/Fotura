@@ -1,6 +1,5 @@
 "use client";
 
-import { ActionFeedback } from "../components/PanelKit";
 import { useState } from "react";
 import Link from "next/link";
 import { useI18n } from "../components/I18nProvider";
@@ -86,7 +85,7 @@ export default function EsqueciSenhaPage() {
             value={email} onChange={(event) => setEmail(event.target.value)}
             placeholder="seu@email.com" required
           />
-          <ActionFeedback message={erroEnvio} tone="error"/>
+          {erroEnvio && <p role="alert" className="ft-auth-message error" style={{ marginBottom: 18 }}>{erroEnvio}</p>}
           <button className="ft-auth-submit" type="submit" disabled={carregando} aria-busy={carregando}>
             {carregando ? t("Enviando...") : t("Enviar link de recuperação")}
           </button>

@@ -1,4 +1,3 @@
-import { ToastRegion } from "./components/PanelKit";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Sora } from "next/font/google";
@@ -17,7 +16,6 @@ import "./internal-sidebar-premium.css";
 import "./dashboard/overview-premium.css";
 import "./internal-visual-system.css";
 import "./studio.css";
-import "./panel-kit.css";
 import ClientShortcuts from "./components/ClientShortcuts";
 import BellOutsideDismiss from "./components/BellOutsideDismiss";
 import I18nProvider from "./components/I18nProvider";
@@ -103,7 +101,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sora.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col"><I18nProvider locale={locale}><ToastRegion/>{children}<ClientShortcuts/><BellOutsideDismiss/></I18nProvider></body>
+      <body className="min-h-full flex flex-col"><I18nProvider locale={locale}>{children}<ClientShortcuts/><BellOutsideDismiss/></I18nProvider></body>
     </html>
   );
 }

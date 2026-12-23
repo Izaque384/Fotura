@@ -189,7 +189,7 @@ export default function DemoGalleryPage() {
           <small>{c.gallery}</small>
           <strong>Marina &amp; Pedro</strong>
         </div>
-        <span>{`${photos.length} ${photos.length===1?"foto":"fotos"}`}</span>
+        <span>{`${photos.length} fotos`}</span>
       </section>
 
       <section className="fd-hint">

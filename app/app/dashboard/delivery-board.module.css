@@ -105,9 +105,9 @@
   background: #ffda94;
 }
 .label strong {
-  font: 600 clamp(25px, 2.05vw, 36px) / 1.12 var(--ft-ui);
-  font-family: var(--ft-ui) !important;
-  letter-spacing: -0.02em;
+  font: 400 clamp(25px, 2.05vw, 36px) / 1.12 var(--serif);
+  font-family: var(--serif) !important;
+  letter-spacing: -0.05em;
   text-shadow: 0 1px 10px #15112020;
 }
 .featured button[data-wide="true"] strong {
@@ -383,6 +383,7 @@
 }
 .board {
   --dim: var(--studio-muted);
+  --serif: var(--font-public-cover), Georgia, serif;
   --rule: var(--studio-line);
   --accent: var(--sn-accent);
   --tint: var(--sn-accent);

@@ -1,6 +1,5 @@
 "use client";
 
-import { ActionFeedback } from "../components/PanelKit";
 import {PanelLoading} from "../components/PanelKit";
 import { PanelButton, StatusPill } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
@@ -34,7 +33,7 @@ type EncerramentoEstado = {
 type EncerramentoModo = "solicitar" | "confirmar" | null;
 
 const BillingPanel = dynamic(() => import("../dashboard/assinatura/BillingPanel"), {
-  loading: () => <PanelLoading shape="plans" label="Carregando planos"/>
+  loading: () => <PanelLoading label="Carregando planos"/>
 });
 
 export default function ConfiguracoesPage() {
@@ -173,7 +172,7 @@ export default function ConfiguracoesPage() {
     if(id==="conta"){router.replace("/perfil#conta");return}
     if(!carregando && ["preferencias","seguranca"].includes(id)) document.getElementById(id)?.scrollIntoView();
   },[carregando,router]);
-  if(carregando)return <main className="mf-shift"><MenuFotografo/><section style={{paddingTop:88,maxWidth:1100,margin:"auto"}}><PanelLoading shape={plans?"plans":"profile"} label={plans?"Carregando planos":"Carregando configurações"}/></section></main>;
+  if(carregando)return <main className="mf-shift"><MenuFotografo/><section style={{paddingTop:88,maxWidth:1100,margin:"auto"}}><PanelLoading label={plans?"Carregando planos":"Carregando configurações"}/></section></main>;
 
   return <main className="cfg mf-shift" data-studio="settings">
     <MenuFotografo/>
@@ -294,12 +293,11 @@ export default function ConfiguracoesPage() {
 
         </div>}
       </div>
-      <ActionFeedback message={mensagem} tone={erro?"error":"success"}/>
+      {mensagem&&<div role={erro?"alert":"status"} className={"notice"+(erro?" err":"")}>{mensagem}</div>}
     </div>
 
     {encerramentoModo&&<div className="closure-modal" onMouseDown={e=>{if(e.target===e.currentTarget&&!processandoEncerramento)setEncerramentoModo(null)}}>
       <section className="closure-box" role="dialog" aria-modal="true" aria-label={encerramentoModo==="solicitar"?"Solicitar encerramento da conta":"Confirmar encerramento da conta"}>
-        <button className="ft-close" type="button" disabled={processandoEncerramento} onClick={()=>setEncerramentoModo(null)} aria-label="Fechar">×</button>
         <h2>{encerramentoModo==="solicitar"?"Solicitar encerramento":"Confirmar encerramento"}</h2>
         {encerramentoModo==="solicitar"?<>
           <p>O pedido fica em período de segurança por 7 dias e pode ser cancelado. Nenhum dado é apagado nesta etapa.</p>

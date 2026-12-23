@@ -1,5 +1,4 @@
 "use client";
-import { ActionFeedback } from "../components/PanelKit";
 import { photoLabel } from "./presentation";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useStudioDialog} from "../components/useStudioDialog";
@@ -64,16 +63,16 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
      const data=await r.json();
      moved+=data.movidas?.length??0;
      if(data.movidas?.length)atualizar(pasta,{movidas:data.movidas,destino});
-     if(!r.ok)throw Error((moved?moved+(moved===1?" foto movida. ":" fotos movidas. "):"")+(data.error||"Não foi possível concluir."));
+     if(!r.ok)throw Error((moved?moved+" fotos movidas. ":"")+(data.error||"Não foi possível concluir."));
      if(operacao==="capa"){
        atualizar(pasta,{capa:fotos.find(f=>f.nome===batch[0])});
        setCapa(batch[0]);
        break;
      }
-     setAviso(moved+" de "+selecionadas.length+(selecionadas.length===1?" foto movida.":" fotos movidas."));
+     setAviso(moved+" de "+selecionadas.length+" fotos movidas.");
    }
    setSelecionadas([]);if(operacao==="mover")await listar(pasta);
-   setAviso(operacao==="capa"?"Capa da galeria atualizada.":moved===1?"1 foto movida com sucesso.":`${moved} fotos movidas com sucesso.`);
+   setAviso(operacao==="capa"?"Capa da galeria atualizada.":moved+" foto(s) movida(s) com sucesso.");
   }catch(e){if(operacao==="mover"){await listar(pasta);}setErro(true);setAviso(e instanceof Error?e.message:"Erro.")}finally{setBusy(false)}
  }
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
@@ -81,9 +80,9 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
    <header><div><h2>Gerenciar fotos</h2><p>Arraste as fotos para reordenar ou use Alt + ← ou →.</p><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{`${x.titulo} · ${x.qtd} ${x.qtd===1?"foto":"fotos"}`}</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
    <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : total==null ? "Total indisponível" :
-     `${selecionadas.length} de ${total} ${selecionadas.length===1?"selecionada":"selecionadas"}${proximo!==null?" · "+fotos.length+(fotos.length===1?" carregada":" carregadas"):""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
+     `${selecionadas.length} de ${total} selecionadas${proximo!==null?" · "+fotos.length+" carregadas":""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
    {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação está bloqueada para preservar os arquivos do cliente.</p>}
-   <ActionFeedback message={aviso} tone={erro?"error":"success"}/>
+   {aviso&&<p className={"ft-photo-message"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</p>}
    <div className="ft-photo-grid" aria-busy={carregando}>
     {carregando&&!fotos.length&&Array.from({length:Math.min(120,origem?.qtd??0)},(_,i)=>(
       <button type="button" disabled className="ft-photo-tile" aria-hidden="true" key={i} style={{cursor:"default"}}>

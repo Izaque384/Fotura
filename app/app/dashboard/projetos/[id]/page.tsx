@@ -1,5 +1,4 @@
 "use client";
-import { notify } from "../../../components/PanelKit";
 import { formatPricingAmount } from "../../../../lib/pricing-markets";
 
 import ExtrasPlanNotice, { isFreePlan } from "../../../components/ExtrasPlanNotice";
@@ -76,7 +75,7 @@ function baixarArquivo(nome:string,conteudo:string,tipo="text/plain;charset=utf-
 
 export default function ProjetoWorkspacePage(){
  const id=useParams().id as string,router=useRouter(),supabase=useMemo(()=>createClient(),[]);
- const[dados,setDados]=useState<Dados|null>(null),[carregando,setCarregando]=useState(true),[erro,setErro]=useState(""),[aba,setAba]=useState<Aba>("resumo"),[origem,setOrigem]=useState("");
+ const[dados,setDados]=useState<Dados|null>(null),[carregando,setCarregando]=useState(true),[erro,setErro]=useState(""),[aviso,setAviso]=useState(""),[aba,setAba]=useState<Aba>("resumo"),[origem,setOrigem]=useState("");
  const[compartilharAberto,setCompartilharAberto]=useState(false),[gerenciadorPasta,setGerenciadorPasta]=useState<string|null>(null); 
  const[menuProjetoAberto,setMenuProjetoAberto]=useState(false),[menuPastaAberta,setMenuPastaAberta]=useState<string|null>(null);
  const[configSecao,setConfigSecao]=useState<ConfigSecao>("projeto");
@@ -188,27 +187,27 @@ export default function ProjetoWorkspacePage(){
  }
 
  async function criarPasta(event:FormEvent){
-  event.preventDefault();if(!nomePasta.trim()||criandoPasta)return;setCriandoPasta(true);
+  event.preventDefault();if(!nomePasta.trim()||criandoPasta)return;setCriandoPasta(true);setAviso("");
   try{
    const d=await post({acao:"criar_pasta",projetoId:id,nome:nomePasta.trim()}) as {pasta:{id:string}};
    registrarEventoProduto("gallery_created",{token:await token(),entidade:"galeria",entidadeId:d.pasta.id,detalhes:{modo:"nova"}});
    setModalPasta(false);setNomePasta("");router.push(`/upload?galeria=${d.pasta.id}&projeto=${id}`);
-  }catch(e){notify(e instanceof Error?e.message:"Não foi possível criar a galeria.","error")}finally{setCriandoPasta(false)}
+  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível criar a galeria.")}finally{setCriandoPasta(false)}
  }
 
  function abrirDetalhesPasta(pasta:Pasta){setMenuPastaAberta(null);setPastaDetalhes(pasta.id)}
  function iniciarRenomearPasta(pasta:Pasta){
-  setEditandoPasta(pasta.id);setNomePastaEdicao(pasta.titulo);
+  setEditandoPasta(pasta.id);setNomePastaEdicao(pasta.titulo);setAviso("");
  }
  async function salvarNomePasta(pasta:Pasta){
   const novoNome=nomePastaEdicao.trim();if(!novoNome||salvandoPasta)return;
   if(novoNome===pasta.titulo){setEditandoPasta(null);return}
-  setSalvandoPasta(pasta.id);
+  setSalvandoPasta(pasta.id);setAviso("");
   try{
    await post({acao:"atualizar_pasta",projetoId:id,pastaId:pasta.id,nome:novoNome});
    setDados(atual=>atual?{...atual,pastas:atual.pastas.map(x=>x.id===pasta.id?{...x,titulo:novoNome}:x)}:atual);
-   setEditandoPasta(null);setNomePastaEdicao("");notify("Nome da galeria atualizado.");
-  }catch(e){notify(e instanceof Error?e.message:"Não foi possível renomear a galeria.","error")}
+   setEditandoPasta(null);setNomePastaEdicao("");setAviso("Nome da galeria atualizado.");
+  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível renomear a galeria.")}
   finally{setSalvandoPasta(null)}
  }
  function rotuloAcaoPasta(pasta:Pasta){
@@ -222,26 +221,26 @@ export default function ProjetoWorkspacePage(){
   else router.push(`/upload?galeria=${pasta.id}&projeto=${id}`);
  }
  async function alternarVisibilidadePasta(pasta:Pasta){
-  if(salvandoPasta||reordenandoPastas)return;setSalvandoPasta(pasta.id);
+  if(salvandoPasta||reordenandoPastas)return;setSalvandoPasta(pasta.id);setAviso("");
   const proximo=!pasta.visivel;
   try{
    await post({acao:"atualizar_pasta",projetoId:id,pastaId:pasta.id,visivel:proximo});
    setDados(atual=>atual?{...atual,pastas:atual.pastas.map(x=>x.id===pasta.id?{...x,visivel:proximo}:x)}:atual);
-   notify(proximo?"Galeria publicada no projeto do cliente.":"Galeria ocultada do projeto do cliente.");
-  }catch(e){notify(e instanceof Error?e.message:"Não foi possível alterar a visibilidade.","error")}
+   setAviso(proximo?"Galeria publicada no projeto do cliente.":"Galeria ocultada do projeto do cliente.");
+  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível alterar a visibilidade.")}
   finally{setSalvandoPasta(null)}
  }
  async function salvarOrdemPastas(novas:Pasta[]){
   if(!dados||reordenandoPastas)return;
   const anterior=dados.pastas;
   const ordenadas=novas.map((x,i)=>({...x,ordem:i}));
-  setDados({...dados,pastas:ordenadas});setReordenandoPastas(true);
+  setDados({...dados,pastas:ordenadas});setReordenandoPastas(true);setAviso("");
   try{
    await post({acao:"reordenar_pastas",projetoId:id,pastas:ordenadas.map(x=>x.id)});
-   notify("Ordem das galerias atualizada.");
+   setAviso("Ordem das galerias atualizada.");
   }catch(e){
    setDados(atual=>atual?{...atual,pastas:anterior}:atual);
-   notify(e instanceof Error?e.message:"Não foi possível reordenar as galerias.","error");
+   setAviso(e instanceof Error?e.message:"Não foi possível reordenar as galerias.");
   }finally{setReordenandoPastas(false);setArrastandoPasta(null)}
  }
  function moverPasta(indice:number,direcao:-1|1){
@@ -255,21 +254,21 @@ export default function ProjetoWorkspacePage(){
   const novas=[...dados.pastas];const[item]=novas.splice(origem,1);novas.splice(destino,0,item);void salvarOrdemPastas(novas);
  }
  async function confirmarExclusaoPasta(){
-  if(!excluirPasta||excluindoPasta)return;setExcluindoPasta(true);
+  if(!excluirPasta||excluindoPasta)return;setExcluindoPasta(true);setAviso("");
   try{
    const access=await token();if(!access)throw new Error("Sua sessão expirou.");
    const r=await fetch("/api/galeria/excluir",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({galeria:excluirPasta.id})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível excluir a galeria.");
    setExcluirPasta(null);setEditandoPasta(null);
-   notify(d.aviso||"Galeria e suas fotos foram excluídas.",d.aviso?"warning":"success");
+   setAviso(d.aviso||"Galeria e suas fotos foram excluídas.");
    await carregar();
-  }catch(e){notify(e instanceof Error?e.message:"Não foi possível excluir a galeria.","error")}
+  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível excluir a galeria.")}
   finally{setExcluindoPasta(false)}
  }
 
  async function confirmarExclusaoProjeto(){
   if(!dados||excluindoProjeto||discard==="warning"||confirmacaoProjeto.trim()!==dados.projeto.nome)return;
-  setExcluindoProjeto(true);setErroExclusaoProjeto("");
+  setExcluindoProjeto(true);setAviso("");setErroExclusaoProjeto("");
   try{
    const d=await post({acao:"excluir_projeto",projetoId:id,confirmacao:confirmacaoProjeto.trim(),descartarEnvios:discard==="confirmed"}) as {ok?:boolean;limpezaPendente?:boolean;aviso?:string};
    setModalExcluirProjeto(false);setConfirmacaoProjeto("");setErroExclusaoProjeto("");
@@ -279,16 +278,16 @@ export default function ProjetoWorkspacePage(){
   }catch(e){
    const mensagem=e instanceof Error?e.message:"Não foi possível excluir o projeto.";
    setDiscard(e instanceof Error && "code" in e && e.code==="CONFIRM_UPLOAD_DISCARD"?"warning":"initial");
-   notify(mensagem,"error");setErroExclusaoProjeto(mensagem);
+   setAviso(mensagem);setErroExclusaoProjeto(mensagem);
    // Mantém a confirmação aberta, sem apagar o nome digitado, para permitir nova tentativa.
   }finally{setExcluindoProjeto(false)}
  }
 
- function abrirConfiguracoes(){setSenha("");setEditarSenha(false);setConfigSecao("projeto");setMenuProjetoAberto(false);setConfiguracoesAbertas(true)}
+ function abrirConfiguracoes(){setAviso("");setSenha("");setEditarSenha(false);setConfigSecao("projeto");setMenuProjetoAberto(false);setConfiguracoesAbertas(true)}
  function fecharConfiguracoes(){if(!salvando&&!videoOcupado&&!modalCapa&&!modalExcluirProjeto)setConfiguracoesAbertas(false)}
 
  async function salvarConfiguracoes(){
-  if(!dados||salvando||videoOcupado)return;setSalvando(true);
+  if(!dados||salvando||videoOcupado)return;setSalvando(true);setAviso("");
   try{
    const access=await token();if(!access)throw new Error("Sua sessão expirou.");
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
@@ -313,18 +312,18 @@ export default function ProjetoWorkspacePage(){
      url.searchParams.delete("aba");
      window.history.replaceState(window.history.state,"",url);
    }
-   notify("Configurações do projeto atualizadas.");
+   setAviso("Configurações do projeto atualizadas.");
    const projeto={...dados.projeto,...d.alteracoes,ogCapaUrl:socialCrop.foto?ogUrl:null};
    setDados(prev=>prev?{...prev,projeto,cliente:dados.clientes.find(c=>c.id===projeto.cliente_id)??null,
      pastas:prev.pastas.map(g=>g.etapa==="entrega"||g.entrega_publicada_em?g:{...g,prova:projeto.prova})}:prev);
    aplicarForm(projeto);
    window.scrollTo({top:0});
-  }catch(e){notify(e instanceof Error?e.message:"Não foi possível salvar.","error")}finally{setSalvando(false)}
+  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar.")}finally{setSalvando(false)}
  }
 
  async function removerSenha(){
   if(salvando)return;setSalvando(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,removerSenha:true})});if(!r.ok)throw new Error();setEditarSenha(false);setSenha("");notify("Senha removida do projeto.");await carregar()}catch{notify("Não foi possível remover a senha.","error")}finally{setSalvando(false)}
+  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,removerSenha:true})});if(!r.ok)throw new Error();setEditarSenha(false);setSenha("");setAviso("Senha removida do projeto.");await carregar()}catch{setAviso("Não foi possível remover a senha.")}finally{setSalvando(false)}
  }
 
 
@@ -333,22 +332,22 @@ export default function ProjetoWorkspacePage(){
 
  async function abrirCapa(pastaId?:string,individual=false,social=false){
   setCapaIndividual(individual);setCapaSocial(social);
-  if(!dados?.pastas.length){notify("Adicione uma galeria com fotos antes de escolher a capa.","warning");return}
+  if(!dados?.pastas.length){setAviso("Adicione uma galeria com fotos antes de escolher a capa.");return}
   const pid=social?(dados.pastas.find(x=>x.id===socialCrop.foto?.pastaId&&x.visivel)?.id||dados.pastas.find(x=>x.visivel)?.id):pastaId||dados.projeto.capa_galeria_id||dados.pastas[0].id;if(!pid)return;setPastaCapa(pid);setModalCapa(true);await carregarFotosCapa(pid);
  }
  async function carregarFotosCapa(pid:string){
   setPastaCapa(pid);setFotosCapa([]);setCarregandoCapa(true);
-  try{const access=await token();const r=await fetch(`/api/projeto/workspace?projeto=${encodeURIComponent(id)}&capaPasta=${encodeURIComponent(pid)}`,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setFotosCapa((d.fotos??[]) as CapaFoto[])}catch(e){notify(e instanceof Error?e.message:"Não foi possível carregar as fotos.","error")}finally{setCarregandoCapa(false)}
+  try{const access=await token();const r=await fetch(`/api/projeto/workspace?projeto=${encodeURIComponent(id)}&capaPasta=${encodeURIComponent(pid)}`,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setFotosCapa((d.fotos??[]) as CapaFoto[])}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível carregar as fotos.")}finally{setCarregandoCapa(false)}
  }
  async function definirCapa(foto:CapaFoto){
   if(capaSocial){setSocialCrop({...DEFAULT_SOCIAL_CROP,foto:{pastaId:pastaCapa,arquivo:foto.nome}});setOgUrl(foto.url);setModalCapa(false);return;}
   if(salvandoCapa)return;setSalvandoCapa(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:capaIndividual?"POST":"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(capaIndividual?{acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:foto.nome}:{projeto:id,capaPastaId:pastaCapa,capaArquivo:foto.nome})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível salvar a capa.");setModalCapa(false);notify(capaIndividual?"Capa da galeria atualizada.":"Capa do projeto atualizada.");await carregar()}catch(e){notify(e instanceof Error?e.message:"Não foi possível salvar a capa.","error")}finally{setSalvandoCapa(false)}
+  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:capaIndividual?"POST":"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(capaIndividual?{acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:foto.nome}:{projeto:id,capaPastaId:pastaCapa,capaArquivo:foto.nome})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível salvar a capa.");setModalCapa(false);setAviso(capaIndividual?"Capa da galeria atualizada.":"Capa do projeto atualizada.");await carregar()}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar a capa.")}finally{setSalvandoCapa(false)}
  }
 
  async function removerCapaPasta(){
   if(salvandoCapa)return;setSalvandoCapa(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:null})});const d=await r.json();if(!r.ok)throw new Error(d.error);setModalCapa(false);notify("A galeria voltou a usar a capa do projeto.");await carregar()}catch(e){notify(e instanceof Error?e.message:"Não foi possível remover a capa.","error")}finally{setSalvandoCapa(false)}
+  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:null})});const d=await r.json();if(!r.ok)throw new Error(d.error);setModalCapa(false);setAviso("A galeria voltou a usar a capa do projeto.");await carregar()}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível remover a capa.")}finally{setSalvandoCapa(false)}
  }
 
  function exportarSelecao(){
@@ -359,13 +358,13 @@ export default function ProjetoWorkspacePage(){
  }
  async function copiarSelecao(){
   if(!dados)return;const linhas=dados.pastas.flatMap(p=>(p.selecao?.fotos??[]).map(nome=>rawName(nome)??`${p.titulo}/${nome}`));
-  try{await navigator.clipboard.writeText(linhas.join("\n"));notify("Seleção copiada.")}catch{notify("Não foi possível copiar a seleção.","error")}
+  try{await navigator.clipboard.writeText(linhas.join("\n"));setAviso("Seleção copiada.")}catch{setAviso("Não foi possível copiar a seleção.")}
  }
 
  async function copiarLinkProjeto(){
   if(!publicUrl)return;
-  try{await navigator.clipboard.writeText(publicUrl);notify("Link do projeto copiado.");setMenuProjetoAberto(false)}
-  catch{notify("Não foi possível copiar o link.","error")}
+  try{await navigator.clipboard.writeText(publicUrl);setAviso("Link do projeto copiado.");setMenuProjetoAberto(false)}
+  catch{setAviso("Não foi possível copiar o link.")}
  }
 
  if(carregando)return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><PanelLoading label="Carregando projeto…"/></div>;
@@ -396,7 +395,7 @@ export default function ProjetoWorkspacePage(){
       {aba==="resumo" && <StatusPill>{etapaProjeto}</StatusPill>}
     </div>
     <div className="pw-head-actions">
-      <PanelButton primary={!configuracoesAbertas} className="pw-main-action" onClick={()=>window.open(publicUrl,"_blank","noopener,noreferrer")} disabled={!publicUrl||!dados.pastas.length}><EyeIcon size={16}/> Ver como cliente</PanelButton>
+      <PanelButton primary className="pw-main-action" onClick={()=>window.open(publicUrl,"_blank","noopener,noreferrer")} disabled={!publicUrl||!dados.pastas.length}><EyeIcon size={16}/> Ver como cliente</PanelButton>
 
       {!galeriaUnica&&<PanelButton className="pw-add-action" onClick={()=>setModalPasta(true)}><PlusIcon size={16}/> Nova galeria</PanelButton>}
       <PanelButton className="pw-share-action" onClick={()=>setCompartilharAberto(true)}><ShareIcon size={16}/> Compartilhar</PanelButton>
@@ -414,7 +413,7 @@ export default function ProjetoWorkspacePage(){
       </div>
     </div>
   </header>
-
+  {aviso&&<div className="pw-notice" role="status">{aviso}</div>}
 
   {aba==="resumo"&&<>
     <Metrics>
@@ -475,12 +474,12 @@ export default function ProjetoWorkspacePage(){
           </dl>
         </div>
       </div>
-      {galeriaUnica&&(galeriaPrincipal?<div className="pw-single-actions"><PanelButton onClick={()=>router.push(`/upload?galeria=${galeriaPrincipal.id}&projeto=${id}`)}><PlusIcon size={15}/> Enviar fotos</PanelButton><PanelButton onClick={()=>setGerenciadorPasta(galeriaPrincipal.id)} disabled={!galeriaPrincipal.qtd}><ImageIcon size={15}/> Organizar fotos</PanelButton>{!p.prova&&galeriaPrincipal.qtd>0&&<button type="button" onClick={()=>router.push(`/dashboard/entrega/${galeriaPrincipal.id}`)}><DownloadIcon size={15}/> {rotuloAcaoPasta(galeriaPrincipal)}</button>}</div>:<p role="alert">Não foi possível localizar a galeria principal.</p>)}
+      {galeriaUnica&&(galeriaPrincipal?<div className="pw-single-actions"><PanelButton primary onClick={()=>router.push(`/upload?galeria=${galeriaPrincipal.id}&projeto=${id}`)}><PlusIcon size={15}/> Enviar fotos</PanelButton><PanelButton onClick={()=>setGerenciadorPasta(galeriaPrincipal.id)} disabled={!galeriaPrincipal.qtd}><ImageIcon size={15}/> Organizar fotos</PanelButton>{!p.prova&&galeriaPrincipal.qtd>0&&<button type="button" onClick={()=>router.push(`/dashboard/entrega/${galeriaPrincipal.id}`)}><DownloadIcon size={15}/> {rotuloAcaoPasta(galeriaPrincipal)}</button>}</div>:<p role="alert">Não foi possível localizar a galeria principal.</p>)}
       </div>
     </section>
   </>}
 
-  {aba==="resumo"&&p.prova&&<section id="pw-selecao" className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{resumoEscolhas(x.selecao)}</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Finalizada":"Em andamento"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton></div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
+  {aba==="resumo"&&p.prova&&<section id="pw-selecao" className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton primary onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{resumoEscolhas(x.selecao)}</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Finalizada":"Em andamento"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton></div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
 
   {aba==="resumo"&&p.prova&&<section id="pw-entrega" className="pw-section"><div className="pw-section-head"><div><span>ENTREGA</span><h2>{galeriaUnica?"Acompanhe a entrega das fotos":"Acompanhe cada galeria até a publicação"}</h2><p>{galeriaUnica?"As fotos ficam em uma única galeria, no mesmo link do projeto.":"O cliente recebe todas as galerias pelo mesmo link."}</p></div></div><div className="panel-delivery">
     <div><strong>{`${entregues} de ${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}`}</strong>
@@ -488,12 +487,12 @@ export default function ProjetoWorkspacePage(){
     <PanelButton onClick={()=>void copiarLinkProjeto()} disabled={!publicUrl}><CopyIcon size={16}/> Copiar link</PanelButton>
   </div><div className="pw-delivery-list">{dados.pastas.map(x=><article key={x.id}><div><strong>{`${galeriaUnica? "Galeria principal":x.titulo} · ${x.qtd} ${x.qtd===1?"foto":"fotos"}`}</strong>
     {x.etapa==="entrega" && x.entrega_publicada_em && <p>{data(x.entrega_publicada_em)}</p>}
-    <p>{x.etapa==="entrega"?"Fotos finais publicadas":x.etapa==="preparando_entrega"?"Finais em preparação":x.selecao?.finalizada?"Seleção pronta para edição":p.prova?"Aguardando seleção do cliente":"Entrega direta"}</p></div><PanelButton onClick={()=>router.push(`/dashboard/entrega/${x.id}`)} disabled={p.prova&&!x.selecao?.finalizada&&x.etapa!=="preparando_entrega"&&x.etapa!=="entrega"}>{x.etapa==="entrega"?"Revisar":x.etapa==="preparando_entrega"?"Continuar":"Preparar entrega"}</PanelButton></article>)}</div></section>}
+    <p>{x.etapa==="entrega"?"Fotos finais publicadas":x.etapa==="preparando_entrega"?"Finais em preparação":x.selecao?.finalizada?"Seleção pronta para edição":p.prova?"Aguardando seleção do cliente":"Entrega direta"}</p></div><PanelButton primary={x.etapa!=="entrega"} onClick={()=>router.push(`/dashboard/entrega/${x.id}`)} disabled={p.prova&&!x.selecao?.finalizada&&x.etapa!=="preparando_entrega"&&x.etapa!=="entrega"}>{x.etapa==="entrega"?"Revisar":x.etapa==="preparando_entrega"?"Continuar":"Preparar entrega"}</PanelButton></article>)}</div></section>}
 
   {aba==="atividade"&&<section className="pw-section"><div className="pw-section-head"><div><span>ATIVIDADE</span><h2>O que aconteceu no projeto</h2><p>Visualizações, comentários, seleções e downloads aparecem em uma linha do tempo.</p></div></div><div className="pw-timeline">{dados.eventos.length?dados.eventos.map(e=>{const pasta=dados.pastas.find(x=>x.id===e.entidade_id||x.publicRef===e.entidade_id);return <article key={e.id}><i/><div><strong>{EVENTOS[e.evento]||e.evento.replaceAll("_"," ")}</strong><p>{`${pasta?.titulo||"Projeto"}${typeof e.detalhes?.arquivo==="string"?` · ${e.detalhes.arquivo}`:""}`}</p></div><time>{data(e.criado_em)}</time></article>}):<div className="pw-empty">As novas interações do cliente aparecerão aqui.</div>}</div></section>}
 
   {configuracoesAbertas&&<FoturaDrawer size="wide" title="Configurações do projeto" description={p.nome} onClose={fecharConfiguracoes} suspended={modalCapa||modalExcluirProjeto} footer={
-    <div className="pw-settings-savebar"><span role="status" style={{overflowWrap:"anywhere"}}>{videoOcupado?"Preparando vídeo de abertura…":"As mudanças são aplicadas depois de salvar."}</span><PanelButton primary className="pw-save" onClick={()=>void salvarConfiguracoes()} disabled={salvando||videoOcupado}><CheckIcon size={16}/>{salvando?"Salvando…":"Salvar alterações"}</PanelButton></div>
+    <div className="pw-settings-savebar"><span role="status" style={{overflowWrap:"anywhere"}}>{videoOcupado?"Preparando vídeo de abertura…":aviso||"As mudanças são aplicadas depois de salvar."}</span><PanelButton primary className="pw-save" onClick={()=>void salvarConfiguracoes()} disabled={salvando||videoOcupado}><CheckIcon size={16}/>{salvando?"Salvando…":"Salvar alterações"}</PanelButton></div>
   }>
   <section className="pw-section pw-settings-section pw-project-settings-drawer-content">
 
@@ -541,7 +540,7 @@ export default function ProjetoWorkspacePage(){
 <div className="pw-config-card pw-config-extras"><span>OPCIONAL</span><h3>Venda de fotografias adicionais</h3><Toggle label="Permitir compra de fotos adicionais" value={vendaExtras&&dados.comercial.vendaFotosDisponivel} set={setVendaExtras} disabled={!dados.comercial.vendaFotosDisponivel}/><label className="pw-field">Preço por foto extra neste projeto (R$)<input value={precoExtra} onChange={e=>setPrecoExtra(e.target.value.replace(/[^0-9,.]/g,""))} placeholder="Ex: 8,00" disabled={!vendaExtras||!dados.comercial.vendaFotosDisponivel}/></label>{dados.comercial.vendaFotosDisponivel?<p className="pw-note">Receba via PIX direto. O preço deste projeto pode ser diferente do padrão do perfil. Confira o pagamento em Vendas.</p>:(!dados.comercial.assinaturaAtiva || isFreePlan(dados.comercial.planoCodigo))?<ExtrasPlanNotice/>:<p className="pw-note commercial-warning"><a href="/perfil#pix">Cadastre o PIX, o nome do estúdio e o preço no Perfil.</a></p>}</div>
   </div></div>
   {configSecao==="avancado"&&<div className="pw-config-advanced-note"><SettingsIcon size={18}/><p>Estas ações são permanentes e não afetam as demais configurações até que você as confirme.</p></div>}
-  {configSecao==="avancado"&&<div className="pw-danger-zone"><div><span>ZONA DE PERIGO</span><h3>Excluir este projeto</h3><p>{`Remove permanentemente o projeto, ${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}, ${totalFotos} ${totalFotos===1?"foto":"fotos"}, seleções, comentários, entregas e dados associados.`}</p></div><button type="button" onClick={()=>{setConfirmacaoProjeto("");setErroExclusaoProjeto("");setDiscard("initial");setModalExcluirProjeto(true)}}>Excluir projeto</button></div>}
+  {configSecao==="avancado"&&<div className="pw-danger-zone"><div><span>ZONA DE PERIGO</span><h3>Excluir este projeto</h3><p>Remove permanentemente o projeto e suas {dados.pastas.length} galeria{dados.pastas.length===1?"":"s"}, {totalFotos} foto{totalFotos===1?"":"s"}, seleções, comentários, entregas e dados associados.</p></div><button type="button" onClick={()=>{setConfirmacaoProjeto("");setErroExclusaoProjeto("");setDiscard("initial");setModalExcluirProjeto(true)}}>Excluir projeto</button></div>}
   </div>
   </div>
   </section></FoturaDrawer>}
@@ -556,7 +555,7 @@ export default function ProjetoWorkspacePage(){
     onRename={async novoNome=>{
       await post({acao:"atualizar_pasta",projetoId:id,pastaId:pastaNoPainel.id,nome:novoNome});
       setDados(atual=>atual?{...atual,pastas:atual.pastas.map(x=>x.id===pastaNoPainel.id?{...x,titulo:novoNome}:x)}:atual);
-      notify("Nome da pasta atualizado.");
+      setAviso("Nome da pasta atualizado.");
     }}
     onVisibility={()=>alternarVisibilidadePasta(pastaNoPainel)}
     onCover={()=>{setPastaDetalhes(null);void abrirCapa(pastaNoPainel.id,true)}}
@@ -598,7 +597,7 @@ export default function ProjetoWorkspacePage(){
  </div>
 }
 
-function Toggle({label,value,set,disabled}:{label:string;value:boolean;set:(v:boolean)=>void;disabled?:boolean}){return <label className={"pw-toggle"+(disabled?" disabled":"")}><input role="switch" type="checkbox" checked={value} onChange={e=>set(e.target.checked)} disabled={disabled}/><span/><b>{label}</b></label>}
+function Toggle({label,value,set,disabled}:{label:string;value:boolean;set:(v:boolean)=>void;disabled?:boolean}){return <label className={"pw-toggle"+(disabled?" disabled":"")}><input type="checkbox" checked={value} onChange={e=>set(e.target.checked)} disabled={disabled}/><span/><b>{label}</b></label>}
 
 const css=`
 .pw-cover-reset{margin:0 0 18px;padding:10px 14px;border:1px solid var(--ft-border);border-radius:10px;background:var(--ft-surface);color:var(--ft-accent-ink);cursor:pointer}.pw-cover-grid button[aria-pressed="true"]{outline:3px solid #7c68ae;outline-offset:2px}
@@ -735,7 +734,7 @@ const css=`
 .pw-field textarea{min-height:66px;padding:9px;resize:vertical}
 .pw-field input[type=range]{width:100%}
 .pw-toggle{display:flex;align-items:center;gap:8px;margin:9px 0;cursor:pointer}
-.pw-toggle input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.pw-toggle input{display:none}
 .pw-toggle span{width:32px;height:18px;border-radius:999px;background:#cec8d9;position:relative}
 .pw-toggle span:after{content:"";position:absolute;width:14px;height:14px;left:2px;top:2px;border-radius:50%;background:#fff;transition:.15s}
 .pw-toggle input:checked+span{background:#6756b0}

@@ -156,16 +156,15 @@ type AuthFrameProps = {
   title: string;
   intro?: string;
   singleLineTitle?: boolean;
-  editorial?: boolean;
   children: ReactNode;
 };
 
-export default function AuthFrame({ eyebrow, title, intro, singleLineTitle = false, editorial = false, children }: AuthFrameProps) {
+export default function AuthFrame({ eyebrow, title, intro, singleLineTitle = false, children }: AuthFrameProps) {
   const { locale, t } = useI18n();
   const authCopy = AUTH_COPY[locale === "en" ? "en" : locale === "es" ? "es" : "pt"];
 
   return (
-    <main className="ft-auth-page" data-editorial={editorial}>
+    <main className="ft-auth-page">
       <style>{AUTH_STYLES}</style>
       <section className="ft-auth-panel" aria-labelledby="login-title">
         <Link href={withLocalePath("/", locale)} className="ft-auth-brand" aria-label="Fotura — início">
@@ -187,8 +186,9 @@ export default function AuthFrame({ eyebrow, title, intro, singleLineTitle = fal
         <div className="ft-auth-story-content">
           <span className="ft-auth-story-kicker">{t("Galerias de entrega e prova online")}</span>
           <h2 className="ft-auth-story-title">
-            {t("Sua fotografia merece uma")+" "}
-            <span className="ft-auth-story-highlight">{t("entrega")}</span>{" "+t("à altura.")}
+            {t("Sua fotografia merece uma")}{" "}
+            <span className="ft-auth-story-highlight">{t("entrega")}</span>{" "}
+            {t("à altura.")}
           </h2>
           <p className="ft-auth-story-description">{authCopy.storyDescription}</p>
           <span className="ft-auth-story-signature">{authCopy.storySignature}</span>

@@ -1,6 +1,5 @@
 "use client";
 
-import { ActionFeedback } from "../../components/PanelKit";
 import {formatSize} from "../../../lib/format-size";
 import {PanelLoading} from "../../components/PanelKit";
 import { StatusPill, PanelButton } from "../../components/PanelKit";
@@ -240,10 +239,10 @@ export default function BillingPanel() {
     `}</style>
     <div className="bill-wrap">
       <div className="studio-page-title"><h1>Planos e assinatura</h1></div>
-      <ActionFeedback message={aviso} tone={aviso.includes("cancelada")?"warning":"success"}/>
-      <ActionFeedback message={erro} tone={"error"}/>
+      {aviso && <div className="bill-notice">{aviso}</div>}
+      {erro && <div className="bill-notice err">{erro}</div>}
       {avisoCobranca && <div className="bill-notice warn">{avisoCobranca}</div>}
-      {carregando ? <PanelLoading shape="plans" label="Carregando assinatura"/> : <>
+      {carregando ? <PanelLoading label="Carregando assinatura"/> : <>
         <section className="bill-card billing-summary" aria-label="Assinatura e uso da conta">
           <div className="billing-current">
             <div className="subscription-top"><div><div className="bill-ey">Sua assinatura</div><div className="subscription-plan">{planoAtual.nome}</div></div><StatusPill status={statusRestrito?"Cancelado":status?.status==="past_due"?"Pendente":rotuloStatusAtual}>{rotuloStatusAtual}</StatusPill></div>

@@ -1,5 +1,4 @@
 "use client";
-import { GalleryAccess } from "../../components/GalleryAccess";
 import GalleryCredit from "../../components/GalleryCredit";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -139,7 +138,7 @@ export default function ProjetoClientePage(){
   if(carregando)return <PublicProjectLoadingScreen />;
   if(erro||!dados)return <Estado texto={erro||"Projeto indisponível."}/>;
   if(dados.projeto.linkExpirado)return <Estado titulo="Este link expirou" texto="O prazo de acesso a este projeto terminou. Entre em contato com o fotógrafo para reabri-lo."/>;
-  if(dados.projeto.temSenha&&!dados.projeto.desbloqueado)return <GalleryAccess project title={dados.projeto.nome} studio={dados.perfil.nome} logo={dados.perfil.logo} password={senha} error={senhaErro} busy={validando} onChange={value=>{setSenha(value);setSenhaErro("")}} enter={()=>void entrar()}/>;
+  if(dados.projeto.temSenha&&!dados.projeto.desbloqueado)return <div className="pc-gate"><style>{css}</style><div className="pc-gate-card">{dados.perfil.logo&&<img className="pc-logo" src={dados.perfil.logo} alt=""/>}<span>PROJETO PROTEGIDO</span><h1>{dados.projeto.nome}</h1><p>Digite a senha enviada pelo fotógrafo para acessar todas as galerias deste projeto.</p><input type="password" value={senha} onChange={e=>{setSenha(e.target.value);setSenhaErro("")}} onKeyDown={e=>{if(e.key==="Enter")void entrar()}} autoFocus placeholder="Senha"/>{senhaErro&&<div className="pc-error">{senhaErro}</div>}<button onClick={()=>void entrar()} disabled={validando}>{validando?"Verificando…":"Entrar"}</button><small><GalleryCredit/></small></div></div>;
   if(!dados.pastas.length)return <Estado titulo={dados.projeto.nome} texto="Este projeto ainda não possui galerias de fotos publicadas."/>;
   if(!pastaAtiva && introAberta && dados.projeto.abertura?.ativo)return <ProjectCinematicIntro
     projetoNome={dados.projeto.nome} projetoDescricao={dados.projeto.descricao} studioNome={dados.perfil.nome} config={dados.projeto.abertura}

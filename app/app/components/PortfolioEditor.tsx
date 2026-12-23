@@ -1,5 +1,4 @@
 "use client";
-import { ActionFeedback } from "./PanelKit";
 import { PanelButton } from "../components/PanelKit";
 import { useEffect, useEffectEvent, useState, useRef } from "react";
 import { createClient } from "../../lib/supabase-client";
@@ -242,6 +241,7 @@ export function PortfolioEditor({
               </label>
             )}
             <div className={standalone?"folio-dock":s.row}>
+              {standalone && notice && <p role="status">{notice}</p>}
               <PanelButton
                 type="button"
                 disabled={!chosen.length}
@@ -266,7 +266,7 @@ export function PortfolioEditor({
           </fieldset></div>
         </>
       )}
-      <ActionFeedback message={notice} tone={/não|falha|erro/i.test(notice)?"error":"success"}/>
+      {notice && (!standalone || !ready) && <p role="status">{notice}</p>}
       <dialog
         className={s.preview}
         ref={preview}

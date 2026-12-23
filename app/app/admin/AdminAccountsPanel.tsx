@@ -1,6 +1,5 @@
 "use client";
 
-import { ActionFeedback } from "../components/PanelKit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "../../lib/supabase-client";
 import FoturaDrawer from "../components/FoturaDrawer";
@@ -119,7 +118,7 @@ export default function AdminAccountsPanel(){
     <div className="admin-section-head">
       <div><div className="admin-section-kicker">GERENCIAMENTO</div><h2>Contas do Fotura</h2>
         <p>Pesquise, filtre e consulte cada conta sem sair da Visão geral.</p></div>
-      {!carregando&&!erro&&<span className="admin-account-count">{`${filtradas.length} de ${contas.length} ${contas.length===1?"conta":"contas"}`}</span>}
+      {!carregando&&!erro&&<span className="admin-account-count">{`${filtradas.length} de ${contas.length} contas`}</span>}
     </div>
     <div className="admin-account-controls">
       <div className="admin-account-filters" role="group" aria-label="Filtrar contas">
@@ -154,7 +153,7 @@ export default function AdminAccountsPanel(){
            <div className="admin-account-plan-col"><span className="admin-account-label">PLANO</span>
              <span className="admin-account-value">{plano(c.plano)}</span></div>
            <div className="admin-account-usage-col"><span className="admin-account-label">CONTEÚDO</span>
-             <span className="admin-account-value">{`${c.galerias} ${c.galerias===1?"galeria":"galerias"} · ${c.clientes} ${c.clientes===1?"cliente":"clientes"}`}</span></div>
+             <span className="admin-account-value">{`${c.galerias} galerias · ${c.clientes} clientes`}</span></div>
            <div className="admin-account-date-col"><span className="admin-account-label">ÚLTIMO LOGIN</span>
              <span className="admin-account-value">{data(c.ultimoLoginEm)}</span>
              <span className="admin-account-dates">Cadastro: {data(c.criadoEm)}</span></div>
@@ -228,8 +227,8 @@ export default function AdminAccountsPanel(){
                {detalhe.suspensao?.ativa?"Reativar conta":"Suspender conta"}</button>
            </div>
            {ocupado&&<p role="status">Processando…</p>}
-           <ActionFeedback message={mensagem} tone={"success"}/>
-           <ActionFeedback message={erroAcao} tone="error"/>
+           {mensagem&&<p className="admin-account-action-success" role="status">{mensagem}</p>}
+           {erroAcao&&<p className="admin-account-action-error" role="alert">{erroAcao}</p>}
          </details>}
        </>}
     </FoturaDrawer>}

@@ -25,9 +25,9 @@
 }
 .page :is(h1, h2),
 .page .viewerTop {
-  font-family: var(--ft-ui) !important;
+  font-family: var(--font-public-cover), Georgia, serif !important;
   font-weight: 400;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.045em;
   line-height: 1.12;
 }
 .page .heart,
@@ -464,7 +464,7 @@
   }
 }
 .page .viewerTop strong {
-  font-family: var(--ft-ui) !important;
+  font-family: var(--font-public-cover), Georgia, serif !important;
   font-weight: 400 !important;
 }
 .sheet > button.close {
