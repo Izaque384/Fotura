@@ -1,3 +1,4 @@
+import { notify } from "../../components/PanelKit";
 import {useEffect,useRef,useState} from "react";
 import {QRCodeSVG} from "qrcode.react";
 import css from "./viewer.module.css";
@@ -6,7 +7,7 @@ import type {Meta} from "./gallery-types";
 export function PixDialog({order,studio,action}:{order:NonNullable<Meta["pix"]>;studio:string;action:(name:"informar"|"cancelar")=>Promise<void>}){
   const ref=useRef<HTMLDialogElement>(null);
   const [busy,setBusy]=useState(false);
-  const [note,setNote]=useState("");
+
   const [expired,setExpired]=useState(()=>Date.parse(order.expira_em)<=Date.now());
   useEffect(()=>{
     const dialog=ref.current!;
@@ -17,8 +18,8 @@ export function PixDialog({order,studio,action}:{order:NonNullable<Meta["pix"]>;
   async function send(name:"informar"|"cancelar"){
     if(busy)return;
     if(name==="cancelar"&&!window.confirm("Cancelar este código? Se já pagou, use Já paguei."))return;
-    setBusy(true);setNote("");
-    try{await action(name)}catch{setNote("Atualize a galeria para verificar o pedido. Se já pagou, não pague novamente.")}
+    setBusy(true);
+    try{await action(name)}catch{notify("Atualize a galeria para verificar o pedido. Se já pagou, não pague novamente.","error")}
     finally{setBusy(false)}
   }
   const total=(order.valor_total_centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -31,11 +32,11 @@ export function PixDialog({order,studio,action}:{order:NonNullable<Meta["pix"]>;
         <QRCodeSVG value={order.pix_codigo} size={210} marginSize={4} style={{margin:"auto",display:"block",maxWidth:"100%",height:"auto"}}/>
         <p>Válido por 24 horas a partir da emissão. Use até {new Date(order.expira_em).toLocaleString("pt-BR")}. Depois, descarte o código.</p>
         <textarea readOnly aria-label="PIX copia e cola" style={{width:"100%"}} value={order.pix_codigo} onFocus={e=>e.target.select()}/>
-        <button onClick={async()=>{try{await navigator.clipboard.writeText(order.pix_codigo);setNote("Código copiado.")}catch{setNote("Selecione e copie o código acima.")}}}>Copiar código PIX</button>
-        <button className={css.primary} disabled={busy} onClick={()=>void send("informar")}>Já paguei</button>
+        <button data-panel-action="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(order.pix_codigo);notify("Código copiado.")}catch{notify("Selecione e copie o código acima.","warning")}}}>Copiar código PIX</button>
+        <button data-panel-action="primary" className={css.primary} disabled={busy} onClick={()=>void send("informar")}>Já paguei</button>
         <button disabled={busy} onClick={()=>void send("cancelar")}>Cancelar e rever seleção</button>
       </>}
-      <p role="status">{note}</p>
+
     </div>
   </dialog></div>
 }

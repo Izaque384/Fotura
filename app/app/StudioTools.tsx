@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState, PanelLoading } from "./components/PanelKit";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "../lib/supabase-client";
 import { useI18n } from "./components/I18nProvider";
@@ -324,13 +325,9 @@ export default function StudioTools({
           </>
         )}
         {active && error && <p role="alert">{error}</p>}
-        {active && !items && !error && <p role="status">Carregando…</p>}
+        {active && !items && !error && <PanelLoading label="Carregando…"/>}
         {active && items && !filtered.length && (
-          <p>
-            {search
-              ? "Nenhum resultado encontrado."
-              : "Nenhuma atividade recente."}
-          </p>
+          <EmptyState kind={search?"search":"activity"} title={search?"Nenhum resultado encontrado.":"Nenhuma atividade recente."} description={search?"Tente outro nome ou termo.":"As novidades do estúdio aparecerão aqui."}/>
         )}
         {filtered.slice(0, shown).map(([name, path, detail], i) => (
           <a

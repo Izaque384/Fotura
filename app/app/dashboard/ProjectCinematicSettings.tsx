@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import { useEffect, useState } from "react";
 import type { ConfigAbertura, FotoAbertura, FotoAberturaPublica } from "../../lib/cinematic-intro";
 import ProjectCinematicIntro from "../components/ProjectCinematicIntro";
@@ -333,7 +334,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
       </div>}
       </fieldset>
       {enviandoVideo && <p role="status" className="pw-note">{`${etapaVideo} Aguarde a conclusão antes de salvar.`}</p>}
-      {aviso && <p role="status" className="fcs-alert">{aviso}</p>}
+      <ActionFeedback message={aviso} tone={aviso.startsWith("Vídeo")?"success":aviso.startsWith("Escolha")?"warning":"error"}/>
       {!enviandoVideo && value.ativo && value.fundo === "video" && !value.video && <p className="fcs-alert">Envie um vídeo antes de publicar neste modo.</p>}
       {value.ativo && !value.fotos.length && <p className="fcs-alert">Selecione ao menos uma fotografia para garantir a abertura quando o vídeo não puder tocar.</p>}
       <button type="button" className="fcs-preview" disabled={enviandoVideo || saving || !value.fotos.length || preparandoPreview} onClick={() => void verPreview()}>{preparandoPreview ? "Preparando prévia…" : "Visualizar prévia da abertura →"}</button>

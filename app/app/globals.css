@@ -1,3 +1,4 @@
+@layer fotura-disabled, fotura-controls;
 @import "tailwindcss";
 
 :root {
@@ -44,7 +45,7 @@
   --ft-shadow-modal: 0 24px 70px rgba(20, 18, 31, .28);
   --ft-backdrop: rgba(20, 18, 31, .56);
   --ft-app-bg: linear-gradient(180deg, var(--ft-bg-start), var(--ft-bg-end));
-  --ft-brand-gradient: linear-gradient(90deg, var(--ft-brand-blue), var(--ft-brand-purple));
+  --ft-brand-gradient: linear-gradient(108deg, #1768d8, #6235dc 52%, #b22c9c);
 }
 
 @theme inline {

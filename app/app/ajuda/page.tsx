@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import ExtrasPlanNotice from "../components/ExtrasPlanNotice";
 
 import { PanelButton } from "../components/PanelKit";
@@ -277,7 +278,7 @@ export default function AjudaPage() {
             </div>
             <div className="support-strip">
               <div className="support-copy"><strong>Não encontrou o que precisava?</strong><span>Envie o problema com o máximo de contexto possível. Se necessário, entraremos em contato pelo e-mail da sua conta.</span></div>
-              <PanelButton primary className="support-btn" onClick={abrirSuporte}>Falar com suporte</PanelButton>
+              <PanelButton className="support-btn" onClick={abrirSuporte}>Falar com suporte</PanelButton>
             </div>
           </div>
         </section>
@@ -347,7 +348,7 @@ export default function AjudaPage() {
               </div>
             </form>
 
-            {aviso&&<div className={"notice"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</div>}
+            <ActionFeedback message={aviso} tone={erro?"error":"success"}/>
           </div>
         </section>
       </div>

@@ -1,4 +1,6 @@
 "use client";
+import { EmptyState } from "../../components/PanelKit";
+import { ActionFeedback } from "../../components/PanelKit";
 import { formatPricingAmount } from "../../../lib/pricing-markets";
 import { pixOrderReference } from "../../../lib/pix-display";
 
@@ -179,6 +181,8 @@ export default function VendasPage(){
 
 
   return <main className="sales-page mf-shift" data-studio="sales">
+    <ActionFeedback message={success} tone="success"/>
+    <ActionFeedback message={notice} tone="error"/>
     <MenuFotografo onFreePlan={setFree}/>
     <style>{`
       .sales-page{min-height:100vh;box-sizing:border-box;padding:54px 5vw 84px calc(236px + 5vw);background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text)}
@@ -220,15 +224,15 @@ export default function VendasPage(){
       {erro&&<div className="sales-error" role="alert">{erro}</div>}
       <section className="sales-card">
         <div className="sales-head"><span>Galeria</span><span>Extras</span><span>Valor</span><span>Status</span><span>Data</span><span>Ações</span></div>
-        {carregando?<PanelLoading label="Carregando vendas…"/>:lista.length===0?<div className="sales-empty">{vendas.length?"Nenhuma venda corresponde à busca ou ao filtro.":"Nenhuma venda de fotos extras registrada ainda."}</div>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
-          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{`${v.qtd_incluidas} incluídas · ${dinheiro(v.valor_unitario_centavos)} por extra`}</div><div className="sales-state">{descricaoStatus(v)}</div></div>
+        {carregando?<PanelLoading label="Carregando vendas…"/>:lista.length===0?<EmptyState kind="sales" title={vendas.length?"Nenhuma venda encontrada":"Nenhuma venda registrada"} description={vendas.length?"Ajuste a busca ou o filtro.":"Os pedidos de fotos extras aparecerão aqui."}/>:lista.map(v=><M.article layout={fx.initial?"position":false} className="sales-row" key={v.id}>
+          <div><div className="sales-title">{titulos[v.galeria]||"Galeria"}</div><div className="sales-meta">{`${v.qtd_incluidas} ${v.qtd_incluidas===1?"incluída":"incluídas"} · ${dinheiro(v.valor_unitario_centavos)} por extra`}</div><div className="sales-state">{descricaoStatus(v)}</div></div>
           <div className="sales-small">{`${v.qtd_extras} foto${v.qtd_extras===1?"":"s"}`}</div>
           <div className="sales-value">{dinheiro(v.valor_total_centavos)}</div>
           <div><StatusPill>{statusLabel(v.status)}</StatusPill></div>
           <div className="sales-small">{dataCurta(v.pago_em||v.criado_em)}</div>
           <div className="sales-actions">
             <PanelButton className="sales-action" onClick={()=>{setDecision(null);setSuccess("");setNotice("");setVendaDetalhes(v.id)}}>{statusLabel(v.status)==="Falhou"?"Ver detalhes":"Detalhes"}</PanelButton>
-            <PanelButton className="sales-action" primary={v.status==="pago"} onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</PanelButton>
+            <PanelButton className="sales-action" onClick={()=>router.push(`/dashboard/selecoes?galeria=${v.galeria}`)}>Ver seleção</PanelButton>
             <PanelButton className="sales-action" onClick={()=>window.open(`/g/${v.galeria}`,"_blank","noopener,noreferrer")}>Galeria</PanelButton>
           </div>
         </M.article>)}
@@ -238,10 +242,9 @@ export default function VendasPage(){
       <FoturaDrawer title="Detalhes da venda" description="Informações da transação e fotos selecionadas" suspended={busy} onClose={()=>setVendaDetalhes(null)}
         footer={!busy&&<>
           <PanelButton className="ft-drawer-button" type="button" onClick={()=>{setVendaDetalhes(null);router.push("/dashboard/selecoes?galeria="+encodeURIComponent(vendaSelecionada.galeria))}}>Ver seleção</PanelButton>
-          <PanelButton primary className="ft-drawer-button primary" type="button" onClick={()=>window.open("/g/"+encodeURIComponent(vendaSelecionada.galeria),"_blank","noopener,noreferrer")}>Abrir galeria <span aria-hidden="true">→</span></PanelButton>
+          <PanelButton primary={vendaSelecionada.status!=="pendente"} className="ft-drawer-button" type="button" onClick={()=>window.open("/g/"+encodeURIComponent(vendaSelecionada.galeria),"_blank","noopener,noreferrer")}>Abrir galeria <span aria-hidden="true">→</span></PanelButton>
         </>}>
-        {success&&<p role="status" className="ft-drawer-note">{success}</p>}
-        {notice&&<div role="alert" className="sales-error">{notice}{" "}
+        {notice&&<div>
           <PanelButton onClick={()=>{setVendaDetalhes(null);refresh(x=>x+1)}}>Atualizar lista</PanelButton>
         </div>}
         {vendaSelecionada.status==="pendente"&&vendaSelecionada.provedor==="pix_direto"&&!notice&&(
@@ -250,14 +253,14 @@ export default function VendasPage(){
             <p><strong>{dinheiro(vendaSelecionada.valor_total_centavos)}</strong> de {clientes[vendaSelecionada.galeria]} no projeto {titulos[vendaSelecionada.galeria]}.</p>
             <p>{decision==="aprovar"?"Confirme somente se o valor entrou na sua conta. A seleção será finalizada com as fotos extras.":"As extras não serão liberadas. O cliente poderá rever a seleção na galeria."}</p>
             <PanelButton autoFocus disabled={busy} onClick={()=>setDecision(null)}>Cancelar</PanelButton>{" "}
-            <PanelButton primary disabled={busy} onClick={()=>void decide(vendaSelecionada)}>
+            <PanelButton primary={decision==="aprovar"} className={decision==="recusar"?"danger-strong":""} disabled={busy} onClick={()=>void decide(vendaSelecionada)}>
               {busy?"Processando…":decision==="aprovar"?"Confirmar recebimento":"Confirmar recusa"}
             </PanelButton>
           </section>:<>
             <p>Confira {dinheiro(vendaSelecionada.valor_total_centavos)} no seu banco em até 1 dia útil. Ao aprovar, inclua as extras na publicação das finais.</p>
             {titulos[vendaSelecionada.galeria]?<>
               <PanelButton primary onClick={()=>setDecision("aprovar")}>Aprovar PIX</PanelButton>{" "}
-              <PanelButton onClick={()=>setDecision("recusar")}>Recusar</PanelButton>
+              <PanelButton className="danger" onClick={()=>setDecision("recusar")}>Recusar</PanelButton>
             </>:<p role="alert">Dados do projeto indisponíveis. <PanelButton onClick={()=>refresh(x=>x+1)}>Tentar novamente</PanelButton></p>}
           </>
         )}

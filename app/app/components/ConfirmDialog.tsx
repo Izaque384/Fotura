@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseIcon } from "./FoturaIcons";
 import { useEffect, useId, useRef } from "react";
 
 type ConfirmDialogProps = {
@@ -77,7 +78,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      role="presentation"
+      className="ft-confirm-overlay" role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !loading) onCancel();
       }}
@@ -110,6 +111,7 @@ export default function ConfirmDialog({
           boxSizing: "border-box",
         }}
       >
+        <button type="button" className="ft-close" disabled={loading} onClick={onCancel} aria-label="Fechar"><CloseIcon/></button>
         <h2 id={titleId} style={{ margin: 0, fontSize: "var(--ft-font-xl)", fontWeight: 700 }}>
           {title}
         </h2>
@@ -121,7 +123,7 @@ export default function ConfirmDialog({
         </p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
           <button
-            ref={cancelRef}
+            data-panel-action="secondary" ref={cancelRef}
             type="button"
             onClick={onCancel}
             disabled={loading}
@@ -143,7 +145,7 @@ export default function ConfirmDialog({
           </button>
           <button
             type="button"
-            onClick={onConfirm}
+            data-panel-action={danger?"danger":"primary"} onClick={onConfirm}
             disabled={loading}
             aria-busy={loading}
             style={{

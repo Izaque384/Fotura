@@ -28,7 +28,7 @@ export function UploadProgress({done,total,final=false}:{done:number;total:numbe
   const percent=total?Math.floor(done*100/total):0;
   return <div ref={panel} role="status" style={{padding:14,marginBlock:12,background:"var(--ft-surface-muted)",borderRadius:12,scrollMarginBlock:92}}>
     <div style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:"var(--ft-font-sm)"}}>
-      <span>{total?done+"/"+total+(final?" fotos finais enviadas":" fotos enviadas"):"Preparando envio…"}</span><strong>{percent}%</strong>
+      <span>{total?done+"/"+total+(total===1?(final?" foto final enviada":" foto enviada"):final?" fotos finais enviadas":" fotos enviadas"):"Preparando envio…"}</span><strong>{percent}%</strong>
     </div>
     <progress value={percent} max={100} aria-label="Envio de fotos" style={{width:"100%",height:8,accentColor:"var(--ft-primary)"}}/>
     {total>0&&done===total&&<small>Finalizando envio…</small>}
