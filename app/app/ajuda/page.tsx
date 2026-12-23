@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import ExtrasPlanNotice from "../components/ExtrasPlanNotice";
 
 import { PanelButton } from "../components/PanelKit";
@@ -347,7 +348,7 @@ export default function AjudaPage() {
               </div>
             </form>
 
-            {aviso&&<div className={"notice"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</div>}
+            <ActionFeedback message={aviso} tone={erro?"error":"success"}/>
           </div>
         </section>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import ExtrasPlanNotice, { isFreePlan } from "../components/ExtrasPlanNotice";
 
 import {PanelLoading} from "../components/PanelKit";
@@ -197,7 +198,7 @@ export default function PerfilPage() {
   useEffect(()=>{
     if(window.location.hash==="#portfolio") router.replace("/dashboard/portfolio");
   },[router]);
-  if(carregando)return <main className="mf-shift"><MenuFotografo/><section style={{paddingTop:88,maxWidth:1100,margin:"auto"}}><PanelLoading label="Carregando perfil"/></section></main>;
+  if(carregando)return <main className="mf-shift"><MenuFotografo/><section style={{paddingTop:88,maxWidth:1100,margin:"auto"}}><PanelLoading shape="profile" label="Carregando perfil"/></section></main>;
 
   return <main className="profile mf-shift" data-studio="profile">
     <MenuFotografo/>
@@ -270,7 +271,7 @@ export default function PerfilPage() {
             <p className="hint">{pixReady?"Mínimo de R$ 1,00. Ajuste o valor em cada projeto. Para remover o PIX, limpe os dois campos. Pedidos em aberto mantêm a chave original.":"Não foi possível carregar o PIX. Atualize a página."}</p>
           </div>
           <footer>
-            <div role={erro?"alert":"status"}>{mensagem}</div>
+            <ActionFeedback message={mensagem} tone={erro?"error":"success"}/>
             <PanelButton primary disabled={salvando||enviandoLogo} onClick={()=>void salvar()}>{salvando?"Salvando…":"Salvar alterações"}</PanelButton>
           </footer>
         </section>

@@ -56,9 +56,9 @@
 .folio .intro h1,
 .folio .works strong,
 .art p {
-  font-family: var(--font-public-cover), Georgia, serif !important;
+  font-family: var(--ft-ui) !important;
   font-weight: 400;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.015em;
   line-height: 1.08;
   color: inherit;
 }

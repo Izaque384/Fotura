@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -22,7 +23,9 @@ export default function LoginPage() {
   const [senha, setSenha] = useState("");
   const [senhaVisivel, setSenhaVisivel] = useState(false);
   const [modo, setModo] = useState<"login" | "cadastro">("login");
-  const [mensagem, setMensagem] = useState("");
+  const [feedback, atualizarFeedback] = useState({mensagem:"", id:0});
+  const {mensagem}=feedback;
+  function setMensagem(mensagem:string){atualizarFeedback(prev=>({mensagem,id:prev.id+1}))}
   const [carregando, setCarregando] = useState(false);
   const [aceitouTermos, setAceitouTermos] = useState(false);
   const supabase = createClient();
@@ -161,7 +164,7 @@ export default function LoginPage() {
   const authCopy = AUTH_COPY[locale === "en" ? "en" : locale === "es" ? "es" : "pt"];
 
   return (
-    <AuthFrame
+    <AuthFrame editorial
       eyebrow={modo === "login" ? authCopy.loginKicker : authCopy.signupKicker}
       title={modo === "login" ? authCopy.loginTitle : authCopy.signupTitle}
       singleLineTitle={modo === "cadastro"}
@@ -234,11 +237,7 @@ export default function LoginPage() {
           </form>
 
           {pendente && modo === "login" && <button type="button" disabled={carregando} className="ft-auth-link" onClick={reenviar}>Reenviar confirmação</button>}
-          {mensagem && (
-            <p role={mensagemErro ? "alert" : "status"} aria-live={mensagemErro ? "assertive" : "polite"} className={mensagemErro ? "ft-auth-message error" : "ft-auth-message"}>
-              {t(mensagem)}
-            </p>
-          )}
+          <ActionFeedback key={feedback.id} message={mensagem?t(mensagem):""} tone={mensagemErro?"error":pendente?"warning":"success"}/>
 
           <p className="ft-auth-switch">
             <span>{modo === "login" ? t("Não tem conta?") : t("Já tem conta?")}</span>

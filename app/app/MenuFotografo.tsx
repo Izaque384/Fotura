@@ -13,7 +13,6 @@ import { stripLocalePrefix, withLocalePath } from "../lib/i18n";
 import "./studio-navigation.css";
 import "./internal-theme.css";
 import "./studio-pages.css";
-import "./panel-kit.css";
 import {ChevronDownIcon,UserIcon,SettingsIcon,ShieldIcon} from "./components/FoturaIcons";
 import StudioTools from "./StudioTools";
 import AvisosFotura from "./components/AvisosFotura";

@@ -1,4 +1,6 @@
 "use client";
+import { EmptyState } from "../../components/PanelKit";
+import { ActionFeedback } from "../../components/PanelKit";
 import { usePendingPix, pendingSalesPath } from "../usePendingPix";
 
 import { resumoFotosProjeto } from "../presentation";
@@ -145,14 +147,14 @@ export default function ProjetosPage(){
           <Metric value={totalPastas} label="Galerias criadas"/>
         </Metrics>
   <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
-  {aviso&&<div className={"notice"+(avisoErro?" err":"")}><span>{aviso}</span>{avisoErro&&<button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button>}</div>}
+  <ActionFeedback message={aviso} tone={avisoErro?"error":"success"}/>{aviso&&avisoErro&&<div><button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button></div>}
   {!carregando && (
         <div className="studio-filter-state">
           <span role="status">{`${visiveis.length} ${visiveis.length === 1 ? "projeto" : "projetos"}`}</span>
           {(busca.trim() || filtro !== "todos") && <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>}
         </div>
       )}
-      <section className="panel list-panel">{carregando?<PanelLoading label="Carregando projetos…"/>:!visiveis.length?<div className="empty-first"><strong>{projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"}</strong><span>{projetos.length?"Ajuste a busca ou o filtro.":"Escolha como o cliente recebe as fotos e, depois, como organizá-las."}</span>{!projetos.length&&<PanelButton primary className="btn" onClick={abrirModal}>Criar projeto</PanelButton>}</div>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map((p,index)=>{
+      <section className="panel list-panel">{carregando?<PanelLoading shape="photos" label="Carregando projetos…"/>:!visiveis.length?<EmptyState kind="projects" title={projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"} description={projetos.length?"Ajuste a busca ou o filtro.":"Organize as fotos e compartilhe uma galeria com seu cliente."}>{!projetos.length&&<PanelButton className="btn" onClick={abrirModal}>Criar projeto</PanelButton>}</EmptyState>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map((p,index)=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
    const pix=pixLabel(ps);
    return <div className="project-card" style={{position:"relative"}} key={p.id}>

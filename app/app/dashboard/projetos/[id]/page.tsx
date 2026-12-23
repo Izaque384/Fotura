@@ -1,4 +1,5 @@
 "use client";
+import { notify } from "../../../components/PanelKit";
 import { formatPricingAmount } from "../../../../lib/pricing-markets";
 
 import ExtrasPlanNotice, { isFreePlan } from "../../../components/ExtrasPlanNotice";
@@ -75,7 +76,7 @@ function baixarArquivo(nome:string,conteudo:string,tipo="text/plain;charset=utf-
 
 export default function ProjetoWorkspacePage(){
  const id=useParams().id as string,router=useRouter(),supabase=useMemo(()=>createClient(),[]);
- const[dados,setDados]=useState<Dados|null>(null),[carregando,setCarregando]=useState(true),[erro,setErro]=useState(""),[aviso,setAviso]=useState(""),[aba,setAba]=useState<Aba>("resumo"),[origem,setOrigem]=useState("");
+ const[dados,setDados]=useState<Dados|null>(null),[carregando,setCarregando]=useState(true),[erro,setErro]=useState(""),[aba,setAba]=useState<Aba>("resumo"),[origem,setOrigem]=useState("");
  const[compartilharAberto,setCompartilharAberto]=useState(false),[gerenciadorPasta,setGerenciadorPasta]=useState<string|null>(null); 
  const[menuProjetoAberto,setMenuProjetoAberto]=useState(false),[menuPastaAberta,setMenuPastaAberta]=useState<string|null>(null);
  const[configSecao,setConfigSecao]=useState<ConfigSecao>("projeto");
@@ -187,27 +188,27 @@ export default function ProjetoWorkspacePage(){
  }
 
  async function criarPasta(event:FormEvent){
-  event.preventDefault();if(!nomePasta.trim()||criandoPasta)return;setCriandoPasta(true);setAviso("");
+  event.preventDefault();if(!nomePasta.trim()||criandoPasta)return;setCriandoPasta(true);
   try{
    const d=await post({acao:"criar_pasta",projetoId:id,nome:nomePasta.trim()}) as {pasta:{id:string}};
    registrarEventoProduto("gallery_created",{token:await token(),entidade:"galeria",entidadeId:d.pasta.id,detalhes:{modo:"nova"}});
    setModalPasta(false);setNomePasta("");router.push(`/upload?galeria=${d.pasta.id}&projeto=${id}`);
-  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível criar a galeria.")}finally{setCriandoPasta(false)}
+  }catch(e){notify(e instanceof Error?e.message:"Não foi possível criar a galeria.","error")}finally{setCriandoPasta(false)}
  }
 
  function abrirDetalhesPasta(pasta:Pasta){setMenuPastaAberta(null);setPastaDetalhes(pasta.id)}
  function iniciarRenomearPasta(pasta:Pasta){
-  setEditandoPasta(pasta.id);setNomePastaEdicao(pasta.titulo);setAviso("");
+  setEditandoPasta(pasta.id);setNomePastaEdicao(pasta.titulo);
  }
  async function salvarNomePasta(pasta:Pasta){
   const novoNome=nomePastaEdicao.trim();if(!novoNome||salvandoPasta)return;
   if(novoNome===pasta.titulo){setEditandoPasta(null);return}
-  setSalvandoPasta(pasta.id);setAviso("");
+  setSalvandoPasta(pasta.id);
   try{
    await post({acao:"atualizar_pasta",projetoId:id,pastaId:pasta.id,nome:novoNome});
    setDados(atual=>atual?{...atual,pastas:atual.pastas.map(x=>x.id===pasta.id?{...x,titulo:novoNome}:x)}:atual);
-   setEditandoPasta(null);setNomePastaEdicao("");setAviso("Nome da galeria atualizado.");
-  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível renomear a galeria.")}
+   setEditandoPasta(null);setNomePastaEdicao("");notify("Nome da galeria atualizado.");
+  }catch(e){notify(e instanceof Error?e.message:"Não foi possível renomear a galeria.","error")}
   finally{setSalvandoPasta(null)}
  }
  function rotuloAcaoPasta(pasta:Pasta){
@@ -221,26 +222,26 @@ export default function ProjetoWorkspacePage(){
   else router.push(`/upload?galeria=${pasta.id}&projeto=${id}`);
  }
  async function alternarVisibilidadePasta(pasta:Pasta){
-  if(salvandoPasta||reordenandoPastas)return;setSalvandoPasta(pasta.id);setAviso("");
+  if(salvandoPasta||reordenandoPastas)return;setSalvandoPasta(pasta.id);
   const proximo=!pasta.visivel;
   try{
    await post({acao:"atualizar_pasta",projetoId:id,pastaId:pasta.id,visivel:proximo});
    setDados(atual=>atual?{...atual,pastas:atual.pastas.map(x=>x.id===pasta.id?{...x,visivel:proximo}:x)}:atual);
-   setAviso(proximo?"Galeria publicada no projeto do cliente.":"Galeria ocultada do projeto do cliente.");
-  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível alterar a visibilidade.")}
+   notify(proximo?"Galeria publicada no projeto do cliente.":"Galeria ocultada do projeto do cliente.");
+  }catch(e){notify(e instanceof Error?e.message:"Não foi possível alterar a visibilidade.","error")}
   finally{setSalvandoPasta(null)}
  }
  async function salvarOrdemPastas(novas:Pasta[]){
   if(!dados||reordenandoPastas)return;
   const anterior=dados.pastas;
   const ordenadas=novas.map((x,i)=>({...x,ordem:i}));
-  setDados({...dados,pastas:ordenadas});setReordenandoPastas(true);setAviso("");
+  setDados({...dados,pastas:ordenadas});setReordenandoPastas(true);
   try{
    await post({acao:"reordenar_pastas",projetoId:id,pastas:ordenadas.map(x=>x.id)});
-   setAviso("Ordem das galerias atualizada.");
+   notify("Ordem das galerias atualizada.");
   }catch(e){
    setDados(atual=>atual?{...atual,pastas:anterior}:atual);
-   setAviso(e instanceof Error?e.message:"Não foi possível reordenar as galerias.");
+   notify(e instanceof Error?e.message:"Não foi possível reordenar as galerias.","error");
   }finally{setReordenandoPastas(false);setArrastandoPasta(null)}
  }
  function moverPasta(indice:number,direcao:-1|1){
@@ -254,21 +255,21 @@ export default function ProjetoWorkspacePage(){
   const novas=[...dados.pastas];const[item]=novas.splice(origem,1);novas.splice(destino,0,item);void salvarOrdemPastas(novas);
  }
  async function confirmarExclusaoPasta(){
-  if(!excluirPasta||excluindoPasta)return;setExcluindoPasta(true);setAviso("");
+  if(!excluirPasta||excluindoPasta)return;setExcluindoPasta(true);
   try{
    const access=await token();if(!access)throw new Error("Sua sessão expirou.");
    const r=await fetch("/api/galeria/excluir",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({galeria:excluirPasta.id})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível excluir a galeria.");
    setExcluirPasta(null);setEditandoPasta(null);
-   setAviso(d.aviso||"Galeria e suas fotos foram excluídas.");
+   notify(d.aviso||"Galeria e suas fotos foram excluídas.",d.aviso?"warning":"success");
    await carregar();
-  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível excluir a galeria.")}
+  }catch(e){notify(e instanceof Error?e.message:"Não foi possível excluir a galeria.","error")}
   finally{setExcluindoPasta(false)}
  }
 
  async function confirmarExclusaoProjeto(){
   if(!dados||excluindoProjeto||discard==="warning"||confirmacaoProjeto.trim()!==dados.projeto.nome)return;
-  setExcluindoProjeto(true);setAviso("");setErroExclusaoProjeto("");
+  setExcluindoProjeto(true);setErroExclusaoProjeto("");
   try{
    const d=await post({acao:"excluir_projeto",projetoId:id,confirmacao:confirmacaoProjeto.trim(),descartarEnvios:discard==="confirmed"}) as {ok?:boolean;limpezaPendente?:boolean;aviso?:string};
    setModalExcluirProjeto(false);setConfirmacaoProjeto("");setErroExclusaoProjeto("");
@@ -278,16 +279,16 @@ export default function ProjetoWorkspacePage(){
   }catch(e){
    const mensagem=e instanceof Error?e.message:"Não foi possível excluir o projeto.";
    setDiscard(e instanceof Error && "code" in e && e.code==="CONFIRM_UPLOAD_DISCARD"?"warning":"initial");
-   setAviso(mensagem);setErroExclusaoProjeto(mensagem);
+   notify(mensagem,"error");setErroExclusaoProjeto(mensagem);
    // Mantém a confirmação aberta, sem apagar o nome digitado, para permitir nova tentativa.
   }finally{setExcluindoProjeto(false)}
  }
 
- function abrirConfiguracoes(){setAviso("");setSenha("");setEditarSenha(false);setConfigSecao("projeto");setMenuProjetoAberto(false);setConfiguracoesAbertas(true)}
+ function abrirConfiguracoes(){setSenha("");setEditarSenha(false);setConfigSecao("projeto");setMenuProjetoAberto(false);setConfiguracoesAbertas(true)}
  function fecharConfiguracoes(){if(!salvando&&!videoOcupado&&!modalCapa&&!modalExcluirProjeto)setConfiguracoesAbertas(false)}
 
  async function salvarConfiguracoes(){
-  if(!dados||salvando||videoOcupado)return;setSalvando(true);setAviso("");
+  if(!dados||salvando||videoOcupado)return;setSalvando(true);
   try{
    const access=await token();if(!access)throw new Error("Sua sessão expirou.");
    const preco=vendaExtras?Math.round(Number(precoExtra.replace(",","."))*100):null;
@@ -312,18 +313,18 @@ export default function ProjetoWorkspacePage(){
      url.searchParams.delete("aba");
      window.history.replaceState(window.history.state,"",url);
    }
-   setAviso("Configurações do projeto atualizadas.");
+   notify("Configurações do projeto atualizadas.");
    const projeto={...dados.projeto,...d.alteracoes,ogCapaUrl:socialCrop.foto?ogUrl:null};
    setDados(prev=>prev?{...prev,projeto,cliente:dados.clientes.find(c=>c.id===projeto.cliente_id)??null,
      pastas:prev.pastas.map(g=>g.etapa==="entrega"||g.entrega_publicada_em?g:{...g,prova:projeto.prova})}:prev);
    aplicarForm(projeto);
    window.scrollTo({top:0});
-  }catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar.")}finally{setSalvando(false)}
+  }catch(e){notify(e instanceof Error?e.message:"Não foi possível salvar.","error")}finally{setSalvando(false)}
  }
 
  async function removerSenha(){
   if(salvando)return;setSalvando(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,removerSenha:true})});if(!r.ok)throw new Error();setEditarSenha(false);setSenha("");setAviso("Senha removida do projeto.");await carregar()}catch{setAviso("Não foi possível remover a senha.")}finally{setSalvando(false)}
+  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({projeto:id,removerSenha:true})});if(!r.ok)throw new Error();setEditarSenha(false);setSenha("");notify("Senha removida do projeto.");await carregar()}catch{notify("Não foi possível remover a senha.","error")}finally{setSalvando(false)}
  }
 
 
@@ -332,22 +333,22 @@ export default function ProjetoWorkspacePage(){
 
  async function abrirCapa(pastaId?:string,individual=false,social=false){
   setCapaIndividual(individual);setCapaSocial(social);
-  if(!dados?.pastas.length){setAviso("Adicione uma galeria com fotos antes de escolher a capa.");return}
+  if(!dados?.pastas.length){notify("Adicione uma galeria com fotos antes de escolher a capa.","warning");return}
   const pid=social?(dados.pastas.find(x=>x.id===socialCrop.foto?.pastaId&&x.visivel)?.id||dados.pastas.find(x=>x.visivel)?.id):pastaId||dados.projeto.capa_galeria_id||dados.pastas[0].id;if(!pid)return;setPastaCapa(pid);setModalCapa(true);await carregarFotosCapa(pid);
  }
  async function carregarFotosCapa(pid:string){
   setPastaCapa(pid);setFotosCapa([]);setCarregandoCapa(true);
-  try{const access=await token();const r=await fetch(`/api/projeto/workspace?projeto=${encodeURIComponent(id)}&capaPasta=${encodeURIComponent(pid)}`,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setFotosCapa((d.fotos??[]) as CapaFoto[])}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível carregar as fotos.")}finally{setCarregandoCapa(false)}
+  try{const access=await token();const r=await fetch(`/api/projeto/workspace?projeto=${encodeURIComponent(id)}&capaPasta=${encodeURIComponent(pid)}`,{headers:{Authorization:`Bearer ${access}`},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setFotosCapa((d.fotos??[]) as CapaFoto[])}catch(e){notify(e instanceof Error?e.message:"Não foi possível carregar as fotos.","error")}finally{setCarregandoCapa(false)}
  }
  async function definirCapa(foto:CapaFoto){
   if(capaSocial){setSocialCrop({...DEFAULT_SOCIAL_CROP,foto:{pastaId:pastaCapa,arquivo:foto.nome}});setOgUrl(foto.url);setModalCapa(false);return;}
   if(salvandoCapa)return;setSalvandoCapa(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:capaIndividual?"POST":"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(capaIndividual?{acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:foto.nome}:{projeto:id,capaPastaId:pastaCapa,capaArquivo:foto.nome})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível salvar a capa.");setModalCapa(false);setAviso(capaIndividual?"Capa da galeria atualizada.":"Capa do projeto atualizada.");await carregar()}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível salvar a capa.")}finally{setSalvandoCapa(false)}
+  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:capaIndividual?"POST":"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(capaIndividual?{acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:foto.nome}:{projeto:id,capaPastaId:pastaCapa,capaArquivo:foto.nome})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível salvar a capa.");setModalCapa(false);notify(capaIndividual?"Capa da galeria atualizada.":"Capa do projeto atualizada.");await carregar()}catch(e){notify(e instanceof Error?e.message:"Não foi possível salvar a capa.","error")}finally{setSalvandoCapa(false)}
  }
 
  async function removerCapaPasta(){
   if(salvandoCapa)return;setSalvandoCapa(true);
-  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:null})});const d=await r.json();if(!r.ok)throw new Error(d.error);setModalCapa(false);setAviso("A galeria voltou a usar a capa do projeto.");await carregar()}catch(e){setAviso(e instanceof Error?e.message:"Não foi possível remover a capa.")}finally{setSalvandoCapa(false)}
+  try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:null})});const d=await r.json();if(!r.ok)throw new Error(d.error);setModalCapa(false);notify("A galeria voltou a usar a capa do projeto.");await carregar()}catch(e){notify(e instanceof Error?e.message:"Não foi possível remover a capa.","error")}finally{setSalvandoCapa(false)}
  }
 
  function exportarSelecao(){
@@ -358,13 +359,13 @@ export default function ProjetoWorkspacePage(){
  }
  async function copiarSelecao(){
   if(!dados)return;const linhas=dados.pastas.flatMap(p=>(p.selecao?.fotos??[]).map(nome=>rawName(nome)??`${p.titulo}/${nome}`));
-  try{await navigator.clipboard.writeText(linhas.join("\n"));setAviso("Seleção copiada.")}catch{setAviso("Não foi possível copiar a seleção.")}
+  try{await navigator.clipboard.writeText(linhas.join("\n"));notify("Seleção copiada.")}catch{notify("Não foi possível copiar a seleção.","error")}
  }
 
  async function copiarLinkProjeto(){
   if(!publicUrl)return;
-  try{await navigator.clipboard.writeText(publicUrl);setAviso("Link do projeto copiado.");setMenuProjetoAberto(false)}
-  catch{setAviso("Não foi possível copiar o link.")}
+  try{await navigator.clipboard.writeText(publicUrl);notify("Link do projeto copiado.");setMenuProjetoAberto(false)}
+  catch{notify("Não foi possível copiar o link.","error")}
  }
 
  if(carregando)return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><PanelLoading label="Carregando projeto…"/></div>;
@@ -413,7 +414,7 @@ export default function ProjetoWorkspacePage(){
       </div>
     </div>
   </header>
-  {aviso&&<div className="pw-notice" role="status">{aviso}</div>}
+
 
   {aba==="resumo"&&<>
     <Metrics>
@@ -492,7 +493,7 @@ export default function ProjetoWorkspacePage(){
   {aba==="atividade"&&<section className="pw-section"><div className="pw-section-head"><div><span>ATIVIDADE</span><h2>O que aconteceu no projeto</h2><p>Visualizações, comentários, seleções e downloads aparecem em uma linha do tempo.</p></div></div><div className="pw-timeline">{dados.eventos.length?dados.eventos.map(e=>{const pasta=dados.pastas.find(x=>x.id===e.entidade_id||x.publicRef===e.entidade_id);return <article key={e.id}><i/><div><strong>{EVENTOS[e.evento]||e.evento.replaceAll("_"," ")}</strong><p>{`${pasta?.titulo||"Projeto"}${typeof e.detalhes?.arquivo==="string"?` · ${e.detalhes.arquivo}`:""}`}</p></div><time>{data(e.criado_em)}</time></article>}):<div className="pw-empty">As novas interações do cliente aparecerão aqui.</div>}</div></section>}
 
   {configuracoesAbertas&&<FoturaDrawer size="wide" title="Configurações do projeto" description={p.nome} onClose={fecharConfiguracoes} suspended={modalCapa||modalExcluirProjeto} footer={
-    <div className="pw-settings-savebar"><span role="status" style={{overflowWrap:"anywhere"}}>{videoOcupado?"Preparando vídeo de abertura…":aviso||"As mudanças são aplicadas depois de salvar."}</span><PanelButton primary className="pw-save" onClick={()=>void salvarConfiguracoes()} disabled={salvando||videoOcupado}><CheckIcon size={16}/>{salvando?"Salvando…":"Salvar alterações"}</PanelButton></div>
+    <div className="pw-settings-savebar"><span role="status" style={{overflowWrap:"anywhere"}}>{videoOcupado?"Preparando vídeo de abertura…":"As mudanças são aplicadas depois de salvar."}</span><PanelButton primary className="pw-save" onClick={()=>void salvarConfiguracoes()} disabled={salvando||videoOcupado}><CheckIcon size={16}/>{salvando?"Salvando…":"Salvar alterações"}</PanelButton></div>
   }>
   <section className="pw-section pw-settings-section pw-project-settings-drawer-content">
 
@@ -540,7 +541,7 @@ export default function ProjetoWorkspacePage(){
 <div className="pw-config-card pw-config-extras"><span>OPCIONAL</span><h3>Venda de fotografias adicionais</h3><Toggle label="Permitir compra de fotos adicionais" value={vendaExtras&&dados.comercial.vendaFotosDisponivel} set={setVendaExtras} disabled={!dados.comercial.vendaFotosDisponivel}/><label className="pw-field">Preço por foto extra neste projeto (R$)<input value={precoExtra} onChange={e=>setPrecoExtra(e.target.value.replace(/[^0-9,.]/g,""))} placeholder="Ex: 8,00" disabled={!vendaExtras||!dados.comercial.vendaFotosDisponivel}/></label>{dados.comercial.vendaFotosDisponivel?<p className="pw-note">Receba via PIX direto. O preço deste projeto pode ser diferente do padrão do perfil. Confira o pagamento em Vendas.</p>:(!dados.comercial.assinaturaAtiva || isFreePlan(dados.comercial.planoCodigo))?<ExtrasPlanNotice/>:<p className="pw-note commercial-warning"><a href="/perfil#pix">Cadastre o PIX, o nome do estúdio e o preço no Perfil.</a></p>}</div>
   </div></div>
   {configSecao==="avancado"&&<div className="pw-config-advanced-note"><SettingsIcon size={18}/><p>Estas ações são permanentes e não afetam as demais configurações até que você as confirme.</p></div>}
-  {configSecao==="avancado"&&<div className="pw-danger-zone"><div><span>ZONA DE PERIGO</span><h3>Excluir este projeto</h3><p>Remove permanentemente o projeto e suas {dados.pastas.length} galeria{dados.pastas.length===1?"":"s"}, {totalFotos} foto{totalFotos===1?"":"s"}, seleções, comentários, entregas e dados associados.</p></div><button type="button" onClick={()=>{setConfirmacaoProjeto("");setErroExclusaoProjeto("");setDiscard("initial");setModalExcluirProjeto(true)}}>Excluir projeto</button></div>}
+  {configSecao==="avancado"&&<div className="pw-danger-zone"><div><span>ZONA DE PERIGO</span><h3>Excluir este projeto</h3><p>{`Remove permanentemente o projeto, ${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}, ${totalFotos} ${totalFotos===1?"foto":"fotos"}, seleções, comentários, entregas e dados associados.`}</p></div><button type="button" onClick={()=>{setConfirmacaoProjeto("");setErroExclusaoProjeto("");setDiscard("initial");setModalExcluirProjeto(true)}}>Excluir projeto</button></div>}
   </div>
   </div>
   </section></FoturaDrawer>}
@@ -555,7 +556,7 @@ export default function ProjetoWorkspacePage(){
     onRename={async novoNome=>{
       await post({acao:"atualizar_pasta",projetoId:id,pastaId:pastaNoPainel.id,nome:novoNome});
       setDados(atual=>atual?{...atual,pastas:atual.pastas.map(x=>x.id===pastaNoPainel.id?{...x,titulo:novoNome}:x)}:atual);
-      setAviso("Nome da pasta atualizado.");
+      notify("Nome da pasta atualizado.");
     }}
     onVisibility={()=>alternarVisibilidadePasta(pastaNoPainel)}
     onCover={()=>{setPastaDetalhes(null);void abrirCapa(pastaNoPainel.id,true)}}

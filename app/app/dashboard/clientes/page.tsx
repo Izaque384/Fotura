@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "../../components/PanelKit";
+import { ActionFeedback } from "../../components/PanelKit";
 import {PanelLoading} from "../../components/PanelKit";
 import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
 import {motion as M} from "motion/react";
@@ -599,14 +601,12 @@ export default function ClientesPage() {
           <button type="button" onClick={() => { setBusca(""); setEtapa(""); setFiltro("todos"); }}>Limpar filtros</button>
         </div>
       )}
-      {aviso && <div role={avisoErro ? "alert" : "status"} className={avisoErro ? "ftc-alert" : "ftc-notice"}>{aviso}</div>}
+      <ActionFeedback message={aviso} tone={avisoErro?"error":"success"}/>
         {carregando ? <PanelLoading label="Carregando seus clientes…"/> :
           filtrados.length === 0 ?
-            <div className="ftc-empty">
-              <strong>{clientes.length ? "Nenhum cliente corresponde à busca." : "Sua base de clientes começa aqui."}</strong>
-              <p>{clientes.length ? "Experimente outro filtro ou termo de pesquisa." : "Cadastre seu primeiro cliente para organizar contatos, projetos e entregas."}</p>
+            <EmptyState kind="clients" title={clientes.length?"Nenhum cliente encontrado":"Sua base de clientes começa aqui"} description={clientes.length?"Tente outro nome ou filtro.":"Cadastre um cliente para organizar contatos, projetos e entregas."}>
               {!clientes.length && <PanelButton primary type="button" className="ftc-primary" onClick={abrirNovo}>+ Cadastrar cliente</PanelButton>}
-            </div> :
+            </EmptyState> :
             <section className="ftc-list" aria-label="Clientes cadastrados">
               <div className="dir-columns"><span>Cliente</span><span>Telefone</span><span>Etapa</span><span>Trabalhos</span></div>{(reverse?[...filtrados].reverse():filtrados).map((c) => {
                 const qtdProjetos = projetosDe(c.id).length;
@@ -678,7 +678,7 @@ export default function ClientesPage() {
                   </section>
                   <section className="ftc-block">
                     <h3>Trabalhos vinculados</h3>
-                    <div className="ftc-detail-field">{`${projetosDoSelecionado.length} projetos · ${galeriasDoSelecionado.length} galerias de fotos`}</div>
+                    <div className="ftc-detail-field">{`${projetosDoSelecionado.length} ${projetosDoSelecionado.length===1?"projeto":"projetos"} · ${galeriasDoSelecionado.length} ${galeriasDoSelecionado.length===1?"galeria":"galerias"} de fotos`}</div>
                   </section>
                 </div>
               )}

@@ -81,7 +81,6 @@ type Props = {
   setReview: (value: boolean) => void;
   remove: (name: string) => void;
   submit: () => void;
-  message: string;
 };
 export function PhotoSelection({
   meta,
@@ -94,7 +93,6 @@ export function PhotoSelection({
   setReview,
   remove,
   submit,
-  message,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const total = chosen.length,
@@ -122,7 +120,7 @@ export function PhotoSelection({
             {extras
               ? extras + (extras === 1 ? " extra" : " extras") + " · " + cost
               : limit
-                ? total + " de " + limit + " incluídas"
+                ? total + " de " + limit + (limit===1?" incluída":" incluídas")
                 : null}
           </small>
         </div>
@@ -158,7 +156,7 @@ export function PhotoSelection({
             </button>
             <h2 id="review-title">Revise sua seleção</h2>
             <p>
-              {`${total} de ${photos.length} fotos${limit > 0 ? " · " + limit + " no pacote" : ""}`}
+              {`${total} de ${photos.length} ${photos.length===1?"foto":"fotos"}${limit > 0 ? " · " + limit + " no pacote" : ""}`}
             </p>
             {[...chosen].sort((a,b)=>(byName?.get(a)??Infinity)-(byName?.get(b)??Infinity)).map((name) => {
               const i = byName?.get(name),
@@ -194,7 +192,6 @@ export function PhotoSelection({
               </div>
             )}
             <p>{extras?"Pagamento direto ao fotógrafo. Ele confere o PIX em até 1 dia útil. As extras estarão disponíveis na publicação das finais.":"Depois de finalizar, não será possível alterar a seleção."}</p>
-            {message && <p role="status">{message}</p>}
             <button className={css.primary} onClick={submit} disabled={busy}>
               {paying
                 ? "Abrindo pagamento…"

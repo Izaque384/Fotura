@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../../components/PanelKit";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase-client";
@@ -115,8 +116,8 @@ export default function AdminAvisosPage() {
           <div className="admin-mini-stat"><strong>{avisos.length - totalPublicados}</strong><span>Rascunhos e retirados</span></div>
         </div>
 
-        {erro && <div className="admin-error" role="alert">{erro}</div>}
-        {sucesso && <div className="admin-avisos-success" role="status">{sucesso}</div>}
+        <ActionFeedback message={erro} tone="error"/>
+        <ActionFeedback message={sucesso} tone={"success"}/>
 
         <div className="admin-avisos-columns">
           <section className="admin-panel admin-avisos-editor">

@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, PanelLoading } from "../components/PanelKit";
 import { usePendingPix, pendingSalesPath } from "./usePendingPix";
 import { diasAteDataCalendario } from "../../lib/date-only";
 import { activityFeed, clientActions, type Activity as EventRow } from "./activity-feed";
@@ -200,7 +201,7 @@ export default function StudioDelivery({
           ))}
         </section>
       ) : (
-        <p className="studio-empty">Nenhum projeto criado ainda.</p>
+        <EmptyState kind="projects" title="Nenhum projeto criado ainda." description="Crie um projeto para acompanhar as entregas."/>
       )}
       <div className={s.work}>
         <section>
@@ -277,9 +278,9 @@ export default function StudioDelivery({
             {failed ? (
               <p role="alert">Não foi possível carregar o histórico.</p>
             ) : !events ? (
-              <p role="status">Carregando atividades…</p>
+              <PanelLoading label="Carregando atividades…"/>
             ) : !events.length ? (
-              <p>Nenhuma atividade recente.</p>
+              <EmptyState kind="activity" title="Nenhuma atividade recente." description="As ações dos clientes aparecerão aqui."/>
             ) : (
               events.map((e, i) => {
                 const Icon =
