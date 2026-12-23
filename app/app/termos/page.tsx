@@ -90,7 +90,7 @@ export default function TermosPage() {
 
   return <div style={s}><div style={card}>
     <div style={{textAlign:"center",marginBottom:32}}>
-      <Link href={withLocalePath("/", locale)} style={{fontSize:22,fontWeight:700,letterSpacing:4,color:"#21253A",textDecoration:"none"}}>FOTURA</Link>
+      <Link href={withLocalePath("/", locale)} style={{fontSize:22,fontWeight:700,letterSpacing:4,color:"#21253A",textDecoration:"none"}}><img src="/favicon.svg" width="32" height="32" alt="" style={{display:"inline",verticalAlign:"middle",marginRight:8}}/>FOTURA</Link>
     </div>
     <h1 style={h1}>{copy.title}</h1>
     <p style={{...p,color:"#7a7f9a"}}>{copy.updated}</p>

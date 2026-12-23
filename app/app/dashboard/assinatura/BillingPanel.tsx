@@ -266,7 +266,7 @@ export default function BillingPanel() {
         <div className="plans-head"><div><div className="bill-ey">Planos pagos</div><h2>Escolha o espaço que combina com seu volume de trabalho</h2></div><p>Todos incluem galerias, clientes e fotos por galeria ilimitados.</p></div>
         <section className="plans">
           {comerciais.map((codigo) => { const p=PLANOS_FOTURA[codigo]; const ehAtual=atual===codigo && !statusRestrito; const ocupado=Boolean(processando); return <article key={codigo} className={`plan${codigo==="profissional"?" featured":""}${ehAtual?" current-plan":""}`}>
-            {ehAtual ? <span className="current-plan-tag">SEU PLANO</span> : codigo==="profissional" ? <span className="recommended">RECOMENDADO</span> : null}
+            {ehAtual ? <span className="current-plan-tag">SEU PLANO</span> : codigo==="profissional" ? <span className="recommended">MAIS ESCOLHIDO</span> : null}
             <div className="plan-name">{p.nome}</div><div className="plan-desc">{p.descricao}</div>
             <div className="price-row"><span className="price">{dinheiro(approvedMonthlyPrice(codigo, currency), currency)}</span><span className="month">/mês</span></div>
             <div className="storage-size"><strong>{limite(p.limites.armazenamentoGb," GB")}</strong>{" "}<span>de armazenamento</span></div>

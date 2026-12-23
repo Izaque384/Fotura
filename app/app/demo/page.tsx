@@ -180,7 +180,7 @@ export default function DemoGalleryPage() {
         <div className="fd-hero-copy">
           <small>{c.proof}</small>
           <h1>Marina &amp; Pedro</h1>
-          <p>12.09.2026 · Serra do Mar</p>
+          <p>12.09.2026 · Serra do Mar</p>
         </div>
       </header>
 

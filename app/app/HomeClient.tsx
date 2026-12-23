@@ -203,7 +203,7 @@ function DemoScreen({ etapa }: { etapa: number }) {
           ].map(pasta=>(
             <div className="lp2-real-folder-row lp2-real-workspace-folder" key={pasta.nome}>
               <div className="lp2-real-folder-cover" style={{backgroundImage:'url("' + fotosGaleria[pasta.foto].url + '")'}}/>
-              <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{`${pasta.fotos} ${pasta.fotos===1?"foto":"fotos"} · Publicada`}</small></div>
+              <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{`${pasta.fotos} ${pasta.fotos===1?"foto":"fotos"} · Publicada`}</small></div>
               <span className={"lp2-real-workspace-pill " + pasta.tone}>{pasta.status}</span>
               <span className="lp2-real-workspace-row-action">{pasta.acao}</span>
               <span className="lp2-real-workspace-menu-dots" aria-hidden="true">···</span>
@@ -259,8 +259,8 @@ function DemoScreen({ etapa }: { etapa: number }) {
         </div>
         <div className="lp2-real-delivery-list">
           {[
-            {nome:"Making of",desc:"Seleção aberta · aguardando escolhas",status:"Aguardando cliente",tone:"open",foto:2,action:"Ver galeria"},
-            {nome:"Cerimônia",desc:"12 fotos escolhidas · 1 comentário",status:"Preparando entrega",tone:"prep",foto:0,action:"Preparar entrega"},
+            {nome:"Making of",desc:"Seleção aberta · aguardando escolhas",status:"Aguardando cliente",tone:"open",foto:2,action:"Ver galeria"},
+            {nome:"Cerimônia",desc:"12 fotos escolhidas · 1 comentário",status:"Preparando entrega",tone:"prep",foto:0,action:"Preparar entrega"},
             {nome:"Recepção",desc:"Fotos finais publicadas",status:"Entregue",tone:"done",foto:4,action:"Ver entrega"},
           ].map(item=>(
             <div className="lp2-real-delivery-row" key={item.nome}>

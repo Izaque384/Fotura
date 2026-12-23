@@ -618,12 +618,12 @@ export default function ClientesPage() {
                       <CampoAvatar cliente={c} url={c.avatar_path ? signedAvatars[c.avatar_path] : undefined} />
                       <div className="ftc-person">
                         <strong>{c.nome}</strong>
-                        <small>{c.email || c.telefone || "—"}</small>
+                        <small title={c.email || c.telefone || undefined}>{c.email || c.telefone || "—"}</small>
                         {!!c.etiquetas?.length && <div className="ftc-tags">{c.etiquetas.slice(0, 3).map((tag) => <span className="ftc-tag" key={tag}>{tag}</span>)}</div>}
                       </div>
                     </button>
                     <span className="dir-phone">{c.telefone || "—"}</span><span className="dir-stage">{stage==="—"?"—":<StatusPill>{stage}</StatusPill>}</span><div className="ftc-card-meta">
-                      <span className="ftc-work">{`${qtdProjetos} ${qtdProjetos === 1 ? "projeto" : "projetos"} · ${qtdGalerias} ${qtdGalerias === 1 ? "galeria" : "galerias"}`}</span>
+                      <span className="ftc-work">{`${qtdProjetos} ${qtdProjetos === 1 ? "projeto" : "projetos"} · ${qtdGalerias} ${qtdGalerias === 1 ? "galeria" : "galerias"}`}</span>
                       <button type="button" className="ftc-close" onClick={() => abrirDetalhe(c.id)} aria-label={"Ver " + c.nome}>›</button>
                     </div>
                   </M.article>
@@ -666,7 +666,7 @@ export default function ClientesPage() {
                   <section className="ftc-block">
                     <h3>Contato</h3>
                     <div className="ftc-detail-field"><b>E-mail</b>{clienteSelecionado.email ? <a href={"mailto:" + clienteSelecionado.email}>{clienteSelecionado.email}</a> : "Não informado"}</div>
-                    <div className="ftc-detail-field"><b>Telefone / WhatsApp</b>{clienteSelecionado.telefone ? (urlWhatsApp(clienteSelecionado.telefone) ? <a href={urlWhatsApp(clienteSelecionado.telefone) || undefined} target="_blank" rel="noopener noreferrer">{`${clienteSelecionado.telefone} · Conversar no WhatsApp`}</a> : clienteSelecionado.telefone) : "Não informado"}</div>
+                    <div className="ftc-detail-field"><b>Telefone / WhatsApp</b>{clienteSelecionado.telefone ? (urlWhatsApp(clienteSelecionado.telefone) ? <a href={urlWhatsApp(clienteSelecionado.telefone) || undefined} target="_blank" rel="noopener noreferrer">{`${clienteSelecionado.telefone} · Conversar no WhatsApp`}</a> : clienteSelecionado.telefone) : "Não informado"}</div>
                   </section>
                   <section className="ftc-block">
                     <h3>Observações privadas</h3>
@@ -678,7 +678,7 @@ export default function ClientesPage() {
                   </section>
                   <section className="ftc-block">
                     <h3>Trabalhos vinculados</h3>
-                    <div className="ftc-detail-field">{`${projetosDoSelecionado.length} ${projetosDoSelecionado.length===1?"projeto":"projetos"} · ${galeriasDoSelecionado.length} ${galeriasDoSelecionado.length===1?"galeria":"galerias"} de fotos`}</div>
+                    <div className="ftc-detail-field">{`${projetosDoSelecionado.length} ${projetosDoSelecionado.length===1?"projeto":"projetos"} · ${galeriasDoSelecionado.length} ${galeriasDoSelecionado.length===1?"galeria":"galerias"} de fotos`}</div>
                   </section>
                 </div>
               )}
@@ -711,7 +711,7 @@ export default function ClientesPage() {
                   {historico.map((event, index) => (
                     <div className="ftc-event" key={event.at + event.label + index}>
                       <span className="ftc-event-dot" aria-hidden="true" />
-                      <div><strong>{event.label}</strong><p>{`${event.detail} · ${dataCurta(event.at)}`}</p></div>
+                      <div><strong>{event.label}</strong><p>{`${event.detail} · ${dataCurta(event.at)}`}</p></div>
                     </div>
                   ))}
                   <p className="ftc-muted">O histórico mostra apenas eventos registrados pelo Fotura.</p>

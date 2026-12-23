@@ -65,7 +65,7 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
       <MenuFotografo />
       <main className="ft-studio">
         <header className="studio-head">
-          <div><h1>Estúdio</h1><p>Acompanhe seus projetos, entregas e a atividade dos clientes.</p></div>
+          <div><h1>{nome?`Olá, ${nome}`:"Olá!"}</h1><p>Acompanhe seus projetos, entregas e a atividade dos clientes.</p></div>
           <div className="studio-tools">
             <PanelButton primary className="dash-btn" onClick={() => router.push("/dashboard/projetos?novo=1")}>
               + Novo projeto

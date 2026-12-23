@@ -84,7 +84,7 @@ export default function Preview() {
   return (
     <div data-no-i18n="">
       <nav className={s.nav} aria-label="Prévia Fotura">
-        <b>Fotura · Prévia</b>
+        <b>Fotura · Prévia</b>
         {["Galeria", "Personalizar", "Portfólio"].map((label, i) => (
           <button
             aria-pressed={tab === i || (i === 2 && tab === 3)}

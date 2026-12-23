@@ -279,7 +279,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
             onChange={(e) => { const file = e.target.files?.[0]; e.currentTarget.value = ""; void enviarVideo(file); }} />
         </label>
         {value.video && <div className="fcs-video-status">
-          <span>{videoPreviewUrl?"✓ Vídeo selecionado · prévia disponível":"✓ Vídeo selecionado"}</span>
+          <span>{videoPreviewUrl?"✓ Vídeo selecionado · prévia disponível":"✓ Vídeo selecionado"}</span>
           <button type="button" onClick={removerVideo} disabled={enviandoVideo}>Remover vídeo</button>
         </div>}
       </div>
@@ -294,7 +294,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
 
       <label className="pw-field">Duração
         <select value={value.duracao} onChange={(e) => onChange({ ...value, duracao: Number(e.target.value) as 15 | 21 | 30 })}>
-          <option value={15}>15 segundos · tranquilo</option><option value={21}>21 segundos · recomendado</option><option value={30}>30 segundos · contemplativo</option>
+          <option value={15}>15 segundos · tranquilo</option><option value={21}>21 segundos · recomendado</option><option value={30}>30 segundos · contemplativo</option>
         </select>
         <small>De 5 a 10 segundos por cena, com transições suaves. O cliente pode voltar ou avançar a qualquer momento.</small>
       </label>

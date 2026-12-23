@@ -42,7 +42,7 @@ async function abrirGaleria(page: import("@playwright/test").Page) {
   await expect(page.locator(".gc-grid-img")).toHaveCount(2);
 }
 
-test("galeria mantém espaçamento original e lightbox com controles e download", async ({ page }) => {
+test("galeria mantém espaço entre fotos e respiro lateral e lightbox com controles e download", async ({ page }) => {
   await abrirGaleria(page);
   const primeiraFoto = page.locator(".gc-grid-img").first();
   await expect(primeiraFoto).toBeVisible();
@@ -50,10 +50,10 @@ test("galeria mantém espaçamento original e lightbox com controles e download"
   await expect(primeiraFoto).toHaveAttribute("tabindex", "0");
   const grade=await page.locator(".gc-grid").evaluate(el => ({
     gap:getComputedStyle(el).gap,
-    padding:getComputedStyle(el).padding,
+    padding:parseFloat(getComputedStyle(el).paddingLeft),
   }));
   expect(grade.gap).toBe("1px");
-  expect(grade.padding).toBe("0px");
+  expect(grade.padding).toBeGreaterThanOrEqual(8);
   await primeiraFoto.click();
   const lightbox = page.getByRole("dialog", { name: "Foto 1 de 2" });
   await expect(lightbox).toBeVisible();

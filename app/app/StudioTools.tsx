@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "../lib/supabase-client";
 import { useI18n } from "./components/I18nProvider";
 import { withLocalePath } from "../lib/i18n";
-import { CloseIcon } from "./components/FoturaIcons";
+import { CloseIcon, GridIcon, UserIcon, CheckIcon, ShoppingBagIcon, ActivityIcon } from "./components/FoturaIcons";
 import DashboardActionCenter from "./dashboard/DashboardActionCenter";
 
 type Entry = [string, string, string];
@@ -299,17 +299,14 @@ export default function StudioTools({
       <div className="sn-content">
         {search ? (
           <div className="find-line">
-            <input type="text" inputMode="search" aria-label="Busca geral" placeholder="Pesquisar no Fotura…" value={query}
+            <input type="text" inputMode="search" aria-label="Busca geral" placeholder="Buscar projetos e clientes…" value={query}
               onChange={e=>{setQuery(e.target.value);show(30);setIndex(-1)}}
               onKeyDown={e=>{
                 if(e.nativeEvent.isComposing)return;
                 if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();step(e.key==="ArrowDown"?1:-1)}
                 if(e.key==="Enter"&&active)document.getElementById("match-"+Math.max(0,index))?.click();
               }}/>
-            {active && <small aria-live="polite">{index>=0?index+1+"/":""}{filtered.length}</small>}
-            {[-1,1].map(d=><button key={d} type="button" aria-label={d<0?"Resultado anterior":"Próximo resultado"} disabled={!filtered.length} onClick={()=>step(d)}>
-              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={d<0?"M4 13l6-6 6 6":"M4 7l6 6 6-6"}/></svg>
-            </button>)}
+            <kbd>Esc</kbd>
             <button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button>
           </div>
         ) : (
@@ -324,6 +321,7 @@ export default function StudioTools({
             </div>
           </>
         )}
+        {search&&!active&&<p>Digite o nome de um projeto ou cliente. Use ↑ e ↓ para navegar e Enter para abrir.</p>}
         {active && error && <p role="alert">{error}</p>}
         {active && !items && !error && <PanelLoading label="Carregando…"/>}
         {active && items && !filtered.length && (
@@ -335,14 +333,15 @@ export default function StudioTools({
             className="sn-result" id={search?"match-"+i:undefined} data-current={search&&index===i}
             href={withLocalePath(path, locale)}
           >
-            {name.replaceAll(" · ", "\u00a0·\u00a0")}
+            <span className="sn-kind">{/cliente/i.test(detail) && search ? <UserIcon/> : /pix|venda|pagamento/i.test(name) ? <ShoppingBagIcon/> : /seleção|finaliz/i.test(name)? <CheckIcon/> : /galeria|projeto|foto/i.test(name+" "+detail)? <GridIcon/> : <ActivityIcon/>}</span>
+            <span>{name}{" "}
             <small>
               {search
                 ? pages.some((e) => e[1] === path)
                   ? "Página"
                   : detail.split(" ")[0]
                 : detail.replaceAll(" · ", "\u00a0·\u00a0")}
-            </small>
+            </small></span>
           </a>
         ))}
         {filtered.length > shown && (
