@@ -1,7 +1,7 @@
 import { reserveInvite } from "../../../../lib/project-invite-limit";
 import { projectInvite } from "../../../../lib/project-invite";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
-import { projectUploadGuard } from "../../../../lib/project-upload-guard";
+import { interruptedGalleries, projectUploadGuard } from "../../../../lib/project-upload-guard";
 import {mapMediaBatches} from "../../../../lib/batch-in-filter";
 import {galleryResponse} from "../../../../lib/large-gallery";
 import { planoFotura, planoEfetivoAssinatura } from "../../../../lib/billing-plans";
@@ -92,6 +92,26 @@ async function urlsCapasPastas(userId: string, pastas: Array<{ id: unknown; capa
   return mapa;
 }
 
+async function interruptedUploads(db: ReturnType<typeof createServiceClient>, owner:string, ids:string[]) {
+  const result = new Set<string>();
+  const now = Date.now();
+  for (let start=0; start<ids.length; start+=20) {
+    const prefixes = ids.slice(start,start+20).map(id=>"object_key.like."+owner+"/"+id+"/%");
+    const rows = [];
+    for (let offset=0; ; offset+=500) {
+      const {data,error} = await db.from("fotura_r2_upload_reservations")
+        .select("object_key,created_at,expires_at,upload_id")
+        .eq("owner_id",owner).eq("bucket","fotos").eq("state","pending")
+        .or(prefixes.join(",")).order("id").range(offset,offset+499);
+      if (error) throw error;
+      rows.push(...data);
+      if (data.length < 500) break;
+    }
+    for (const id of interruptedGalleries(rows,owner,now)) result.add(id);
+  }
+  return result;
+}
+
 export async function GET(req: NextRequest) {
   const user = await usuario(req);
   if (!user) return json({ error: "Não autorizado." }, 401);
@@ -162,6 +182,12 @@ export async function GET(req: NextRequest) {
     supabase.from("pix_perfis").select("preco_centavos").eq("fotografo_id",user.id).maybeSingle(),
   ]);
 
+  const interruptions = interruptedUploads(supabase, user.id, (pastas ?? [])
+    .filter(g=>g.etapa==="prova" && !g.entrega_publicada_em).map(g=>String(g.id)))
+    .catch(error=>{
+      registrarErro("project.workspace.upload_status", req, error, { projeto });
+      return new Set<string>();
+    });
   let contagens: Awaited<ReturnType<typeof resumoCatalogoAtivo>>[];
   try {
     contagens = await mapMediaBatches(pastas ?? [],(g) => resumoCatalogoAtivo(supabase, user.id, {
@@ -171,6 +197,7 @@ export async function GET(req: NextRequest) {
     registrarErro("project.workspace.photo_count", req, error, { projeto });
     return json({ error: "Não foi possível conferir a quantidade de fotos. Atualize a página e tente novamente." }, 503);
   }
+  const interrupted = await interruptions;
   const reservas:Record<string,string>={};
   const paths=contagens.flatMap(g=>g.path?[g.path]:[]);
   for(let i=0;i<paths.length;i+=150)Object.assign(reservas,await signPrivateMediaUrls(supabase,"fotos",paths.slice(i,i+150),3600).catch(()=>({})));
@@ -220,6 +247,7 @@ export async function GET(req: NextRequest) {
     clientes: clientesR.data ?? [],
     pastas: (pastas ?? []).map((g, i) => ({
       ...g,
+      envioInterrompido: interrupted.has(String(g.id)),
       qtd: contagens[i]?.qtd ?? 0,
       publicRef: refs[i],
       capaUrl: capasPastas.get(String(g.id)) ?? capa ?? reservas[contagens[i]?.path??""] ?? null,

@@ -128,7 +128,8 @@ test.describe("arquitetura centrada em projetos", () => {
     expect(workspace).toContain("ProjectShareCenter");
     expect(share).toContain("https://wa.me/");
     expect(workspace).toContain("Configurações");
-    expect(workspace).toContain("Adicionar fotos");
+    expect(workspace).toContain("Adicionar mais fotos");
+    expect(workspace).toContain("Enviar fotos");
     expect(workspace).not.toContain("pw-order-buttons");
     expect(workspace).not.toContain("pw-grid{");
     expect(workspace).not.toContain("pw-cover-card");

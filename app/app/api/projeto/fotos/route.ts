@@ -34,10 +34,13 @@ export async function GET(req:NextRequest){
  if(!uuidValido(projeto)||!uuidValido(pasta))return json({error:"Parâmetros inválidos."},400);
  const db=createServiceClient();const source=await pastaDoProjeto(db,user.id,projeto,pasta);
  if(!source)return json({error:"Galeria não encontrada."},404);
- const variante=await variantePublicaDaGaleria(db,source).catch(()=>null);
+ // Uploads append to the principal catalog. Do not sign previews for a count.
+ const uploadCount=req.nextUrl.searchParams.get("totalEnvio")==="1";
+ const variante=uploadCount?"principal":await variantePublicaDaGaleria(db,source).catch(()=>null);
  if(!variante)return json({error:"Não foi possível verificar a entrega publicada."},503);
  const {data:catalogo,error}=await listarCatalogoGaleriaHibrido(db,user.id,pasta,variante);
  if(error||!catalogo)return json({error:"Não foi possível listar as fotos."},500);
+ if(uploadCount)return json({total:catalogo.length});
  const todos=ordenarFotos(catalogo.map(x=>({name:x.nome,criadoEm:x.criado_em})),source.ordem_fotos,variante==="principal"?source.sequencia_principal:source.sequencia_entrega);
  const base= user.id+"/"+pasta+(variante==="entrega"?"/entrega":"");
  const nomes=todos.slice(offset,offset+120).map(x=>x.name);

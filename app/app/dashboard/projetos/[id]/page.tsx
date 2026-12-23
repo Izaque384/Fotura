@@ -40,7 +40,7 @@ function resumoEscolhas(selecao:Selecao|null){
  const comentarios=Object.values(selecao?.comentarios??{}).filter(v=>v?.trim()).length;
  return `${fotos} ${fotos===1?"escolhida":"escolhidas"} · ${comentarios} ${comentarios===1?"comentário":"comentários"}`;
 }
-type Pasta={id:string;slug:string;titulo:string;capa:string|null;capaUrl:string|null;ordem:number;visivel:boolean;etapa:string;prova:boolean;criado_em:string;entrega_publicada_em:string|null;qtd:number;publicRef:string;selecao:Selecao|null};
+type Pasta={envioInterrompido?:boolean;id:string;slug:string;titulo:string;capa:string|null;capaUrl:string|null;ordem:number;visivel:boolean;etapa:string;prova:boolean;criado_em:string;entrega_publicada_em:string|null;qtd:number;publicRef:string;selecao:Selecao|null};
 type Venda={id:string;galeria:string;qtd_extras:number;valor_total_centavos:number;moeda:string;status:string;criado_em:string;pago_em:string|null};
 type Evento={id:number;evento:string;entidade_id:string;detalhes:Record<string,unknown>|null;criado_em:string;sessao_id:string|null};
 type Preset={id:string;nome:string;config:Record<string,unknown>;criado_em:string;atualizado_em:string};
@@ -215,7 +215,7 @@ export default function ProjetoWorkspacePage(){
   if(pasta.etapa==="entrega")return"Revisar entrega";
   if(pasta.etapa==="preparando_entrega")return"Continuar entrega";
   if(pasta.selecao?.finalizada||(!dados?.projeto.prova&&pasta.qtd>0))return"Preparar entrega";
-  return"Adicionar fotos";
+  return pasta.qtd>0?"+ Adicionar mais fotos":"Enviar fotos";
  }
  function abrirAcaoPasta(pasta:Pasta){
   if(pasta.etapa==="entrega"||pasta.etapa==="preparando_entrega"||pasta.selecao?.finalizada||(!dados?.projeto.prova&&pasta.qtd>0))router.push(`/dashboard/entrega/${pasta.id}`);
@@ -417,6 +417,17 @@ export default function ProjetoWorkspacePage(){
 
 
   {aba==="resumo"&&<>
+    {dados.pastas.filter(g=>g.envioInterrompido).map(g=>
+      <div key={g.id} className="pw-notice" role="status">
+        <strong>Um envio pode ter sido interrompido{galeriaUnica?".":` em “${g.titulo}”.`}</strong>{" "}
+        {g.qtd===0?"Nenhuma foto entrou nesta galeria ainda.":g.qtd===1?"1 foto já entrou nesta galeria.":`${g.qtd} fotos já entraram nesta galeria.`}{" "}
+        Selecione apenas as que faltaram para evitar duplicatas.
+        <div className="pw-single-actions">
+          <PanelButton onClick={()=>router.push(`/upload?galeria=${g.id}&projeto=${id}`)}>
+            <PlusIcon size={15}/> Adicionar as fotos que faltaram
+          </PanelButton>
+        </div>
+      </div>)}
     <Metrics>
       <Metric onClick={irParaGalerias} value={galeriaUnica?1:dados.pastas.length} label={galeriaUnica?"Galeria principal":"Galerias"}/>
       <Metric onClick={irParaGalerias} value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais":entregues===0&&dados.pastas.length?"Provas":"Fotos no projeto"}/>
@@ -475,7 +486,7 @@ export default function ProjetoWorkspacePage(){
           </dl>
         </div>
       </div>
-      {galeriaUnica&&(galeriaPrincipal?<div className="pw-single-actions"><PanelButton primary onClick={()=>router.push(`/upload?galeria=${galeriaPrincipal.id}&projeto=${id}`)}><PlusIcon size={15}/> Enviar fotos</PanelButton><PanelButton onClick={()=>setGerenciadorPasta(galeriaPrincipal.id)} disabled={!galeriaPrincipal.qtd}><ImageIcon size={15}/> Organizar fotos</PanelButton>{!p.prova&&galeriaPrincipal.qtd>0&&<button type="button" onClick={()=>router.push(`/dashboard/entrega/${galeriaPrincipal.id}`)}><DownloadIcon size={15}/> {rotuloAcaoPasta(galeriaPrincipal)}</button>}</div>:<p role="alert">Não foi possível localizar a galeria principal.</p>)}
+      {galeriaUnica&&(galeriaPrincipal?<div className="pw-single-actions"><PanelButton primary onClick={()=>router.push(`/upload?galeria=${galeriaPrincipal.id}&projeto=${id}`)}><PlusIcon size={15}/> {galeriaPrincipal.qtd>0?"Adicionar mais fotos":"Enviar fotos"}</PanelButton><PanelButton onClick={()=>setGerenciadorPasta(galeriaPrincipal.id)} disabled={!galeriaPrincipal.qtd}><ImageIcon size={15}/> Organizar fotos</PanelButton>{!p.prova&&galeriaPrincipal.qtd>0&&<button type="button" onClick={()=>router.push(`/dashboard/entrega/${galeriaPrincipal.id}`)}><DownloadIcon size={15}/> {rotuloAcaoPasta(galeriaPrincipal)}</button>}</div>:<p role="alert">Não foi possível localizar a galeria principal.</p>)}
       </div>
     </section>
   </>}

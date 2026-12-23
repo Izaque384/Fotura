@@ -1,14 +1,16 @@
 "use client";
-import { ActionFeedback } from "../components/PanelKit";
+import {useRouter} from "next/navigation";
+import { ActionFeedback, PanelButton } from "../components/PanelKit";
 import { photoLabel } from "./presentation";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useStudioDialog} from "../components/useStudioDialog";
-import {CheckIcon, CloseIcon} from "../components/FoturaIcons";
+import {CheckIcon, CloseIcon, PlusIcon} from "../components/FoturaIcons";
 import {createClient} from "../../lib/supabase-client";
 
 type Pasta={id:string;titulo:string;etapa:string;qtd:number};
 type Foto={nome:string;thumb:string|null};
 export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fechar,atualizar,galeriaUnica=false}:{projetoId:string;pastas:Pasta[];pastaInicial:string;fechar:()=>void;atualizar:(pasta:string,alteracao:{capa?:Foto;movidas?:string[];destino?:string})=>void;galeriaUnica?:boolean}){
+ const router=useRouter();
  const dialog = useStudioDialog<HTMLElement>(true);
  const supabase=useMemo(()=>createClient(),[]);
  const [total,setTotal]=useState<number|null>(null);
@@ -79,6 +81,10 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
   <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
    <header><div><h2>Gerenciar fotos</h2><p>Arraste as fotos para reordenar ou use Alt + ← ou →.</p><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
+   <PanelButton className="ft-add-photos" disabled={busy||!origem}
+     onClick={()=>router.push(`/upload?galeria=${pasta}&projeto=${projetoId}`)}>
+     <PlusIcon size={15}/> Adicionar fotos
+   </PanelButton>
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{`${x.titulo} · ${x.qtd} ${x.qtd===1?"foto":"fotos"}`}</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
    <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : total==null ? "Total indisponível" :
      `${selecionadas.length} de ${total} ${selecionadas.length===1?"selecionada":"selecionadas"}${proximo!==null?" · "+fotos.length+(fotos.length===1?" carregada":" carregadas"):""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
@@ -107,7 +113,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
 .ft-photo-manager{width:min(860px,100%);max-height:93vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid #dcd4eb;background:#fff;color:#282c42;box-shadow:0 30px 90px #17112866}
 .ft-photo-manager header{display:flex;justify-content:space-between;gap:20px}.ft-photo-manager header small{font:800 10px inherit;color:#7464b7;letter-spacing:1px}.ft-photo-manager h2{margin:4px 0;font-size:22px}.ft-photo-manager header p{margin:0 0 14px;color:#7e8396;font-size:12px}.ft-photo-manager header button{height:33px;width:33px;border:1px solid #dcd6ea;border-radius:50%;background:#faf8fd}
 .ft-photo-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ft-photo-controls label{display:grid;gap:5px;color:#676d87;font-size:11px;font-weight:700}.ft-photo-controls select{min-width:0;max-width:100%;padding:10px;border:1px solid #dcd5e9;border-radius:9px;color:#343851;background:#faf9fd}
-.ft-photo-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 0;font-size:11px;color:#777d96}.ft-photo-toolbar button{border:0;background:transparent;color:#6151ab;font-weight:750;cursor:pointer}
+.ft-add-photos{display:inline-flex;gap:6px;align-items:center;margin-block:10px}.ft-photo-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 0;font-size:11px;color:#777d96}.ft-photo-toolbar button{border:0;background:transparent;color:#6151ab;font-weight:750;cursor:pointer}
 .ft-photo-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;min-height:90px}.ft-photo-grid>p{grid-column:1/-1;text-align:center;color:#85899b}.ft-photo-tile{min-width:0;text-align:left;border:2px solid transparent;border-radius:10px;background:#f6f3fa;padding:5px;cursor:pointer}.ft-photo-tile.selected{border-color:#7860dc;background:#ede8fc}.ft-photo-preview{position:relative;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:7px;background:#e6e0ec;color:#85839a}.ft-photo-preview img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}.ft-photo-coverflag{position:absolute;top:5px;left:5px;padding:3px 7px;border-radius:8px;color:#fff;background:#5c4caa;font-size:9px}
 .ft-photo-name{display:flex;gap:6px;align-items:center;padding:6px 2px 2px}.ft-photo-name span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px}.ft-photo-name .ft-photo-check{font-size:15px;color:#6a54c5;line-height:1}
 .ft-photo-message,.ft-photo-warning{padding:10px;border-radius:8px;background:#ede9fa;color:#6351ad;font-size:11px}.ft-photo-message.err,.ft-photo-warning{background:#fff1de;color:#9a6116}
