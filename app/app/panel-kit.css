@@ -251,11 +251,21 @@ html body .mf-shift:is([data-studio],.ft-overview-premium):has(> .studio-navigat
 
 @layer fotura-feedback {
   html body main.ft-access[data-no-i18n] form h1 {font-family:var(--ft-display)!important}
-  :is(.studio-search,.find-line,.search-box,.search,.admin-account-search,.ft-password):has(input:focus) {
+  html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):has(input:focus),
+  html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-within,
+  html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-visible {
+    outline:none!important;outline-offset:0!important;box-shadow:none!important;
+  }
+  html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus,
+  html body :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"]):focus,
+  html body :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"]):focus-visible {
+    outline:none!important;outline-offset:0!important;box-shadow:none!important;border-color:transparent!important;
+  }
+  .ft-password:has(input:focus) {
     outline:2px solid var(--ft-ring)!important;outline-offset:2px!important;box-shadow:none!important;border-radius:12px;
     & input:focus {outline:none!important;box-shadow:none!important;border-color:transparent!important}
   }
-  :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"],.sn-account):focus-visible {
+  .sn-account:focus-visible {
     outline:2px solid var(--ft-ring)!important;outline-offset:2px!important;box-shadow:none!important;
   }
   .sn-account:focus-visible i {box-shadow:none!important;outline:none!important}
@@ -297,4 +307,39 @@ html body .mf-shift:is([data-studio],.ft-overview-premium):has(> .studio-navigat
   .ft-share-card .share-send>* {min-width:0;overflow-wrap:anywhere}
   .ft-share-card .share-send button {white-space:normal!important}
   .ft-share-card .ft-share-note {overflow-wrap:anywhere}
+}
+
+/* Campos de busca sem anel de foco (pedido do Izaque, 2026-12-25).
+   Fora de @layer de propósito: regras sem camada vencem as regras em
+   camada dos outros arquivos, que eram as que mantinham a borda roxa. */
+html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):has(input:focus),
+html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-within,
+html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-visible {
+  outline:none!important;outline-offset:0!important;box-shadow:none!important;
+}
+html body :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus,
+html body :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"]):focus,
+html body :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"]):focus-visible {
+  outline:none!important;outline-offset:0!important;box-shadow:none!important;
+}
+html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus,
+html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus-visible,
+html body .mf-shift input[type=search]:focus,
+html body .mf-shift input[type=search]:focus-visible {
+  outline:none!important;outline-offset:0!important;box-shadow:none!important;
+}
+@layer fotura-panel-flat {
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):has(input:focus),
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-within,
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-visible,
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus,
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus-visible,
+  html body .mf-shift input[type=search]:focus,
+  html body .mf-shift input[type=search]:focus-visible {
+    outline:none!important;outline-offset:0!important;box-shadow:none!important;
+  }
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):has(input:focus),
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-within {
+    border-color:var(--sn-rule)!important;
+  }
 }
