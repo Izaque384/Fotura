@@ -371,3 +371,14 @@ html body .mf-shift input[type=search]:focus-visible {
     border-color:var(--sn-rule)!important;
   }
 }
+
+/* Fim do roxo de foco (pedido do Izaque, 2026-12-25): neutraliza as regras
+   antigas espalhadas pelos outros arquivos que pintavam borda/sombra roxa
+   ao focar campos. Na camada fotura-panel-flat, que vence todas elas. */
+@layer fotura-panel-flat {
+  html body .mf-shift :is(input,select,textarea):focus,
+  html body .mf-shift :is(input,select,textarea):focus-visible {
+    outline:none!important;outline-offset:0!important;box-shadow:none!important;
+    border-color:var(--sn-rule)!important;
+  }
+}

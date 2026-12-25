@@ -280,9 +280,16 @@ body :is(input, textarea, :read-write, [contenteditable="true"] *) {
       -webkit-backdrop-filter:none!important;
       backdrop-filter:none!important;
     }
+    /* Foco neutro no painel inteiro (pedido do Izaque, 2026-12-25): sem
+       anel roxo em nenhum elemento. Quem navega por teclado continua vendo
+       onde está pelo contorno cinza discreto. */
     & :focus-visible {
-      outline:2px solid var(--sn-accent,#5b41dd)!important;
-      outline-offset:3px!important;
+      outline:2px solid rgba(36,36,55,.35)!important;
+      outline-offset:2px!important;
+    }
+    & :is(input,select,textarea):focus-visible {
+      outline:none!important;
+      outline-offset:0!important;
     }
     & :is(.sn-admin-dot,.sn-dot) {outline:2px solid var(--sn-paper,#fff)}
   }
