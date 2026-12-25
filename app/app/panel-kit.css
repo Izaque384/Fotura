@@ -251,11 +251,20 @@ html body .mf-shift:is([data-studio],.ft-overview-premium):has(> .studio-navigat
 
 @layer fotura-feedback {
   html body main.ft-access[data-no-i18n] form h1 {font-family:var(--ft-display)!important}
-  :is(.studio-search,.find-line,.search-box,.search,.admin-account-search,.ft-password):has(input:focus) {
+  :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):has(input:focus),
+  :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-within {
+    outline:none!important;box-shadow:none!important;
+    & input:focus {outline:none!important;box-shadow:none!important;border-color:transparent!important}
+  }
+  :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"]):focus,
+  :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"]):focus-visible {
+    outline:none!important;box-shadow:none!important;
+  }
+  .ft-password:has(input:focus) {
     outline:2px solid var(--ft-ring)!important;outline-offset:2px!important;box-shadow:none!important;border-radius:12px;
     & input:focus {outline:none!important;box-shadow:none!important;border-color:transparent!important}
   }
-  :is(input[type=search],input[placeholder^="Buscar"],input[placeholder^="Pesquisar"],.sn-account):focus-visible {
+  .sn-account:focus-visible {
     outline:2px solid var(--ft-ring)!important;outline-offset:2px!important;box-shadow:none!important;
   }
   .sn-account:focus-visible i {box-shadow:none!important;outline:none!important}
