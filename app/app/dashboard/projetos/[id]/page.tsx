@@ -459,7 +459,6 @@ export default function ProjetoWorkspacePage(){
 
           <h2 id="pw-project-info-title">Detalhes do projeto</h2>
         </div>
-        <button type="button" className="pw-info-edit" onClick={abrirConfiguracoes}><PencilIcon size={15}/> Editar informações</button>
       </div>
       <div className="pw-project-info-badges">
 
