@@ -11,7 +11,6 @@ import { inscreverPush } from "../../lib/push-client";
 import StudioDelivery from "./StudioDelivery";
 import MenuFotografo from "../MenuFotografo";
 import StorageUsageIndicator from "./StorageUsageIndicator";
-import DashboardActionCenter from "./DashboardActionCenter";
 import { calcularGraficosDashboard, type ProjetoGrafico, type UnidadeGrafico } from "../../lib/dashboard-chart-data";
 
 type Etapa="prova"|"selecao_finalizada"|"preparando_entrega"|"entrega";
@@ -88,12 +87,9 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
             <PanelLoading label="Sincronizando dados do painel…"/>
           ) : (
             !indisponivel && (
-              <StudioDelivery projects={projetosRecentes} folders={galerias} selections={selecoes}>
-                <DashboardActionCenter waiting={pendentes>0 || Boolean(erro)} />
-              </StudioDelivery>
+              <StudioDelivery projects={projetosRecentes} folders={galerias} selections={selecoes}/>
             )
           )}
-          {(carregando || indisponivel) && <DashboardActionCenter waiting />}
           {!carregando && !indisponivel && (
             <section className="overview-section" aria-labelledby="panorama">
               <div className="studio-heading">

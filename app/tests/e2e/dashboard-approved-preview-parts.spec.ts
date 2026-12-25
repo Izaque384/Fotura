@@ -14,7 +14,7 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     expect(dashboard).toContain('className="dash mf-shift ft-overview-premium"');
     expect(dashboard).toContain("<MenuFotografo />");
     expect(dashboard).toContain("<StorageUsageIndicator/>");
-    expect(dashboard).toMatch(/<DashboardActionCenter\s+waiting=/);
+    expect(dashboard).not.toContain("DashboardActionCenter");
     expect(dashboard).toContain("calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos)");
     expect(dashboard).toContain("setVisaoGraficos(\"pastas\")");
     const tools=readFileSync("app/StudioTools.tsx","utf8");
