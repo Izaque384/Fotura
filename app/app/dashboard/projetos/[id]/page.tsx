@@ -386,7 +386,6 @@ export default function ProjetoWorkspacePage(){
    return etapa==="entrega"?"Entregue":etapa==="preparando_entrega"?"Preparando entrega":etapa==="selecao_finalizada"?"Seleção finalizada":"Em andamento";
  }
  const vendasPagas=dados.vendas.filter(v=>v.status==="pago"),receita=vendasPagas.reduce((s,v)=>s+v.valor_total_centavos,0),extras=vendasPagas.reduce((s,v)=>s+v.qtd_extras,0);
- function irParaGalerias(){document.getElementById("pw-gallery-section")?.scrollIntoView({behavior:"smooth",block:"start"})}
  return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><main className="pw-shell">
   <header className="pw-head">
     <div className="pw-head-copy">
@@ -429,9 +428,9 @@ export default function ProjetoWorkspacePage(){
         </div>
       </div>)}
     <Metrics>
-      <Metric onClick={irParaGalerias} value={galeriaUnica?1:dados.pastas.length} label={galeriaUnica?"Galeria principal":"Galerias"}/>
-      <Metric onClick={irParaGalerias} value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais":entregues===0&&dados.pastas.length?"Provas":"Fotos no projeto"}/>
-      <Metric onClick={()=>p.prova?document.getElementById("pw-selecao")?.scrollIntoView({behavior:"smooth"}):irParaGalerias()} value={p.prova?totalSelecionadas:entregues} label={p.prova?"Fotos selecionadas":"Galerias entregues"}/>
+      <Metric value={galeriaUnica?1:dados.pastas.length} label={galeriaUnica?"Galeria principal":"Galerias"}/>
+      <Metric value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais":entregues===0&&dados.pastas.length?"Provas":"Fotos no projeto"}/>
+      <Metric value={p.prova?totalSelecionadas:entregues} label={p.prova?"Fotos selecionadas":"Galerias entregues"}/>
     </Metrics>
 
   </>}
