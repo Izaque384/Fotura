@@ -392,7 +392,6 @@ export default function ProjetoWorkspacePage(){
       <button type="button" className="pw-back" onClick={()=>router.push("/dashboard/projetos")}><ArrowLeftIcon size={18}/> Voltar aos projetos</button>
 
       <h1 title={p.nome}>{p.nome}</h1>
-      {aba==="resumo" && <StatusPill>{etapaProjeto}</StatusPill>}
     </div>
     <div className="pw-head-actions">
       <PanelButton primary className="pw-main-action" onClick={()=>window.open(publicUrl,"_blank","noopener,noreferrer")} disabled={!publicUrl||!dados.pastas.length}><EyeIcon size={16}/> Ver como cliente</PanelButton>
@@ -464,6 +463,7 @@ export default function ProjetoWorkspacePage(){
 
         <span className="pw-project-info-badge">{galeriaUnica?"Galeria única":`${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}`}</span>
         <span className="pw-project-info-badge">{p.prova?"Seleção de fotos":"Entrega direta"}</span>
+        <StatusPill>{etapaProjeto}</StatusPill>
       </div>
       <div className="pw-project-info-layout">
         <div className="pw-project-info-main">
