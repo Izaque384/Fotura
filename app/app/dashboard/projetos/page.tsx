@@ -16,7 +16,7 @@ import StudioSearch from "../../components/StudioSearch";
 import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
 
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, CloseIcon, FolderIcon as FolderModelIcon, ImageIcon } from "../../components/FoturaIcons";
+import { ArrowRightIcon, CheckIcon, CloseIcon, FolderIcon as FolderModelIcon, ImageIcon } from "../../components/FoturaIcons";
 import { createClient } from "../../../lib/supabase-client";
 import { type ModeloProjeto } from "../../../lib/project-templates";
 
@@ -56,11 +56,11 @@ export default function ProjetosPage(){
  const router=useRouter(),supabase=useMemo(()=>createClient(),[]);
  const pixLabel=usePendingPix();
  const[uid,setUid]=useState(""),[projetos,setProjetos]=useState<Projeto[]>([]),[pastas,setPastas]=useState<Pasta[]>([]),[clientes,setClientes]=useState<Cliente[]>([]),[carregando,setCarregando]=useState(true);
- const[busca,setBusca]=useState(""),[filtro,setFiltro]=useState<Filtro>("todos"),[filtroAberto,setFiltroAberto]=useState(false);
+ const[busca,setBusca]=useState(""),[filtro,setFiltro]=useState<Filtro>("todos");
  const[etapaCriacao,setEtapaCriacao]=useState<"fluxo"|"estrutura">("fluxo"),[fluxoProjeto,setFluxoProjeto]=useState<FluxoProjeto|null>(null),[estruturaProjeto,setEstruturaProjeto]=useState<EstruturaProjeto|null>(null);
  const[aviso,setAviso]=useState(""),[avisoErro,setAvisoErro]=useState(false),[modalAberto,setModalAberto]=useState(false),[nome,setNome]=useState(""),[descricao,setDescricao]=useState(""),[clienteId,setClienteId]=useState(""),[criando,setCriando]=useState(false);
 
- useEffect(()=>{const fora=(e:PointerEvent)=>{const a=e.target;if(!(a instanceof Element)||!a.closest(".filter-wrap"))setFiltroAberto(false)};const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape")setFiltroAberto(false)};document.addEventListener("pointerdown",fora);window.addEventListener("keydown",tecla);return()=>{document.removeEventListener("pointerdown",fora);window.removeEventListener("keydown",tecla)}},[]);
+
  const createDialog = useStudioDialog<HTMLFormElement>(modalAberto);
  useEffect(()=>{if(!modalAberto)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";const tecla=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!criando)setModalAberto(false)};window.addEventListener("keydown",tecla);return()=>{window.removeEventListener("keydown",tecla);document.body.style.overflow=old}},[modalAberto,criando]);
  useEffect(()=>{if(new URLSearchParams(window.location.search).get("buscar")==="1")document.querySelector<HTMLInputElement>(".projects-page .studio-search input")?.focus(); if(new URLSearchParams(window.location.search).get("novo")==="1")setModalAberto(true)},[]);
@@ -146,7 +146,7 @@ export default function ProjetosPage(){
           <Metric value={comPastas} label="Projetos com galerias"/>
           <Metric value={totalPastas} label="Galerias criadas"/>
         </Metrics>
-  <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><div className="filter-wrap" onKeyDown={e=>{if(e.key==="Escape"){setFiltroAberto(false);e.currentTarget.querySelector("button")?.focus()}}}><button type="button" aria-expanded={filtroAberto} className={"filter-trigger"+(filtroAberto?" open":"")} onClick={()=>setFiltroAberto(v=>!v)}>{filtro === "todos" ? "Filtrar por" : opcoesFiltro.find(([id]) => id === filtro)?.[1] ?? "Filtrar por"} <span><ChevronDownIcon size={14}/></span></button>{filtroAberto&&<div className="filter-menu">{opcoesFiltro.map(([v,l])=><button key={v} className={"filter-option"+(filtro===v?" on":"")} onClick={()=>{setFiltro(v);setFiltroAberto(false)}}><span>{l}</span>{filtro===v&&<b><CheckIcon size={14}/></b>}</button>)}</div>}</div><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
+  <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><select className="ftc-select" value={filtro} onChange={e=>setFiltro(e.target.value as Filtro)} aria-label="Filtrar projetos">{opcoesFiltro.map(([v,l])=><option key={v} value={v}>{v==="todos"?"Filtrar por":l}</option>)}</select><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
   <ActionFeedback message={aviso} tone={avisoErro?"error":"success"}/>{aviso&&avisoErro&&<div><button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button></div>}
   {!carregando && (
         <div className="studio-filter-state">
