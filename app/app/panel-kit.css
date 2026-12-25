@@ -364,3 +364,10 @@ html body .mf-shift input[type=search]:focus-visible {
   html body .mf-shift .filter-option:hover {background:rgba(23,20,42,.05)!important}
   html body .mf-shift .filter-option.on {background:rgba(74,108,247,.10)!important}
 }
+@layer fotura-panel-flat {
+  html body .mf-shift :is(.ftc-select,.filter-trigger):focus,
+  html body .mf-shift :is(.ftc-select,.filter-trigger):focus-visible {
+    outline:none!important;outline-offset:0!important;box-shadow:none!important;
+    border-color:var(--sn-rule)!important;
+  }
+}
