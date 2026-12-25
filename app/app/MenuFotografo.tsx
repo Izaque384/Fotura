@@ -182,17 +182,38 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
     if (!uid) return;
     let ativo = true;
     async function atualizarNaoLidas() {
-      const [{ data: perfil }, { data: galerias }] = await Promise.all([
+      const [{ data: perfil }, { data: galerias }, { data: vendas }] = await Promise.all([
         supabase.from("perfis").select("notif_visto_em").eq("id", uid).maybeSingle(),
-        supabase.from("galerias").select("id").eq("user_id", uid),
+        supabase.from("galerias").select("id,etapa,link_ate").eq("user_id", uid),
+        supabase.from("vendas_fotos").select("criado_em").eq("fotografo_id", uid).eq("status", "pendente"),
       ]);
       if (!ativo) return;
-      const ids = (galerias ?? []).map((g) => g.id as string);
-      if (!ids.length) { setSelecoesNaoLidas(0); return; }
-      const { data: selecoes } = await supabase.from("selecoes").select("atualizado_em").in("galeria", ids).eq("finalizada", true);
-      if (!ativo) return;
       const visto = (perfil?.notif_visto_em as string | null) ?? null;
-      setSelecoesNaoLidas((selecoes ?? []).filter((s) => !visto || Boolean(s.atualizado_em && (s.atualizado_em as string) > visto)).length);
+      const nova = (quando: string | null | undefined) => !visto || Boolean(quando && quando > visto);
+      const lista = galerias ?? [];
+      const ids = lista.map((g) => g.id as string);
+      let selecoesNovas = 0;
+      if (ids.length) {
+        const { data: selecoes } = await supabase.from("selecoes").select("atualizado_em").in("galeria", ids).eq("finalizada", true);
+        if (!ativo) return;
+        selecoesNovas = (selecoes ?? []).filter((s) => nova(s.atualizado_em as string | null)).length;
+      }
+      // O pontinho é indicador de novidade (como sempre foi), não de estado:
+      // acende quando surge pendência nova desde a última vez que ele viu
+      // as notificações, e apaga ao marcar como lidas.
+      const agora = Date.now();
+      const limite = agora + 7 * 86_400_000;
+      const expirando = lista.filter((g) => {
+        if (!g.link_ate) return false;
+        const expira = new Date(`${g.link_ate}T23:59:59`).getTime();
+        return expira > agora && expira <= limite;
+      }).length;
+      const preparando = lista.filter((g) => g.etapa === "preparando_entrega").length;
+      const pixNovos = (vendas ?? []).filter((v) => nova(v.criado_em as string | null)).length;
+      // Entrega em preparação e galeria expirando não têm data própria de
+      // "surgiu agora": contam como novidade só até a primeira leitura.
+      const semData = visto ? 0 : preparando + expirando;
+      setSelecoesNaoLidas(selecoesNovas + pixNovos + semData);
     }
     void atualizarNaoLidas();
     const intervalo = window.setInterval(() => void atualizarNaoLidas(), 60_000);
