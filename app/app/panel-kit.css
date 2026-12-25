@@ -328,3 +328,14 @@ html body .mf-shift input[type=search]:focus,
 html body .mf-shift input[type=search]:focus-visible {
   outline:none!important;outline-offset:0!important;box-shadow:none!important;border-color:transparent!important;
 }
+@layer fotura-panel-flat {
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):has(input:focus),
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-within,
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search):focus-visible,
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus,
+  html body .mf-shift :is(.studio-search,.find-line,.search-box,.search,.sales-search,.ftc-search,.admin-account-search) input:focus-visible,
+  html body .mf-shift input[type=search]:focus,
+  html body .mf-shift input[type=search]:focus-visible {
+    outline:none!important;outline-offset:0!important;box-shadow:none!important;border-color:transparent!important;
+  }
+}
