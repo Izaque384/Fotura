@@ -244,7 +244,7 @@ export default function StudioDelivery({
                   </small>
                   {p.pix && <small className={s.pending}>{p.pix}</small>}
                   {!p.pix && p.group.filter(pending).map(folder=><small className={s.pending} key={folder.id}>
-                    {folder.titulo!==p.nome && <span style={{display:"block"}}>{folder.titulo}</span>}{pendingInfo(folder)}
+                    {pendingInfo(folder)}
                   </small>)}
                 </div>
                 <span>{p.text}</span>
