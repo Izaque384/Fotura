@@ -111,7 +111,7 @@ export default function StudioTools({
     if (search) box.querySelector("input")?.focus();
     return () => box.close();
   }, [search]);
-  const active = !search || Boolean(query.trim());
+  const active = search && Boolean(query.trim());
   const [index,setIndex] = useState(-1);
   useEffect(() => {
     if (!uid || !active || items) return;
@@ -182,63 +182,6 @@ export default function StudioTools({
               "Galeria",
             ]);
         }
-      } else {
-        const [history, folders] = await Promise.all([
-          db
-            .from("atividade_auditoria")
-            .select("acao,detalhes,criado_em")
-            .order("criado_em", { ascending: false })
-            .limit(3),
-          db.from("galerias").select("id,titulo,projeto_id").eq("user_id", uid),
-        ]);
-        if (history.error || folders.error) throw Error();
-        const list = folders.data ?? [];
-        if (list.length) {
-          const selections = await db
-            .from("selecoes")
-            .select("galeria,atualizado_em,fotos")
-            .in(
-              "galeria",
-              list.map((g) => g.id),
-            )
-            .eq("finalizada", true)
-            .order("atualizado_em", { ascending: false })
-            .limit(5);
-          if (selections.error) throw Error();
-          for (const row of selections.data ?? []) {
-            const g = list.find((f) => f.id === row.galeria);
-            if (g)
-              results.push([
-                "Seleção concluída · " + g.titulo,
-                g.projeto_id
-                  ? projects + "/" + g.projeto_id + "?aba=selecao"
-                  : projects,
-                (row.fotos?.length ?? 0) +
-                  " fotos · " +
-                  new Date(row.atualizado_em).toLocaleDateString("pt-BR"),
-              ]);
-          }
-        }
-        for (const event of history.data ?? []) {
-          if (
-            event.acao === "selecao_finalizada" &&
-            list.length &&
-            results.some((item) => item[0].startsWith("Seleção concluída"))
-          )
-            continue;
-          const label = String(event.acao)
-            .replaceAll("_", " ")
-            .replace("excluida", "excluída")
-            .replace("selecao", "seleção");
-          results.push([
-            event.detalhes?.titulo || event.detalhes?.nome || "Estúdio",
-            "/dashboard/atividade",
-            label.charAt(0).toUpperCase() +
-              label.slice(1) +
-              " · " +
-              new Date(event.criado_em).toLocaleDateString("pt-BR"),
-          ]);
-        }
       }
       if (live) setItems(results);
     }
@@ -249,14 +192,22 @@ export default function StudioTools({
       live = false;
     };
   }, [uid, search, active, items]);
-  async function marcarNotificacoesComoLidas() {
-    if (!uid) return;
-    const { error } = await createClient()
+  // Abrir o sininho já marca as notificações como lidas (pedido do Izaque,
+  // 2026-12-26): sem botão de confirmação manual.
+  useEffect(() => {
+    if (search || !uid || !count) return;
+    let live = true;
+    createClient()
       .from("perfis")
-      .upsert({ id: uid, notif_visto_em: new Date().toISOString() });
-    if (error) setError("Não foi possível marcar as notificações como lidas.");
-    else read();
-  }
+      .upsert({ id: uid, notif_visto_em: new Date().toISOString() })
+      .then(({ error }) => {
+        if (live && !error) read();
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, uid]);
   const words = normalize(query.trim()).split(/\s+/);
   const entries: Entry[] = search
     ? [...pages, ...(items ?? [])]
@@ -316,18 +267,12 @@ export default function StudioTools({
           <>
             <div className="sn-title"><strong>Notificações</strong><button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button></div>
             <DashboardActionCenter notifications onNavigate={close} />
-            <div className="sn-title">
-              <strong>Atividade recente</strong>
-              <button disabled={!count} onClick={marcarNotificacoesComoLidas}>
-                {count ? "Marcar como lidas" : "Tudo lido"}
-              </button>
-            </div>
           </>
         )}
         {active && error && <p role="alert">{error}</p>}
         {active && !items && !error && <PanelLoading label="Carregando…"/>}
         {active && items && !filtered.length && (
-          <EmptyState kind={search?"search":"activity"} title={search?"Nenhum resultado encontrado.":"Nenhuma atividade recente."} description={search?"Tente outro nome ou termo.":"As novidades do estúdio aparecerão aqui."}/>
+          <EmptyState kind="search" title="Nenhum resultado encontrado." description="Tente outro nome ou termo."/>
         )}
         {filtered.slice(0, shown).map(([name, path, detail], i) => (
           <a
@@ -349,14 +294,6 @@ export default function StudioTools({
           <button onClick={() => show((n) => n + 30)}>
             Mostrar mais resultados
           </button>
-        )}
-        {!search && (
-          <a
-            className="sn-result"
-            href={withLocalePath("/dashboard/atividade", locale)}
-          >
-            Ver histórico completo →
-          </a>
         )}
       </div>
     </dialog>
