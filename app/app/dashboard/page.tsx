@@ -95,6 +95,16 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
               <div className="studio-heading">
                 <div><h2 id="panorama">Panorama do estúdio</h2><p>{nome||email}</p></div>
                 <StorageUsageIndicator/>
+              </div>
+              {graficos.total === 0 ? (
+                <p className="studio-empty">
+                  {visaoGraficos === "projetos"
+                    ? "A evolução mensal e as etapas aparecerão aqui após o primeiro projeto."
+                    : "Nenhuma galeria criada ainda."}
+                </p>
+              ) : (
+                <div className="studio-report" aria-live="polite">
+                  <div className="studio-report-switch">
                 <div
                   className="studio-switch"
                   role="group"
@@ -113,15 +123,7 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
                     Galerias
                   </button>
                 </div>
-              </div>
-              {graficos.total === 0 ? (
-                <p className="studio-empty">
-                  {visaoGraficos === "projetos"
-                    ? "A evolução mensal e as etapas aparecerão aqui após o primeiro projeto."
-                    : "Nenhuma galeria criada ainda."}
-                </p>
-              ) : (
-                <div className="studio-report" aria-live="polite">
+                  </div>
                   <div>
                     <h3>Últimos 6 meses</h3>
                     <div className="studio-bars">

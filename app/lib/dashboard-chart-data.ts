@@ -63,7 +63,8 @@ export function calcularGraficosDashboard(
     for (const pasta of pastas) contagens[estadoPastaGrafico(pasta, selecoes)]++;
   }
   const categorias = ETAPAS.filter(item => unidade === "projetos" || item.chave !== "sem_pastas")
-    .map(item => ({ ...item, qtd: contagens[item.chave] }));
+    .map(item => ({ ...item, qtd: contagens[item.chave] }))
+    .filter(item => item.qtd > 0);
   const meses: { label: string; qtd: number }[] = [];
   for (let i = 5; i >= 0; i--) {
     const mes = new Date(agora.getFullYear(), agora.getMonth() - i, 1);

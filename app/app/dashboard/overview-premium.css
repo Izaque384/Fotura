@@ -93,6 +93,7 @@ html body .ft-overview-premium .studio-tools .storage-usage--alert {border-color
 .studio-switch button {padding:0 14px;min-height:35px;border-radius:9px}
 .studio-switch button[aria-pressed=true] {background:white;box-shadow:0 1px 4px #27263717}
 .studio-report {background:white;border:1px solid var(--studio-line);border-radius:var(--ft-internal-radius);padding:22px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(335px,1fr);gap:24px}
+.studio-report-switch {grid-column:1/-1;display:flex;justify-content:flex-start}
 .studio-bars {display:flex;gap:6px;height:120px;margin:30px 0;background:repeating-linear-gradient(to top,var(--studio-line) 0 1px,transparent 1px 33.33%)}
 .studio-bars>div {flex:1;display:flex;align-items:flex-end;justify-content:center;position:relative;font-size:11px}
 .studio-bars>div>div {width:65%;max-width:36px;border-radius:6px 6px 0 0;background:linear-gradient(var(--ft-brand-blue),var(--ft-brand-purple));position:relative}
