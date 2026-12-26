@@ -62,9 +62,12 @@ export function calcularGraficosDashboard(
   } else {
     for (const pasta of pastas) contagens[estadoPastaGrafico(pasta, selecoes)]++;
   }
+  // "Aguardando cliente" e "Preparando entrega" ficam na legenda mesmo zeradas
+  // (decisão do Izaque, 2026-12-26): são as etapas que mostram trabalho parado.
+  const SEMPRE_VISIVEIS: EstadoGrafico[] = ["aguardando", "preparando"];
   const categorias = ETAPAS.filter(item => unidade === "projetos" || item.chave !== "sem_pastas")
     .map(item => ({ ...item, qtd: contagens[item.chave] }))
-    .filter(item => item.qtd > 0);
+    .filter(item => item.qtd > 0 || SEMPRE_VISIVEIS.includes(item.chave));
   const meses: { label: string; qtd: number }[] = [];
   for (let i = 5; i >= 0; i--) {
     const mes = new Date(agora.getFullYear(), agora.getMonth() - i, 1);
