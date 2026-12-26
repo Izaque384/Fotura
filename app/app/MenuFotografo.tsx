@@ -274,6 +274,14 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
     router.push(withLocalePath(item.rota, locale));
   }
 
+  // Sair fica no menu da conta, onde todo mundo procura primeiro; antes só
+  // existia dentro da página Perfil (item 7 da reanálise, 2026-12-26).
+  async function sair() {
+    setOpen(false);
+    const { error } = await supabase.auth.signOut();
+    if (!error) router.replace(withLocalePath("/login", locale));
+  }
+
   const inicial = (nome?.trim() || email?.trim() || "F")[0].toUpperCase();
   const [panel,setPanel] = useState<"search"|"alerts"|null>(null);
   return <>
@@ -329,6 +337,11 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
                     </button>
                   </li>
                 ))}
+                <li>
+                  <button type="button" onClick={()=>void sair()}>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>{t("Sair da conta")}
+                  </button>
+                </li>
               </M.ul>
             )}</AnimatePresence>
           </div>
