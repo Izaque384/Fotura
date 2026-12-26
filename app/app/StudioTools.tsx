@@ -192,14 +192,22 @@ export default function StudioTools({
       live = false;
     };
   }, [uid, search, active, items]);
-  async function marcarNotificacoesComoLidas() {
-    if (!uid) return;
-    const { error } = await createClient()
+  // Abrir o sininho já marca as notificações como lidas (pedido do Izaque,
+  // 2026-12-26): sem botão de confirmação manual.
+  useEffect(() => {
+    if (search || !uid || !count) return;
+    let live = true;
+    createClient()
       .from("perfis")
-      .upsert({ id: uid, notif_visto_em: new Date().toISOString() });
-    if (error) setError("Não foi possível marcar as notificações como lidas.");
-    else read();
-  }
+      .upsert({ id: uid, notif_visto_em: new Date().toISOString() })
+      .then(({ error }) => {
+        if (live && !error) read();
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, uid]);
   const words = normalize(query.trim()).split(/\s+/);
   const entries: Entry[] = search
     ? [...pages, ...(items ?? [])]
@@ -257,7 +265,7 @@ export default function StudioTools({
           </div>
         ) : (
           <>
-            <div className="sn-title"><strong>Notificações</strong><button disabled={!count} onClick={marcarNotificacoesComoLidas}>{count ? "Marcar como lidas" : "Tudo lido"}</button><button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button></div>
+            <div className="sn-title"><strong>Notificações</strong><button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button></div>
             <DashboardActionCenter notifications onNavigate={close} />
           </>
         )}
@@ -286,14 +294,6 @@ export default function StudioTools({
           <button onClick={() => show((n) => n + 30)}>
             Mostrar mais resultados
           </button>
-        )}
-        {!search && (
-          <a
-            className="sn-result"
-            href={withLocalePath("/dashboard/atividade", locale)}
-          >
-            Ver histórico completo →
-          </a>
         )}
       </div>
     </dialog>
