@@ -20,10 +20,10 @@ type Selecao={galeria:string;fotos:string[];finalizada:boolean;comentarios:Recor
 
 export default function DashboardPage(){
  const router=useRouter(),supabase=useMemo(()=>createClient(),[]);
- const[carregando,setCarregando]=useState(true),[erro,setErro]=useState(""),[email,setEmail]=useState(""),[nome,setNome]=useState("");
+ const[carregando,setCarregando]=useState(true),[erro,setErro]=useState("");
  const[galerias,setGalerias]=useState<Galeria[]>([]),[projetosMetricos,setProjetosMetricos]=useState<ProjetoGrafico[]>([]),[projetosRecentes,setProjetosRecentes]=useState<ProjetoRecente[]>([]),[visaoGraficos,setVisaoGraficos]=useState<UnidadeGrafico>("projetos"),[selecoes,setSelecoes]=useState<Record<string,Selecao>>({});
  useEffect(()=>{if(!carregando)return;const t=window.setTimeout(()=>{setErro(e=>e||"O carregamento demorou mais que o esperado. Atualize a página ou tente novamente.");setCarregando(false)},8000);return()=>window.clearTimeout(t)},[carregando]);
- useEffect(()=>{let ativo=true;(async()=>{try{const{data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user){router.replace("/login");return}const uid=auth.user.id;setEmail(auth.user.email??"");void inscreverPush(uid);const[perfilRes,galeriasRes,projetosRes]=await Promise.all([supabase.from("perfis").select("nome_estudio,notif_visto_em").eq("id",uid).maybeSingle(),supabase.from("galerias").select("id,titulo,projeto_id,criado_em,link_ate,prova,etapa").eq("user_id",uid).order("criado_em",{ascending:false}),supabase.from("galeria_projetos").select("id,nome,prova,criado_em,atualizado_em,capa_galeria_id,capa_arquivo").eq("user_id",uid).order("atualizado_em",{ascending:false})]);if(!ativo)return;if(galeriasRes.error||projetosRes.error){setErro("Não foi possível carregar seu painel agora.");setCarregando(false);return}setNome((perfilRes.data?.nome_estudio as string|null)?.trim()??"");const counts=new Map<string,number>();const capasGalerias=new Map<string,string>();const mapaUrls=new Map<string,string>();const bases=galeriasRes.data??[],projetosBase=projetosRes.data??[];const capasProjetos=projetosBase.slice(0,4).filter(p=>p.capa_galeria_id&&p.capa_arquivo);
+ useEffect(()=>{let ativo=true;(async()=>{try{const{data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user){router.replace("/login");return}const uid=auth.user.id;void inscreverPush(uid);const[galeriasRes,projetosRes]=await Promise.all([supabase.from("galerias").select("id,titulo,projeto_id,criado_em,link_ate,prova,etapa").eq("user_id",uid).order("criado_em",{ascending:false}),supabase.from("galeria_projetos").select("id,nome,prova,criado_em,atualizado_em,capa_galeria_id,capa_arquivo").eq("user_id",uid).order("atualizado_em",{ascending:false})]);if(!ativo)return;if(galeriasRes.error||projetosRes.error){setErro("Não foi possível carregar seu painel agora.");setCarregando(false);return}const counts=new Map<string,number>();const capasGalerias=new Map<string,string>();const mapaUrls=new Map<string,string>();const bases=galeriasRes.data??[],projetosBase=projetosRes.data??[];const capasProjetos=projetosBase.slice(0,4).filter(p=>p.capa_galeria_id&&p.capa_arquivo);
 // Capas das galerias passam exclusivamente pelo R2 privado; sem chamadas diretas ao Storage.
 const{data:sessao}=await supabase.auth.getSession();
 const token=sessao.session?.access_token;
@@ -93,7 +93,7 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
           {!carregando && !indisponivel && (
             <section className="overview-section" aria-labelledby="panorama">
               <div className="studio-heading">
-                <div><h2 id="panorama">Panorama do estúdio</h2><p>{nome||email}</p></div>
+                <div><h2 id="panorama">Panorama do estúdio</h2></div>
                 <StorageUsageIndicator/>
               </div>
               {graficos.total === 0 ? (
