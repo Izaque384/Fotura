@@ -169,7 +169,7 @@ export async function GET(req: NextRequest) {
   const ids = (pastas ?? []).map((g) => String(g.id));
   const refs = (pastas ?? []).map((g) => publicGalleryRef(String(g.slug || "pasta"), String(g.id)));
   const [clienteR, clientesR, selecoesR, vendasR, eventosR, presetsR, perfilR, assinaturaR, capa, capasPastas, pixR] = await Promise.all([
-    p.cliente_id ? supabase.from("clientes").select("id,nome,email,telefone").eq("id", p.cliente_id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    p.cliente_id ? supabase.from("clientes").select("id,nome,email,telefone,avatar_path").eq("id", p.cliente_id).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("clientes").select("id,nome,email,telefone").eq("user_id", user.id).order("nome"),
     ids.length ? supabase.from("selecoes").select("galeria,fotos,finalizada,comentarios,atualizado_em").in("galeria", ids) : Promise.resolve({ data: [] }),
     ids.length ? supabase.from("vendas_fotos").select("id,galeria,qtd_extras,valor_total_centavos,moeda,status,criado_em,pago_em").eq("fotografo_id", user.id).in("galeria", ids).order("criado_em", { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
@@ -243,7 +243,12 @@ export async function GET(req: NextRequest) {
         } catch { return null; }
       })(),
     },
-    cliente: clienteR.data ?? null,
+    cliente: clienteR.data ? {
+      ...clienteR.data,
+      avatarUrl: clienteR.data.avatar_path
+        ? await signPrivateMediaUrl(supabase, "client-avatars", clienteR.data.avatar_path, 60 * 60).catch(() => null)
+        : null,
+    } : null,
     clientes: clientesR.data ?? [],
     pastas: (pastas ?? []).map((g, i) => ({
       ...g,

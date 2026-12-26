@@ -87,6 +87,10 @@ html body .pw-page.mf-shift .pw-info-client-avatar{
   border:1px solid #d9d0ef;border-radius:11px;
   background:#eae4f7;color:#7059a5;font-size:11px;font-weight:780;
 }
+html body .pw-page.mf-shift .pw-info-client-avatar{overflow:hidden}
+html body .pw-page.mf-shift .pw-info-client-avatar img{
+  width:100%;height:100%;object-fit:cover;display:block;
+}
 html body .pw-page.mf-shift .pw-info-client-copy{
   min-width:0;display:grid;gap:3px;
 }

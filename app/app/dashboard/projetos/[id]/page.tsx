@@ -33,7 +33,7 @@ import { createClient } from "../../../../lib/supabase-client";
 import { type ModeloProjeto } from "../../../../lib/project-templates";
 import { registrarEventoProduto } from "../../../../lib/product-analytics";
 
-type Cliente={id:string;nome:string;email:string|null;telefone:string|null};
+type Cliente={id:string;nome:string;email:string|null;telefone:string|null;avatarUrl?:string|null};
 type Selecao={galeria:string;fotos:string[];finalizada:boolean;comentarios:Record<string,string>;atualizado_em:string|null};
 function resumoEscolhas(selecao:Selecao|null){
  const fotos=selecao?.fotos.length??0;
@@ -474,7 +474,7 @@ export default function ProjetoWorkspacePage(){
           <dl className="pw-info-fields">
             <div className="pw-info-field">
               <dt>Cliente</dt>
-              <dd><span className="pw-info-client-avatar" aria-hidden="true">{dados.cliente?.nome?.split(/\s+/).filter(Boolean).slice(0,2).map(nome=>nome[0]?.toLocaleUpperCase("pt-BR")).join("")||"—"}</span>
+              <dd><span className="pw-info-client-avatar" aria-hidden="true">{dados.cliente?.avatarUrl?<img src={dados.cliente.avatarUrl} alt=""/>:(dados.cliente?.nome?.split(/\s+/).filter(Boolean).slice(0,2).map(nome=>nome[0]?.toLocaleUpperCase("pt-BR")).join("")||"—")}</span>
                 <span className="pw-info-client-copy"><strong>{dados.cliente?.nome||"Sem cliente vinculado"}</strong>
                 {dados.cliente?.email&&<small>{dados.cliente.email}</small>}
                 {dados.cliente?.telefone&&<small>{dados.cliente.telefone}</small>}</span></dd>
