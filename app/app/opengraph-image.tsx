@@ -30,7 +30,7 @@ export default function Image() {
             borderRadius: 999,
             right: -110,
             top: -190,
-            background: "rgba(93, 13, 250, .24)",
+            background: "rgba(29, 78, 216, .24)",
             filter: "blur(70px)",
           }}
         />
@@ -73,7 +73,7 @@ export default function Image() {
                 height: 20,
                 borderRadius: 6,
                 transform: "rotate(45deg)",
-                background: "linear-gradient(135deg, #1196fc, #5d0dfa)",
+                background: "linear-gradient(135deg, #1196fc, #1d4ed8)",
               }}
             />
             FOTURA

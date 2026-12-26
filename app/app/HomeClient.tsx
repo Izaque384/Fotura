@@ -106,7 +106,7 @@ function Logo() {
       <defs>
         <linearGradient id="logoGradEditorial" x1="1" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1196fc" />
-          <stop offset="1" stopColor="#5d0dfa" />
+          <stop offset="1" stopColor="#1d4ed8" />
         </linearGradient>
       </defs>
       <g fill="url(#logoGradEditorial)">
