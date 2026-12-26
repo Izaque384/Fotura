@@ -88,7 +88,6 @@ export default function StudioDelivery({
     { locale, t } = useI18n();
   const pixLabel=usePendingPix();
   const [expanded, expand] = useState(false);
-  const [finished, select] = useState(false);
   const [events, setEvents] = useState<EventRow[] | null>(null),
     [partial,setPartial]=useState(false),
     [failed, fail] = useState(false);
@@ -161,8 +160,9 @@ export default function StudioDelivery({
     };
   });
   const featured = recent.slice(0, 3);
-  const done = recent.filter((p) => p.state === "entregue").length;
-  const queue = recent.filter((p) => (p.state === "entregue") === finished)
+  // Fila é lista de trabalho: só projetos que ainda pedem ação. Entregues
+  // ficam nos recentes e em Projetos (decisão do Izaque, 2026-12-26).
+  const queue = recent.filter((p) => p.state !== "entregue")
     .sort((a,b)=> Number(Boolean(b.pix))-Number(Boolean(a.pix)) || Number(b.group.some(pending))-Number(a.group.some(pending)));
   function activityPath(e: EventRow) {
     if (e.entidade === "cliente" && e.acao !== "cliente_excluido")
@@ -189,10 +189,7 @@ export default function StudioDelivery({
               <StatusPill className={s.stage} status={p.pix?"Pendente":labels[p.state]}>{p.pix||t(labels[p.state])}</StatusPill>
               <div className={s.label}>
                 <strong>{p.nome}</strong>
-                <small>
-                  {p.quantity}
-                  {p.updated && <span style={{display:"block"}}>{t("Atualizado em")+" "+p.updated}</span>}
-                </small>
+                {p.updated && <small>{t("Atualizado em")+" "+p.updated}</small>}
               </div>
               <i>
                 <ArrowRightIcon />
@@ -210,17 +207,6 @@ export default function StudioDelivery({
             <button onClick={() => go("/dashboard/projetos")}>
               Todos os projetos <ArrowRightIcon size={16} />
             </button>
-          </div>
-          <div className={s.track}>
-            {["Em andamento", "Entregues"].map((title, i) => (
-              <button
-                key={title}
-                aria-pressed={finished === !!i}
-                onClick={() => {select(!!i); expand(false)}}
-              >
-                {t(title)} <span>{i ? done : recent.length - done + standalone.length}</span>
-              </button>
-            ))}
           </div>
           <div data-studio-list="" className={s.queue}>
             {queue.slice(0, expanded ? queue.length : 3).map((p) => (
@@ -251,16 +237,12 @@ export default function StudioDelivery({
                 <ChevronRightIcon size={17} />
               </button>
             ))}
-            {!finished && standalone.map(folder=><button key={folder.id} onClick={()=>go(pixLabel([folder])?pendingSalesPath:"/dashboard/selecoes?galeria="+encodeURIComponent(folder.id))}>
+            {standalone.map(folder=><button key={folder.id} onClick={()=>go(pixLabel([folder])?pendingSalesPath:"/dashboard/selecoes?galeria="+encodeURIComponent(folder.id))}>
               <Picture url={folder.capaUrl}/><div><strong>{folder.titulo}</strong><small className={s.pending}>{pixLabel([folder])||pendingInfo(folder)}</small></div>
               <ChevronRightIcon size={17}/>
             </button>)}
-            {!queue.length && (finished || !standalone.length) && (
-              <p>
-                {finished
-                  ? "Nenhum projeto entregue."
-                  : "Nenhum projeto em andamento."}
-              </p>
+            {!queue.length && !standalone.length && (
+              <p>Nenhum projeto em andamento.</p>
             )}
           </div>
           {queue.length>3 && <button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"Mostrar menos":"Mostrar mais"}</button>}
