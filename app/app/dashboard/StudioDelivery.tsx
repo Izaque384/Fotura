@@ -175,14 +175,10 @@ export default function StudioDelivery({
   return (
     <div className={s.board + " " + publicCoverFont.variable}>
       {recent.length ? (
-        <section aria-label={t("Projetos recentes")}>
-          <div className={s.heading}>
-            <h2>Projetos recentes</h2>
-            <button onClick={() => go("/dashboard/projetos")}>
-              Todos os projetos <ArrowRightIcon size={16} />
-            </button>
-          </div>
-          <div className={s.featured}>
+        <section
+          className={s.featured}
+          aria-label={t("Projetos recentes")}
+        >
           {featured.map((p,index) => (
             <button
               key={p.id}
@@ -200,7 +196,6 @@ export default function StudioDelivery({
               </i>
             </button>
           ))}
-          </div>
         </section>
       ) : (
         <EmptyState kind="projects" title="Nenhum projeto criado ainda." description="Crie um projeto para acompanhar as entregas."/>
