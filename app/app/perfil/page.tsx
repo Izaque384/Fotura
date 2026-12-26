@@ -41,11 +41,6 @@ export default function PerfilPage() {
   const [email,setEmail]=useState("");
   const [avatar,setAvatar]=useState("");
   const {locale} = useI18n();
-  async function sair() {
-    const {error} = await supabase.auth.signOut();
-    if(error){setErro(true);setMensagem("Não foi possível sair. Tente novamente.");return}
-    router.replace(withLocalePath("/login",locale));
-  }
   useEffect(() => {
     let ativo = true;
     void (async () => {
@@ -214,7 +209,6 @@ export default function PerfilPage() {
           </div>
           <div className="identity-actions">
             <PanelButton onClick={()=>router.push("/configuracoes#seguranca")}>Segurança e sessões</PanelButton>
-            <PanelButton onClick={sair}>Sair da conta</PanelButton>
           </div>
         </section>
         <section className="identity-editor">
