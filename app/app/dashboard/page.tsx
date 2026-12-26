@@ -93,7 +93,27 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
           {!carregando && !indisponivel && (
             <section className="overview-section" aria-labelledby="panorama">
               <div className="studio-heading">
-                <div><h2 id="panorama">Panorama do estúdio</h2></div>
+                <div className="studio-heading-titulo">
+                  <h2 id="panorama">Panorama do estúdio</h2>
+                  <div
+                    className="studio-switch"
+                    role="group"
+                    aria-label="Visualizar estatísticas de projetos ou galerias"
+                  >
+                    <button
+                      aria-pressed={visaoGraficos === "projetos"}
+                      onClick={() => setVisaoGraficos("projetos")}
+                    >
+                      Projetos
+                    </button>
+                    <button
+                      aria-pressed={visaoGraficos === "pastas"}
+                      onClick={() => setVisaoGraficos("pastas")}
+                    >
+                      Galerias
+                    </button>
+                  </div>
+                </div>
                 <StorageUsageIndicator/>
               </div>
               {graficos.total === 0 ? (
@@ -104,28 +124,9 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
                 </p>
               ) : (
                 <div className="studio-report" aria-live="polite">
-                  <div className="studio-report-switch">
-                <div
-                  className="studio-switch"
-                  role="group"
-                  aria-label="Visualizar estatísticas de projetos ou galerias"
-                >
-                  <button
-                    aria-pressed={visaoGraficos === "projetos"}
-                    onClick={() => setVisaoGraficos("projetos")}
-                  >
-                    Projetos
-                  </button>
-                  <button
-                    aria-pressed={visaoGraficos === "pastas"}
-                    onClick={() => setVisaoGraficos("pastas")}
-                  >
-                    Galerias
-                  </button>
-                </div>
-                  </div>
                   <div>
-                    <h3>Últimos 6 meses</h3>
+                    <h3>{visaoGraficos === "projetos" ? "Projetos criados" : "Galerias criadas"}</h3>
+                    <p className="studio-chart-sub">Últimos 6 meses</p>
                     <div className="studio-bars">
                       {graficos.meses.map((mes) => (
                         <div
@@ -140,7 +141,7 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
                     </div>
                   </div>
                   <div>
-                    <h3>{visaoGraficos === "projetos" ? "Etapas dos projetos" : "Etapas das galerias"}</h3>
+                    <h3>Etapas atuais</h3>
                     <div className="studio-breakdown">
                       <div className="studio-ring" style={{ background: graficos.gradiente }}>
                         <div>
