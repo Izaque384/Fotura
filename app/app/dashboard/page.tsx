@@ -141,7 +141,8 @@ if(!ativo)return;const lista:Galeria[]=bases.map(g=>{const id=g.id as string,pro
                     </div>
                   </div>
                   <div>
-                    <h3>Etapas atuais</h3>
+                    <h3>{visaoGraficos === "projetos" ? "Projetos por etapa" : "Galerias por etapa"}</h3>
+                    <p className="studio-chart-sub">Etapas atuais</p>
                     <div className="studio-breakdown">
                       <div className="studio-ring" style={{ background: graficos.gradiente }}>
                         <div>
