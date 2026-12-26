@@ -232,7 +232,14 @@ export default function DashboardActionCenter({notifications=false,onNavigate,wa
 
   const mostrarUpgrade = !notifications && plano === "gratis" && storagePercent !== null && storagePercent >= 50;
 
-  if (notifications && carregando) return null;
+  // No sininho, carregando mostra o esqueleto em vez de painel em branco
+  // (item 4 da reanálise do Estúdio, 2026-12-26). Sem pendências, o estado
+  // vazio abaixo já cobre o sininho também.
+  if (notifications && carregando) return (
+    <section className="studio-actions" aria-label="Próximas ações">
+      <div className="studio-actions-loading" role="status" aria-label="Carregando ações"/>
+    </section>
+  );
   if (waiting && !carregando && !acoes.length && !mostrarUpgrade) return null;
   return (
     <section className="studio-actions" aria-label="Próximas ações">
