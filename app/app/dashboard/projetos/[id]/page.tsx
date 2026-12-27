@@ -378,6 +378,8 @@ export default function ProjetoWorkspacePage(){
  const galeriaPrincipal=galeriaUnica?dados.pastas[0]??null:null;
  const totalFotos=dados.pastas.reduce((s,x)=>s+x.qtd,0),totalSelecionadas=dados.pastas.reduce((s,x)=>s+(x.selecao?.fotos.length??0),0),totalComentarios=dados.pastas.reduce((s,x)=>s+Object.values(x.selecao?.comentarios??{}).filter(v=>v?.trim()).length,0);
  const entregues=dados.pastas.filter(x=>x.etapa==="entrega").length;
+ const fotosFinais=dados.pastas.filter(x=>x.etapa==="entrega").reduce((s,x)=>s+x.qtd,0);
+ const entregaParcial=p.prova&&entregues>0&&entregues<dados.pastas.length;
  const etapaProjeto=!dados.pastas.length?"Sem galerias"
    :dados.pastas.every(x=>x.etapa==="entrega")?"Entregue"
    :dados.pastas.some(x=>x.etapa==="preparando_entrega")?"Preparando entrega"
@@ -428,8 +430,8 @@ export default function ProjetoWorkspacePage(){
         </div>
       </div>)}
     <Metrics>
-      <Metric value={galeriaUnica?1:dados.pastas.length} label={galeriaUnica?"Galeria principal":"Galerias"}/>
-      <Metric value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais":entregues===0&&dados.pastas.length?"Provas":"Fotos no projeto"}/>
+      <Metric value={dados.pastas.length} label={galeriaUnica?"Galeria principal":"Galerias"}/>
+      <Metric value={entregaParcial?fotosFinais:totalFotos} label={!p.prova?"Fotos":entregues&&entregues===dados.pastas.length||entregaParcial?"Fotos finais":dados.pastas.length?"Provas":"Fotos"}/>
       <Metric value={p.prova?totalSelecionadas:entregues} label={p.prova?"Fotos selecionadas":"Galerias entregues"}/>
     </Metrics>
 
@@ -462,7 +464,7 @@ export default function ProjetoWorkspacePage(){
       </div>
       <div className="pw-project-info-badges">
 
-        <span className="pw-project-info-badge">{galeriaUnica?"Galeria única":`${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}`}</span>
+        {galeriaUnica&&<span className="pw-project-info-badge">Galeria única</span>}
         <span className="pw-project-info-badge">{p.prova?"Seleção de fotos":"Entrega direta"}</span>
         <StatusPill>{etapaProjeto}</StatusPill>
       </div>
@@ -496,7 +498,7 @@ export default function ProjetoWorkspacePage(){
     <div><strong>{`${entregues} de ${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}`}</strong>
     <p>{`Validade do link · ${p.link_ate?dataPrazo(p.link_ate):"Sem prazo definido"}`}</p></div>
     <PanelButton onClick={()=>void copiarLinkProjeto()} disabled={!publicUrl}><CopyIcon size={16}/> Copiar link</PanelButton>
-  </div><div className="pw-delivery-list">{dados.pastas.map(x=><article key={x.id}><div><strong>{`${galeriaUnica? "Galeria principal":x.titulo} · ${x.qtd} ${x.qtd===1?"foto":"fotos"}`}</strong>
+  </div><div className="pw-delivery-list">{dados.pastas.map(x=><article key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong>
     {x.etapa==="entrega" && x.entrega_publicada_em && <p>{data(x.entrega_publicada_em)}</p>}
     <p>{x.etapa==="entrega"?"Entregue · fotos finais publicadas":x.etapa==="preparando_entrega"?"Preparando entrega":x.selecao?.finalizada?"Seleção finalizada · pronta para edição":p.prova?"Aguardando cliente":"Entrega direta"}</p></div><PanelButton primary={x.etapa!=="entrega"} onClick={()=>router.push(`/dashboard/entrega/${x.id}`)} disabled={p.prova&&!x.selecao?.finalizada&&x.etapa!=="preparando_entrega"&&x.etapa!=="entrega"}>{x.etapa==="entrega"?"Revisar entrega":x.etapa==="preparando_entrega"?"Continuar entrega":"Preparar entrega"}</PanelButton></article>)}</div></section>}
 

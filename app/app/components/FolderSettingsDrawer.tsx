@@ -56,7 +56,6 @@ export default function FolderSettingsDrawer({ pasta, prova, saving, onClose, on
       <div className="ft-drawer-badges">
         <span className={"ft-drawer-badge" + (pasta.visivel ? " ok" : "")}>{pasta.visivel ? "Publicada" : "Oculta"}</span>
         <span className="ft-drawer-badge">{`${pasta.qtd} ${pasta.qtd===1?"foto":"fotos"}`}</span>
-        <span className="ft-drawer-badge">{`${pasta.selecao?.fotos.length ?? 0} ${pasta.selecao?.fotos.length===1?"selecionada":"selecionadas"}`}</span>
       </div>
       <section className="ft-drawer-section">
         <h3>Informações</h3>
