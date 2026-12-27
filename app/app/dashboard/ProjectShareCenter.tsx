@@ -56,7 +56,7 @@ export default function ProjectShareCenter(p:Props){
       <div className="share-send"><a className="share-wa" href={whatsapp} target="_blank" rel="noreferrer" aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>WhatsApp ↗</a><PanelButton type="submit" disabled={busy||!pronto}>
         {busy?"Enviando…":last?"Reenviar convite por e-mail":"Enviar convite por e-mail"}
       </PanelButton></div>
-      {last&&<p className="ft-share-note" role="status">{`Último convite enviado para ${last.email} em ${new Date(last.sentAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}.`}</p>}
+      {last&&<p className="ft-share-note" role="status">{`Último convite enviado para ${last.email} em ${new Date(last.sentAt).toLocaleString("pt-BR",{dateStyle:"medium",timeStyle:"short"})}.`}</p>}
     </form>:<div className="share-send"><a className="share-wa" href={whatsapp} target="_blank" rel="noreferrer" aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>WhatsApp ↗</a><aside className="ft-share-note">Envie convites por e-mail a partir do plano Essencial.
       <div className="ft-share-channels"><a href={withLocalePath("/configuracoes?aba=planos",locale)}>Ver planos para enviar convite por e-mail</a></div>
     </aside></div>}

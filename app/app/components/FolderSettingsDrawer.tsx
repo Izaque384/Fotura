@@ -23,8 +23,10 @@ type Props = {
 
 function data(valor: string) {
   const dt = new Date(valor);
-  return Number.isNaN(dt.getTime()) ? "—" :
-    new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(dt);
+  if (Number.isNaN(dt.getTime())) return "—";
+  const opcoes: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" };
+  if (dt.getFullYear() !== new Date().getFullYear()) opcoes.year = "numeric";
+  return new Intl.DateTimeFormat("pt-BR", opcoes).format(dt);
 }
 
 export default function FolderSettingsDrawer({ pasta, prova, saving, onClose, onRename, onVisibility, onCover, onManage, onAction, actionLabel, onProjectSettings }: Props) {
@@ -58,9 +60,9 @@ export default function FolderSettingsDrawer({ pasta, prova, saving, onClose, on
       </div>
       <section className="ft-drawer-section">
         <h3>Informações</h3>
-        <div className="ft-drawer-field"><strong>Etapa</strong>{pasta.etapa === "entrega" ? "Entregue" : pasta.etapa === "preparando_entrega" ? "Preparando entrega" : pasta.selecao?.finalizada ? "Seleção finalizada" : prova ? "Aguardando seleção" : "Entrega direta"}</div>
+        <div className="ft-drawer-field"><strong>Etapa</strong>{pasta.etapa === "entrega" ? "Entregue" : pasta.etapa === "preparando_entrega" ? "Preparando entrega" : pasta.selecao?.finalizada ? "Seleção finalizada" : prova ? "Aguardando cliente" : "Entrega direta"}</div>
         <div className="ft-drawer-field"><strong>Criada em</strong>{data(pasta.criado_em)}</div>
-        <div className="ft-drawer-field"><strong>Seleção</strong>{pasta.selecao?.finalizada ? "Concluída" : pasta.selecao ? "Em andamento" : "Nenhuma seleção registrada"}</div>
+        <div className="ft-drawer-field"><strong>Seleção</strong>{pasta.selecao?.finalizada ? "Seleção finalizada" : pasta.selecao ? "Aguardando cliente" : "Nenhuma seleção registrada"}</div>
       </section>
       <section className="ft-drawer-section">
         <h3>Renomear galeria</h3>
@@ -79,7 +81,7 @@ export default function FolderSettingsDrawer({ pasta, prova, saving, onClose, on
           <button className="ft-drawer-button" type="button" onClick={onCover} disabled={!pasta.qtd || busy || saving}>Escolher capa</button>
         </div>
         <p className="ft-drawer-note">Prazo, downloads, prova e senha são configurados para todo o projeto.</p>
-        <button type="button" className="ft-drawer-button" onClick={onProjectSettings} disabled={busy || saving}>Configurações gerais do projeto</button>
+        <button type="button" className="ft-drawer-button" onClick={onProjectSettings} disabled={busy || saving}>Configurações do projeto</button>
       </section>
     </FoturaDrawer>
   );
