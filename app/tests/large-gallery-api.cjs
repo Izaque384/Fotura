@@ -16,7 +16,8 @@ require.extensions[".ts"]=(m,path)=>m._compile(ts.transpileModule(fs.readFileSyn
   compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}
 }).outputText,path);
 Object.assign(process.env,{
-  NEXT_PUBLIC_SUPABASE_URL:"https://fixture.invalid",SUPABASE_SERVICE_ROLE_KEY:"test",
+  FOTURA_ZIP_SECRET:"z".repeat(40), FOTURA_ZIP_WORKER_URL:"https://zip.invalid",
+  NEXT_PUBLIC_SUPABASE_URL:"https://fixture.supabase.co",SUPABASE_SERVICE_ROLE_KEY:"test",
   R2_ACCOUNT_ID:"0".repeat(32),R2_ACCESS_KEY_ID:"1".repeat(32),R2_SECRET_ACCESS_KEY:"2".repeat(64),
   R2_MEDIA_BUCKET:"fotura-media",NEXT_PUBLIC_VAPID_PUBLIC_KEY:"",VAPID_PRIVATE_KEY:""
 });
@@ -36,13 +37,13 @@ const json=data=>Response.json(data);
 global.fetch=async(input,init={})=>{
  const url=new URL(input.url||input),q=url.searchParams;
  if(url.hostname.endsWith(".r2.cloudflarestorage.com")||url.pathname.includes("/synthetic/")){
-   if(url.hostname!=="fixture.invalid")assert.ok(q.has("X-Amz-Signature"));
+   if(url.hostname!=="fixture.supabase.co")assert.ok(q.has("X-Amz-Signature"));
    assert.ok(url.pathname.includes(owner+"/"+gallery+"/"));
    if(!expired){expired=true;return new Response("expired",{status:403})}
    opened.push(url.pathname.split("/").at(-1));
    return new Response("abc");
  }
- assert.equal(url.hostname,"fixture.invalid");
+ assert.equal(url.hostname,"fixture.supabase.co");
  const offset=Number(q.get("offset")),limit=Number(q.get("limit"));
  const rows=a=>json(a.slice(offset,offset+Math.min(317,limit||317)));
  const method=init.method||"GET";
@@ -166,14 +167,41 @@ for(const n of [500,501,1000,3000,5000])test("routes "+n,async()=>{
  assert.equal(plan.total,n);assert.equal(plan.partes,Math.ceil(n/200));
  const getZip=suffix=>download.GET(new NextRequest("https://example.test"+plan.url+suffix));
  assert.equal((await getZip("&parte="+(plan.partes+1))).status,400);
- expired=false;opened=[];
- const response=await getZip("&parte="+plan.partes);
- assert.equal(response.status,200);
- const archive=Buffer.from(await response.arrayBuffer());
- assert.equal(archive.readUInt32LE(),0x04034b50);
- assert.equal(archive.readUInt32LE(archive.length-22),0x06054b50);
- assert.ok(expired);
- assert.equal(new Set(opened).size,n-200*(plan.partes-1));
+ const worker=require("../../workers/gallery-zip/index.ts").default;
+ const prev=global.fetch;
+ const env={FOTURA_ZIP_SECRET:process.env.FOTURA_ZIP_SECRET,PREVIEW_ORIGIN:"https://example.test",
+   PHOTOS:{async get(key){
+     assert.ok(registry.some(f=>f.object_key===key));
+     opened.push(key.split("/").at(-1));
+     return {size:3,body:new Response("abc").body};
+   }}};
+ global.fetch=async(input,init)=>{
+   const url=new URL(input.url||input);
+   if(url.hostname==="example.test"){
+     assert.equal(url.pathname,"/api/galeria/download");
+     return download.POST(new NextRequest(url,init));
+   }
+   return prev(url,init);
+ };
+ try{
+   for(const part of [1,plan.partes]){
+     expired=false;opened=[];
+     const redirect=await getZip("&parte="+part);
+     assert.equal(redirect.status,303);
+     assert.equal(redirect.body,null);
+     const location=new URL(redirect.headers.get("location"));
+     assert.equal(location.origin,"https://zip.invalid");
+     const bare=new NextRequest("https://example.test/api/galeria/download",{method:"POST",headers:{"x-zip-ticket":location.searchParams.get("ticket")}});
+     assert.equal((await download.POST(bare)).status,403);
+     const response=await worker.fetch(new Request(location),env);
+     assert.equal(response.status,200);
+     const archive=Buffer.from(await response.arrayBuffer());
+     assert.equal(archive.readUInt32LE(),0x04034b50);
+     assert.equal(archive.readUInt32LE(archive.length-22),0x06054b50);
+     if(part===1)assert.ok(expired);
+     assert.equal(new Set(opened).size,part===1?200:n-200*(plan.partes-1));
+   }
+ }finally{global.fetch=prev;}
  const removed=registry.pop();
  assert.equal((await getZip("")).status,409);
  registry.push(removed);
@@ -382,4 +410,41 @@ test("public delivery permits individual and ZIP downloads and revokes stale ses
    stamp="2026-12-21T11:00:00Z";
    await check(cookie,401);
  } finally {global.fetch=previous;Object.assign(galleryInfo,original)}
+});
+
+test("ZIP after approved extras uses published finals only and respects revocations", async()=>{
+ const original={...galleryInfo},previous=global.fetch;
+ const worker=require("../../workers/gallery-zip/index.ts").default;
+ try{
+   files=["base.jpg","extra.jpg"];
+   state={finalizada:true,fotos:files};
+   legacy=files.map(nome=>({nome,bytes:3}));
+   registry=files.map(file=>({object_key:owner+"/"+gallery+"/entrega/final-"+file,bytes:3}));
+   Object.assign(galleryInfo,{projeto_id:null,tem_senha:false,visivel:true,prova:true,etapa:"prova",limite:1,
+     download_ativo:true,download_completo:true,download_pin_hash:null,entrega_publicada_em:null});
+   const plan=()=>download.GET(request("guest","&formato=plano"));
+   assert.equal((await plan()).status,403);
+   Object.assign(galleryInfo,{etapa:"entrega",prova:false,entrega_publicada_em:"2026-12-01T00:00:00Z"});
+   const {url}=await (await plan()).json();
+   assert.ok(url);
+   const get=()=>download.GET(new NextRequest("https://example.test"+url));
+   for(const [key,value,status] of [["download_completo",false,403],["visivel",false,404],["link_ate","2000-01-01",403],["download_pin_hash","required",401]]){
+     const saved=galleryInfo[key];galleryInfo[key]=value;
+     assert.equal((await get()).status,status);galleryInfo[key]=saved;
+   }
+   const res=await get();
+   assert.equal(res.status,303);
+   const keys=[];
+   global.fetch=async(input,init)=>{
+     if(new URL(input.url||input).hostname==="example.test")return download.POST(new NextRequest(input,init));
+     return previous(input,init);
+   };
+   const zip=await worker.fetch(new Request(res.headers.get("location")),{
+     PREVIEW_ORIGIN:"https://example.test",FOTURA_ZIP_SECRET:process.env.FOTURA_ZIP_SECRET,
+     PHOTOS:{async get(key){keys.push(key);return {size:3,body:new Response("abc").body}}}
+   });
+   assert.equal(zip.status,200);
+   await zip.arrayBuffer();
+   assert.deepEqual(keys,registry.map(f=>f.object_key));
+ }finally{global.fetch=previous;Object.assign(galleryInfo,original);}
 });
