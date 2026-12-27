@@ -11,7 +11,7 @@ type Props={
  aberto:boolean;fechar:()=>void;nome:string;url:string;displayUrl:string;cliente:string|null;galeriaUnica?:boolean;
  protegido:boolean;linkAte:string|null;prova:boolean;downloadAtivo:boolean;
  downloadIndividual:boolean;downloadCompleto:boolean;downloadTamanho:"web"|"original";
- downloadPin:boolean;pastas:Pasta[];copiar:()=>void;configurar:()=>void;
+ downloadPin:boolean;pastas:Pasta[];copiar:()=>void;
 };
 export default function ProjectShareCenter(p:Props){
  const {locale}=useI18n();
@@ -60,7 +60,6 @@ export default function ProjectShareCenter(p:Props){
     </form>:<div className="share-send"><a className="share-wa" href={whatsapp} target="_blank" rel="noreferrer" aria-disabled={!pronto} onClick={e=>{if(!pronto)e.preventDefault()}}>WhatsApp ↗</a><aside className="ft-share-note">Envie convites por e-mail a partir do plano Essencial.
       <div className="ft-share-channels"><a href={withLocalePath("/configuracoes?aba=planos",locale)}>Ver planos para enviar convite por e-mail</a></div>
     </aside></div>}
-    <div className="ft-share-actions"><button className="secondary" onClick={p.configurar}>Configurações</button><button className="secondary" disabled={!p.url} onClick={()=>window.open(p.url,"_blank","noopener,noreferrer")}>Ver como cliente</button></div>
    </section>
    <style>{`
 .ft-share-backdrop{position:fixed;inset:0;z-index:140;display:grid;place-items:center;padding:18px;background:#151321aa;backdrop-filter:blur(5px);overflow-y:auto}
@@ -68,8 +67,8 @@ export default function ProjectShareCenter(p:Props){
 .ft-share-card header{display:flex;justify-content:space-between;gap:18px;margin-bottom:18px}.ft-share-card header small{font:800 10px inherit;letter-spacing:1px;color:#7366b2}.ft-share-card h2{margin:5px 0 4px;font-size:23px}.ft-share-card header p{margin:0;color:#797f97;font-size:12px}.ft-share-card header button{border:1px solid #ddd7e9;background:#f9f7fc;border-radius:50%;height:32px;width:32px;cursor:pointer}
 .ft-share-warning{padding:9px 12px;border-radius:8px;background:#fff2e0;color:#945f14;font-size:11px}.ft-share-note{font-size:11px;color:#686f87}
 .ft-share-link{display:block;margin-top:14px;color:#6b6e84;font-size:10px;font-weight:800}.ft-share-link input{box-sizing:border-box;width:100%;padding:12px;margin-top:6px;border:1px solid #ddd5e9;border-radius:10px;color:#3b4160;font-size:12px;background:#faf9fd}
-.ft-share-actions,.ft-share-channels{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ft-share-actions button,.ft-share-channels a{min-height:38px;padding:10px 14px;border-radius:10px;border:1px solid #d9d3e7;background:#fff;color:#514674;font:700 12px inherit;cursor:pointer;text-decoration:none}.ft-share-actions .primary{border:0;color:white;background:linear-gradient(90deg,#1594f7,#6615eb)}.ft-share-actions button:disabled,.ft-share-channels a[aria-disabled=true]{opacity:.45;cursor:default}.ft-share-channels{padding-top:12px;border-top:1px solid #eee8f4}.ft-share-channels a{background:#f7f4fc}
-@media(max-width:640px){.ft-share-card{padding:16px}.ft-share-actions button{flex:1}.ft-share-card h2{font-size:20px}}
+.ft-share-channels{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ft-share-channels a{min-height:38px;padding:10px 14px;border-radius:10px;border:1px solid #d9d3e7;background:#fff;color:#514674;font:700 12px inherit;cursor:pointer;text-decoration:none}.ft-share-channels a[aria-disabled=true]{opacity:.45;cursor:default}.ft-share-channels{padding-top:12px;border-top:1px solid #eee8f4}.ft-share-channels a{background:#f7f4fc}
+@media(max-width:640px){.ft-share-card{padding:16px}.ft-share-card h2{font-size:20px}}
    `}</style>
  </div>
 }

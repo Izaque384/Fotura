@@ -18,7 +18,6 @@ type Props = {
   onManage: () => void;
   onAction: () => void;
   actionLabel: string;
-  onProjectSettings: () => void;
 };
 
 function data(valor: string) {
@@ -29,7 +28,7 @@ function data(valor: string) {
   return new Intl.DateTimeFormat("pt-BR", opcoes).format(dt);
 }
 
-export default function FolderSettingsDrawer({ pasta, prova, saving, onClose, onRename, onVisibility, onCover, onManage, onAction, actionLabel, onProjectSettings }: Props) {
+export default function FolderSettingsDrawer({ pasta, prova, saving, onClose, onRename, onVisibility, onCover, onManage, onAction, actionLabel }: Props) {
   const [name, setName] = useState(pasta.titulo);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -80,7 +79,6 @@ export default function FolderSettingsDrawer({ pasta, prova, saving, onClose, on
           <button className="ft-drawer-button" type="button" onClick={onCover} disabled={!pasta.qtd || busy || saving}>Escolher capa</button>
         </div>
         <p className="ft-drawer-note">Prazo, downloads, prova e senha são configurados para todo o projeto.</p>
-        <button type="button" className="ft-drawer-button" onClick={onProjectSettings} disabled={busy || saving}>Configurações do projeto</button>
       </section>
     </FoturaDrawer>
   );
