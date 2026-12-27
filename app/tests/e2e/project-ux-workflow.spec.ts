@@ -62,6 +62,6 @@ test.describe("Fotura: UX dos projetos",()=>{
   expect(api).toContain("project.workspace.photo_count");
   expect(pagina).toContain('dados.pastas.every(x=>x.etapa==="entrega")?"Entregue"');
   expect(pagina).toContain('value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais"');
-  expect(pagina).toContain('x.etapa==="entrega"?"Fotos finais publicadas"');
+  expect(pagina).toContain('x.etapa==="entrega"?"Entregue · fotos finais publicadas"');
  });
 });
