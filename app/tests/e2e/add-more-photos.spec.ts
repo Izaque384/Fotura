@@ -40,7 +40,7 @@ for(const count of [0,1,3]){
       await retry.click();
     }else if(count===1){
       await expect(retry).toHaveCount(0);
-      await page.getByRole("button",{name:"Organizar fotos"}).click();
+      await page.getByRole("button",{name:"Gerenciar fotos"}).click();
       const add=page.getByRole("dialog").getByRole("button",{name:"Adicionar fotos",exact:true});
       await expect(add).toBeInViewport();
       await add.click();

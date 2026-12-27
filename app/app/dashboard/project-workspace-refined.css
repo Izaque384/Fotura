@@ -67,7 +67,7 @@
 .pw-page .pw-folder{background:#fff;border-color:#e8e2ee;border-radius:12px;padding:11px 12px}
 .pw-page .pw-folder-cover{height:46px;border-radius:9px}
 .pw-page .pw-folder-actions .pw-folder-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#f0ebfa!important;border-color:#d6cae8!important;border-radius:9px!important;color:#1d4ed8!important;font-size:11px;font-weight:750}
-.pw-page .pw-folder-open{font-weight:750}
+.pw-page .pw-folder-open{font-weight:750;cursor:pointer}.pw-page .pw-folder-open:hover{color:#1d4ed8;text-decoration:underline;text-underline-offset:3px}.pw-page button.pw-folder-cover:hover{border-color:#1d4ed8}.pw-page button.pw-folder-cover:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 .pw-page .pw-overflow-menu.folder{background:#fff;border-radius:12px}
 .pw-page .pw-empty-guided{display:grid;justify-items:center;gap:11px;border:1px dashed #dfd6e8;border-radius:12px;background:#fbf9fd}
 .pw-page .pw-empty-guided>svg{color:#2563eb}
