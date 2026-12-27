@@ -74,7 +74,11 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
     expect(workspace).toContain('p.prova?"Seleção de fotos":"Entrega direta"');
     expect(workspace).toContain('dados.pastas.map((x,i)=>');
     expect(workspace).toContain('data(x.criado_em)');
-    expect(workspace).toContain('onClick={irParaGalerias}');
+    expect(workspace).toContain('valor==="pastas"');
+    expect(workspace).toContain('"pw-gallery-section")?.scrollIntoView()');
+    expect(workspace).toContain('!galeriaUnica&&<section id="pw-gallery-section"');
+    expect(workspace).toContain('id={galeriaUnica?"pw-gallery-section":undefined}');
+    expect(workspace).toContain('setGerenciadorPasta(galeriaPrincipal.id)');
     expect(workspace).toContain('import "../../project-info-section.css"');
     expect(workspaceCss).toContain(".pw-project-info-layout");
   });

@@ -1,0 +1,11 @@
+{
+  "name": "fotura-zip-preview",
+  "main": "index.ts",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "limits": {"cpu_ms": 300000},
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "r2_buckets": [{"binding":"PHOTOS","bucket_name":"fotura-zip-preview"}]
+}

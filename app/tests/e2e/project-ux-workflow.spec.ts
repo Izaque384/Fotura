@@ -35,7 +35,13 @@ test.describe("Fotura: UX dos projetos",()=>{
  });
  test("compartilhamento revisa o acesso antes de enviar o link",()=>{
   const codigo=read("app/dashboard/ProjectShareCenter.tsx");
-  for(const t of ["Galerias visíveis para o cliente","DOWNLOADS","VALIDADE","PIN DE DOWNLOAD","Ver como cliente","Copiar link"])expect(codigo).toContain(t);
+  for(const t of ["Ver como cliente","Copiar link","Configurações","O link expirou","O download exige o PIN fornecido separadamente."])expect(codigo).toContain(t);
+  expect(codigo).toContain("p.pastas.filter(x=>x.visivel)");
+  expect(codigo).toContain("publicadas.some(x=>x.qtd>0) && !expirado");
+  expect(codigo).toContain("onClick={p.configurar}");
+  const projeto=read("app/dashboard/projetos/[id]/page.tsx");
+  expect(projeto).toContain("abrirConfiguracoes()");
+  expect(projeto).toContain("Download de originais");
   expect(codigo).toContain('disabled={!pronto}');
  });
  test("movimentações não alteram seleções e entregas",()=>{

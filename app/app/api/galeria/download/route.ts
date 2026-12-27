@@ -6,15 +6,16 @@ import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { uuidValido } from "../../../../lib/validation";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
-import { galleryZipParts, galleryZipBytes, galleryZipVersion, safeZipName, writeGalleryZip, ZIP_MAX_ENTRY_BYTES } from "../../../../lib/gallery-zip";
+import { galleryZipParts, galleryZipBytes, galleryZipVersion, safeZipName, ZIP_MAX_ENTRY_BYTES } from "../../../../lib/gallery-zip";
 import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
-import { signPrivateMediaUrls } from "../../../../lib/media-storage";
+import { issueZipTicket, verifyZipTicket, checkManifestProof, type ZipManifest } from "../../../../lib/gallery-zip-ticket";
+import { verifiedR2Keys, signPrivateMediaUrls } from "../../../../lib/media-storage";
 import { signPrivateMediaUrl } from "../../../../lib/media-storage";
 import { variantePublicaDaGaleria } from "../../../../lib/public-gallery-media-variant";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 300;
+
 
 function arquivoValido(nome: string) {
   return nome.length > 0 && nome.length <= 300 && !nome.includes("/") && !nome.includes("\\") && !/[\u0000-\u001f\u007f]/.test(nome);
@@ -51,7 +52,7 @@ export async function GET(req: NextRequest) {
     const { data: catalogo, error } = await listarCatalogoGaleriaHibrido(supabase, String(g.user_id), galeria, variante);
     if (error || !catalogo) return NextResponse.json({error:"Não foi possível preparar as fotografias."},{status:503});
     if (!catalogo.length) return NextResponse.json({error:"Não há fotografias para baixar."},{status:404});
-    let photos = catalogo.map(f=>({nome:f.nome,bytes:f.bytes===null?null:Number(f.bytes)}));
+    const photos = catalogo.map(f=>({nome:f.nome,bytes:f.bytes===null?null:Number(f.bytes)}));
     try { for(const f of photos) safeZipName(f.nome); } catch {return NextResponse.json({error:"Há um nome de arquivo incompatível com ZIP. Contate o fotógrafo."},{status:422});}
     const version=galleryZipVersion(galeria,variante,photos);
     const bytes=galleryZipBytes(photos);
@@ -59,6 +60,9 @@ export async function GET(req: NextRequest) {
     let nome=nomeBase+".zip";
     const parts=galleryZipParts(photos);
     if(photos.some(f=>f.bytes!==null&&f.bytes>ZIP_MAX_ENTRY_BYTES))return NextResponse.json({error:"Uma fotografia excede o limite de tamanho do arquivo individual."},{status:422});
+    if(!process.env.FOTURA_ZIP_WORKER_URL || (process.env.FOTURA_ZIP_SECRET?.length??0)<32){
+      return NextResponse.json({error:"Download temporariamente indisponível. Tente novamente em instantes."},{status:503});
+    }
     if(formato==="plano"){
       return NextResponse.json({total:photos.length,bytes,nome,partes:parts.length,url:"/api/galeria/download?"+new URLSearchParams({galeria,formato:"zip",versao:version}).toString()},{headers:{"Cache-Control":"private, no-store"}});
     }
@@ -67,46 +71,25 @@ export async function GET(req: NextRequest) {
     if(part!==null){
       const index=Number(part)-1;
       if(!Number.isSafeInteger(index)||!parts[index])return NextResponse.json({error:"Parte inválida."},{status:400});
-      photos=photos.slice(parts[index].start,parts[index].end);
+
       nome=nomeBase+"-"+(index+1)+"-de-"+parts.length+".zip";
     }
-    // Sign small batches as they are consumed, so long archives don't depend on stale links.
-    let urls:Record<string,string>={};
-    const batchSize=30;
-    async function originalUrl(index:number){
-      const key=base+"/"+photos[index].nome;
-      if(index%batchSize===0||!urls[key]){
-        const batch=photos.slice(index,index+batchSize).map(f=>base+"/"+f.nome);
-        urls=await signPrivateMediaUrls(supabase,"fotos",batch,600);
-        if(batch.some(k=>!urls[k]))throw new Error("Fotografia original indisponível.");
-      }
-      return urls[key];
+    try {
+      const worker=new URL(process.env.FOTURA_ZIP_WORKER_URL || "");
+      if(worker.protocol!=="https:" || worker.username || worker.password)throw Error();
+      const target=new URL("/zip",worker.origin);
+      target.searchParams.set("ticket",issueZipTicket({
+        owner:String(g.user_id),gallery:galeria,variant:variante,version,
+        part:part===null?null:Number(part),name:nome
+      },process.env.FOTURA_ZIP_SECRET || ""));
+      return new Response(null,{status:303,headers:{
+        Location:target.href,"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"
+      }});
+    } catch {
+      return new Response("O download está indisponível. Volte à galeria e tente novamente.",{
+        status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
+      });
     }
-    const abort=new AbortController();
-    const cancel=()=>abort.abort();
-    if(req.signal.aborted)cancel();else req.signal.addEventListener("abort",cancel,{once:true});
-    const iterator=writeGalleryZip(photos.map((f,index)=>({name:f.nome,bytes:f.bytes,open:async()=>{
-      const url=await originalUrl(index);
-      let response=await fetch(url,{cache:"no-store",signal:abort.signal});
-      if([401,403].includes(response.status)){
-        await response.body?.cancel();
-        urls={};
-        response=await fetch(await originalUrl(index),{cache:"no-store",signal:abort.signal});
-      }
-      if(!response.ok||!response.body)throw new Error("Fotografia original indisponível.");
-      const length=Number(response.headers.get("content-length"));
-      if(length>ZIP_MAX_ENTRY_BYTES){await response.body.cancel();throw new Error("Arquivo excede o limite.");}
-      return response.body;
-    }})),abort.signal);
-    const cleanup=()=>req.signal.removeEventListener("abort",cancel);
-    const stream=new ReadableStream<Uint8Array>({
-      async pull(controller){
-        try {const next=await iterator.next();if(next.done){cleanup();controller.close();}else controller.enqueue(next.value);}
-        catch {cleanup();abort.abort();console.error("gallery.zip.stream_failed",{galeria});controller.error(new Error("Não foi possível concluir o ZIP."));}
-      },
-      async cancel(){cleanup();abort.abort();await iterator.return(undefined).catch(()=>{});}
-    });
-    return new Response(stream,{headers:{"Content-Type":"application/zip","Content-Disposition":'attachment; filename="'+nome+'"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, noarchive"}});
   }
 
   const tamanho = "original";
@@ -131,4 +114,42 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({ url: signedUrl, nome: arquivo, tamanho }, { headers: { "Cache-Control": "no-store, private" } });
+}
+
+// Only the Worker can redeem an already authorized, short-lived download.
+// Never accept storage paths or a part override from the caller.
+export async function POST(req:NextRequest){
+  const ticket=req.headers.get("x-zip-ticket")??"";
+  const secret=process.env.FOTURA_ZIP_SECRET??"";
+  let grant;
+  try {
+    const started=Number(req.headers.get("x-zip-started"));
+    if(!checkManifestProof(req.headers.get("x-zip-proof")??"",ticket,secret,started))throw Error();
+    grant=verifyZipTicket(ticket,secret,started);
+  }catch{return new Response(null,{status:403});}
+  const {gallery,owner,variant,version,part,name}=grant;
+  try {
+    const db=createServiceClient();
+    const {data,error}=await listarCatalogoGaleriaHibrido(db,owner,gallery,variant);
+    if(error||!data)throw Error();
+    const all=data.map(f=>({nome:f.nome,bytes:f.bytes===null?null:Number(f.bytes)}));
+    if(galleryZipVersion(gallery,variant,all)!==version)return new Response(null,{status:409});
+    const range=part===null?null:galleryZipParts(all)[part-1];
+    if(part!==null&&!range)return new Response(null,{status:400});
+    const photos=range?all.slice(range.start,range.end):all;
+    const prefix=owner+"/"+gallery+(variant==="entrega"?"/entrega/":"/");
+    const keys=photos.map(f=>prefix+f.nome);
+    const stored=await verifiedR2Keys(db,"fotos",keys);
+    const legacy=keys.filter(key=>!stored.has(key));
+    const urls:Record<string,string>={};
+    for(let i=0;i<legacy.length;i+=200){
+      Object.assign(urls,await signPrivateMediaUrls(db,"fotos",legacy.slice(i,i+200),600));
+    }
+    const files=photos.map((f,i)=>{
+      const key=keys[i];
+      if(!stored.has(key)&&!urls[key])throw Error();
+      return {name:f.nome,bytes:f.bytes,key,legacy:urls[key]};
+    });
+    return NextResponse.json({name,files} satisfies ZipManifest,{headers:{"Cache-Control":"private, no-store"}});
+  }catch{return new Response(null,{status:503});}
 }

@@ -1,4 +1,5 @@
 // STORE (no recompression), UTF-8 names and ZIP64 directory support.
+import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 
 export const ZIP_MAX_ENTRY_BYTES = 512 * 1024 * 1024;
@@ -21,7 +22,7 @@ const CRC_TABLE = Uint32Array.from({length:256},(_,i)=>{
   let c=i;for(let j=0;j<8;j++) c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);return c>>>0;
 });
 function updateCrc(crc:number, bytes:Uint8Array) {
-  for(const byte of bytes) crc=(CRC_TABLE[(crc^byte)&255]^(crc>>>8))>>>0;
+  for(let i=0;i<bytes.length;i++) crc=(CRC_TABLE[(crc^bytes[i])&255]^(crc>>>8))>>>0;
   return crc;
 }
 
