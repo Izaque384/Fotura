@@ -51,7 +51,7 @@ function ProjectCover({project,index}:{project:Projeto;index:number}){
      :!loading&&<ImageIcon size={21}/>}
  </div>
 }
-function dataCurta(v:string){const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",year:"numeric"}).format(d)}
+function dataCurta(v:string){const d=new Date(v);if(Number.isNaN(d.getTime()))return"—";const opcoes:Intl.DateTimeFormatOptions={day:"2-digit",month:"short"};if(d.getFullYear()!==new Date().getFullYear())opcoes.year="numeric";return new Intl.DateTimeFormat("pt-BR",opcoes).format(d)}
 
 export default function ProjetosPage(){
  const router=useRouter(),supabase=useMemo(()=>createClient(),[]);
@@ -147,15 +147,15 @@ export default function ProjetosPage(){
           <Metric value={comPastas} label="Projetos com galerias"/>
           <Metric value={totalPastas} label="Galerias criadas"/>
         </Metrics>
-  <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><select className="ftc-select" value={filtro} onChange={e=>setFiltro(e.target.value as Filtro)} aria-label="Filtrar projetos"><option value="todos">Todos os projetos</option><optgroup label="Etapa">{opcoesFiltroEtapa.map(([v,l])=><option key={v} value={v}>{l}</option>)}</optgroup><optgroup label="Tipo">{opcoesFiltroTipo.map(([v,l])=><option key={v} value={v}>{l}</option>)}</optgroup></select><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
+  <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><select className="ftc-select" value={filtro} onChange={e=>setFiltro(e.target.value as Filtro)} aria-label="Filtrar projetos"><option value="todos">Todos os projetos</option><optgroup label="Etapa">{opcoesFiltroEtapa.map(([v,l])=><option key={v} value={v}>{l}</option>)}</optgroup><optgroup label="Tipo">{opcoesFiltroTipo.map(([v,l])=><option key={v} value={v}>{l}</option>)}</optgroup></select><select className="ftc-select" value={az?"az":"recentes"} onChange={e=>sort(e.target.value==="az")} aria-label="Ordenar projetos"><option value="recentes">Mais recentes</option><option value="az">Nome A–Z</option></select></div>
   <ActionFeedback message={aviso} tone={avisoErro?"error":"success"}/>{aviso&&avisoErro&&<div><button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button></div>}
-  {!carregando && (
+  {!carregando && (busca.trim() || filtro !== "todos") && (
         <div className="studio-filter-state">
           <span role="status">{`${visiveis.length} ${visiveis.length === 1 ? "projeto" : "projetos"}`}</span>
           {(busca.trim() || filtro !== "todos") && <button type="button" onClick={() => { setBusca(""); setFiltro("todos"); }}>Limpar filtros</button>}
         </div>
       )}
-      <section className="panel list-panel">{carregando?<PanelLoading shape="photos" label="Carregando projetos…"/>:!visiveis.length?<EmptyState kind="projects" title={projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"} description={projetos.length?"Ajuste a busca ou o filtro.":"Organize as fotos e compartilhe uma galeria com seu cliente."}>{!projetos.length&&<PanelButton className="btn" onClick={abrirModal}>Criar projeto</PanelButton>}</EmptyState>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map((p,index)=>{
+      <section className="panel list-panel">{carregando?<PanelLoading shape="photos" label="Carregando projetos…"/>:!visiveis.length?<EmptyState kind="projects" title={projetos.length?"Nenhum projeto encontrado":"Crie seu primeiro projeto"} description={projetos.length?(busca.trim()&&filtro!=="todos"?"Nenhum projeto corresponde à busca neste filtro. Ajuste o termo ou limpe os filtros.":busca.trim()?"Nenhum projeto corresponde à busca. Ajuste o termo ou limpe a busca.":"Nenhum projeto nesta etapa ou tipo. Limpe o filtro para ver todos."):"Organize as fotos e compartilhe uma galeria com seu cliente."}>{!projetos.length&&<PanelButton className="btn" onClick={abrirModal}>Criar projeto</PanelButton>}</EmptyState>:<div className="project-list project-grid">{(az?[...visiveis].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")):visiveis).map((p,index)=>{
    const ps=pastas.filter(g=>g.projeto_id===p.id),estado=statusProjeto(ps,p.prova,p.modelo);
    const pix=pixLabel(ps);
    return <div className="project-card" style={{position:"relative"}} key={p.id}>
@@ -164,7 +164,7 @@ export default function ProjetosPage(){
        <ProjectCover project={p} index={index}/>
        <div className="project-copy">
          <div className="project-title-line"><h2>{p.nome}</h2><span className="count-badge">{p.modelo==="ensaio"||p.modelo==="entrega"?"Galeria única":`${ps.length} ${ps.length===1?"galeria":"galerias"}`}</span>{pix?<Link href={pendingSalesPath} className="project-pix"><StatusPill status="Pendente" className="project-stage">{pix}</StatusPill></Link>:<StatusPill className="project-stage">{estado.rotulo}</StatusPill>}</div>
-         <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span>{p.quantidade&&<span>{p.quantidade}</span>}<span>{`Atualizado ${dataCurta(p.atualizado_em)}`}</span></div>
+         <div className="project-meta"><span>{clienteNome(p.cliente_id)}</span>{p.quantidade&&<span>{p.quantidade}</span>}<span>{`Atualizado em ${dataCurta(p.atualizado_em)}`}</span></div>
        </div>
      </div>
    </div>;
