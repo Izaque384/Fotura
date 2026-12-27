@@ -2,10 +2,10 @@
 .pw-page .pw-shell{max-width:1250px}
 .pw-page .pw-head{align-items:center;gap:22px;margin-bottom:23px}
 .pw-page .pw-head-copy{max-width:min(700px,100%)}
-.pw-page .pw-back{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:9px 16px 9px 12px;border:1px solid #cbbbeb;border-radius:12px;background:linear-gradient(120deg,#f5f0ff,#ece3ff);box-shadow:0 4px 13px rgba(85,65,145,.12);color:#563a9b;font-size:12px;font-weight:800;letter-spacing:0;line-height:1.25;transition:background .18s ease,box-shadow .18s ease,transform .18s ease,border-color .18s ease;white-space:nowrap}
+.pw-page .pw-back{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:9px 16px 9px 12px;border:1px solid #cbbbeb;border-radius:12px;background:linear-gradient(120deg,#f5f0ff,#ece3ff);box-shadow:0 4px 13px rgba(85,65,145,.12);color:#1d4ed8;font-size:12px;font-weight:800;letter-spacing:0;line-height:1.25;transition:background .18s ease,box-shadow .18s ease,transform .18s ease,border-color .18s ease;white-space:nowrap}
 .pw-page .pw-back svg{flex:none;stroke-width:2.3}
-.pw-page .pw-back:hover{border-color:#ab96df;background:linear-gradient(120deg,#eee4ff,#e5d8ff);box-shadow:0 6px 18px rgba(85,65,145,.17);color:#462a8d;transform:translateY(-1px)}
-.pw-page .pw-back:focus-visible{outline:3px solid #9883dd;outline-offset:3px}
+.pw-page .pw-back:hover{border-color:#ab96df;background:linear-gradient(120deg,#eee4ff,#e5d8ff);box-shadow:0 6px 18px rgba(85,65,145,.17);color:#1d4ed8;transform:translateY(-1px)}
+.pw-page .pw-back:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
 .pw-page .pw-back:active{transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){.pw-page .pw-back{transition:none}}
 .pw-page .pw-head-copy>p{margin:12px 0 5px;font-size:10px;letter-spacing:1.5px;color:#9382bc}
@@ -15,7 +15,7 @@
 .pw-page .pw-status .pw-status-primary{border-color:#e1d9ef;background:#f3effa;color:#655697}
 .pw-page .pw-head-actions{flex-wrap:wrap;justify-content:flex-end;gap:9px}
 .pw-page .pw-head-actions>button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:41px;padding:0 15px;border-radius:10px;font-size:11.5px;font-weight:750;white-space:nowrap}
-.pw-page .pw-head-actions>.pw-main-action{background:linear-gradient(105deg,#267df2,#7548e2)!important;box-shadow:0 5px 13px rgba(96,74,189,.16)}
+.pw-page .pw-head-actions>.pw-main-action{background:linear-gradient(105deg,#1196fc,#1d4ed8)!important;box-shadow:0 5px 13px rgba(29,78,216,.18)}
 .pw-page .pw-head-actions>.pw-main-action:hover:not(:disabled){filter:brightness(.96)}
 .pw-page .pw-head-actions>.pw-share-action{background:#fff;border-color:#ded8e9;color:#595074}
 .pw-page .pw-head-actions>.pw-share-action:hover{background:#f8f5fc;border-color:#c8bbdf}
@@ -30,7 +30,7 @@
 .pw-page .pw-tabs button,.pw-page .pw-tabs .pw-secondary-current{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;box-sizing:border-box;padding:0 14px;flex:none;border:1px solid transparent;border-radius:9px;color:#7b7d91;background:transparent;font-size:11.5px;font-weight:750;white-space:nowrap;cursor:pointer}
 .pw-page .pw-tabs button svg,.pw-page .pw-tabs .pw-secondary-current svg{flex:none}
 .pw-page .pw-tabs button:hover{background:#f7f4fc;color:#585074}
-.pw-page .pw-tabs button.on,.pw-page .pw-tabs .pw-secondary-current{background:#f0ebf9;border-color:#e8dff5;color:#644ca8}
+.pw-page .pw-tabs button.on,.pw-page .pw-tabs .pw-secondary-current{background:#f0ebf9;border-color:#e8dff5;color:#1d4ed8}
 .pw-page .pw-tabs button.on::after{display:none}
 .pw-page .pw-tabs .pw-secondary-current{cursor:default}
 .pw-page .pw-tabs .pw-secondary-current::before{content:"";height:19px;width:1px;background:#ded7e9;margin:0 3px 0 0}
@@ -44,7 +44,7 @@
 .pw-page .pw-summary-copy h2{font-size:20px;line-height:1.17;font-weight:800;color:#30354b;margin:7px 0 7px}
 .pw-page .pw-summary-copy>p{color:#81869b;font-size:11.5px;line-height:1.55}
 .pw-page .pw-summary-copy .pw-link-button{margin-top:14px}
-.pw-page .pw-link-button{display:inline-flex;align-items:center;gap:7px;color:#6350a2!important;font-weight:800;font-size:11px}
+.pw-page .pw-link-button{display:inline-flex;align-items:center;gap:7px;color:#1d4ed8!important;font-weight:800;font-size:11px}
 .pw-page .pw-client-link-card{display:flex;flex-direction:column}
 .pw-page .pw-card-head h2{font-size:18px;font-weight:800;color:#32374e}
 .pw-page .pw-client-link-symbol{display:grid;place-items:center;width:35px;height:35px;flex:none;border:1px solid #ece5f5;border-radius:10px;background:#f6f2fc;color:#8d7cb5}
@@ -66,11 +66,11 @@
 .pw-page .pw-folder-summary small svg{color:#9886b7}
 .pw-page .pw-folder{background:#fff;border-color:#e8e2ee;border-radius:12px;padding:11px 12px}
 .pw-page .pw-folder-cover{height:46px;border-radius:9px}
-.pw-page .pw-folder-actions .pw-folder-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#f0ebfa!important;border-color:#d6cae8!important;border-radius:9px!important;color:#6551a1!important;font-size:11px;font-weight:750}
+.pw-page .pw-folder-actions .pw-folder-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#f0ebfa!important;border-color:#d6cae8!important;border-radius:9px!important;color:#1d4ed8!important;font-size:11px;font-weight:750}
 .pw-page .pw-folder-open{font-weight:750}
 .pw-page .pw-overflow-menu.folder{background:#fff;border-radius:12px}
 .pw-page .pw-empty-guided{display:grid;justify-items:center;gap:11px;border:1px dashed #dfd6e8;border-radius:12px;background:#fbf9fd}
-.pw-page .pw-empty-guided>svg{color:#9a82c6}
+.pw-page .pw-empty-guided>svg{color:#2563eb}
 .pw-page .pw-empty-guided strong{font-size:16px}
 .pw-page .pw-empty-guided p{margin:0 0 4px}
 .pw-page .pw-empty-guided button{display:inline-flex;align-items:center;gap:7px}
@@ -82,8 +82,8 @@
 .pw-page .pw-config-nav button{display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;min-height:43px;padding:8px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:#73768d;font-size:11.5px;font-weight:700;text-align:left;transition:background .2s,border-color .2s;cursor:pointer}
 .pw-page .pw-config-nav button svg{flex:none;color:#9586b6}
 .pw-page .pw-config-nav button:hover{background:#fff;color:#514566}
-.pw-page .pw-config-nav button.on{border-color:#e4d9f3;background:#fff;box-shadow:0 2px 8px rgba(70,50,110,.045);color:#5f4c9b;font-weight:800}
-.pw-page .pw-config-nav button.on svg{color:#795dbb}
+.pw-page .pw-config-nav button.on{border-color:#e4d9f3;background:#fff;box-shadow:0 2px 8px rgba(70,50,110,.045);color:#1d4ed8;font-weight:800}
+.pw-page .pw-config-nav button.on svg{color:#1d4ed8}
 .pw-page .pw-config-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:840px}
 .pw-page .pw-config-grid>.pw-config-column{display:contents}
 /* Ocultar apenas os cards de categoria: o card interno do editor de abertura deve continuar visível. */
@@ -106,7 +106,7 @@
 .pw-page .pw-danger-zone{max-width:840px;margin:0 0 14px}
 .pw-page .pw-settings-savebar{position:sticky;bottom:12px;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:19px;padding:13px 15px;border:1px solid #e3dcea;border-radius:13px;background:#fff;box-shadow:0 10px 24px rgba(43,32,75,.11)}
 .pw-page .pw-settings-savebar>span{color:#9896a9;font-size:10.5px;line-height:1.45}
-.pw-page .pw-settings-savebar .pw-save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:163px;min-height:41px;margin:0;padding:0 15px;border-radius:10px;background:linear-gradient(100deg,#287df3,#6840d8)!important;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap}
+.pw-page .pw-settings-savebar .pw-save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:163px;min-height:41px;margin:0;padding:0 15px;border-radius:10px;background:linear-gradient(100deg,#1196fc,#1d4ed8)!important;color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap}
 .pw-page .pw-settings-savebar .pw-save:hover:not(:disabled){filter:brightness(.96)}
 @media(max-width:1100px){
  .pw-page .pw-head{align-items:flex-start}
