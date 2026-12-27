@@ -32,7 +32,7 @@ type Project = ProjetoGrafico & {
 type Folder = PastaGrafico & { titulo: string; linkAte:string|null; capaUrl?: string; count?: number };
 const labels = {
   entregue: "Entregue",
-  aguardando: "Em seleção",
+  aguardando: "Aguardando cliente",
   selecao: "Seleção finalizada",
   preparando: "Preparando entrega",
   andamento: "Em andamento",

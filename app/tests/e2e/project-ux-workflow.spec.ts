@@ -22,7 +22,7 @@ test.describe("Fotura: UX dos projetos",()=>{
  });
  test("a grade fotográfica preserva filtros, fluxo e acesso direto ao workspace",()=>{
   const codigo=read("app/dashboard/projetos/page.tsx");
-  for(const t of ["Aguardando cliente","Seleção concluída","Preparando entrega","Entregues","project-list project-grid","import Link from \"next/link\"","aria-label={`Abrir projeto ${p.nome}`}"])expect(codigo).toContain(t);
+  for(const t of ["Aguardando cliente","Seleção finalizada","Preparando entrega","Entregue","project-list project-grid","import Link from \"next/link\"","aria-label={`Abrir projeto ${p.nome}`}"])expect(codigo).toContain(t);
   expect(codigo).not.toContain('fotura-projetos-modo');
   expect(codigo).not.toContain('Visualização dos projetos');
   expect(codigo).not.toContain('setProjetoDetalhes');
