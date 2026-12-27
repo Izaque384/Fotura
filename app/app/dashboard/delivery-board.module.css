@@ -431,8 +431,8 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #403c55;
-  color: #ccc6eb;
+  background: #F2EEF8;
+  color: #2563eb;
 }
 .photo img {
   width: 100%;
