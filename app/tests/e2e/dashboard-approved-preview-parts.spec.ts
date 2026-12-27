@@ -20,7 +20,9 @@ test.describe("Painel real com elementos aprovados da prévia", () => {
     const tools=readFileSync("app/StudioTools.tsx","utf8");
     expect(sidebar).toContain('aria-expanded={panel==="alerts"}');
     expect(tools).toMatch(/<DashboardActionCenter\s+notifications/);
-    expect(tools).toContain("onClick={marcarNotificacoesComoLidas}");
+    expect(tools).toContain("if (search || !uid || !count) return;");
+    expect(tools).toContain("notif_visto_em: new Date().toISOString()");
+    expect(tools).toContain("if (live && !error) read();");
     expect(dashboard).toContain("onClick={() => router.push(\"/dashboard/projetos?novo=1\")}");
     expect(board).toContain("<Picture url={p.capaUrl}");
     expect(board).toContain("function Picture(");
