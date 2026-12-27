@@ -24,15 +24,16 @@ type Projeto={id:string;modelo:ModeloProjeto|null;prova:boolean;nome:string;desc
 type Pasta={id:string;titulo:string;projeto_id:string|null;cliente_id:string|null;etapa:string;criado_em:string};
 type Cliente={id:string;nome:string;avatar_path:string|null};
 type Filtro="todos"|"sem_pastas"|"modelo_selecao"|"modelo_entrega"|"modelo_pastas"|"aguardando"|"selecao"|"preparando"|"entregue";
-const opcoesFiltro = [["todos","Todos"],["aguardando","Aguardando cliente"],["selecao","Seleção concluída"],["preparando","Preparando entrega"],["entregue","Entregues"],["modelo_selecao","Seleção de fotos"],["modelo_entrega","Entrega direta"],["modelo_pastas","Projeto com galerias"]] as [Filtro,string][];
+const opcoesFiltroEtapa = [["aguardando","Aguardando cliente"],["selecao","Seleção finalizada"],["preparando","Preparando entrega"],["entregue","Entregue"]] as [Filtro,string][];
+const opcoesFiltroTipo = [["modelo_selecao","Seleção de fotos"],["modelo_entrega","Entrega direta"],["modelo_pastas","Projeto com galerias"]] as [Filtro,string][];
 type FluxoProjeto="selecao"|"direta";
 type EstruturaProjeto="unico"|"galerias";
 function statusProjeto(ps:Pasta[],prova:boolean,modelo?:ModeloProjeto|null):{filtro:Filtro;rotulo:string;proxima:string}{
  if(!ps.length)return{filtro:"sem_pastas",rotulo:"Sem galerias",proxima:modelo==="casamento"?"Criar galeria":"Criar primeira galeria"};
  if(ps.every(p=>p.etapa==="entrega"))return{filtro:"entregue",rotulo:"Entregue",proxima:"Abrir projeto"};
  if(ps.some(p=>p.etapa==="preparando_entrega"))return{filtro:"preparando",rotulo:"Preparando entrega",proxima:"Continuar entrega"};
- if(ps.some(p=>p.etapa==="selecao_finalizada"))return{filtro:"selecao",rotulo:"Seleção concluída",proxima:"Preparar entrega"};
- if(prova)return{filtro:"aguardando",rotulo:"Seleção disponível",proxima:"Abrir projeto"};
+ if(ps.some(p=>p.etapa==="selecao_finalizada"))return{filtro:"selecao",rotulo:"Seleção finalizada",proxima:"Preparar entrega"};
+ if(prova)return{filtro:"aguardando",rotulo:"Aguardando cliente",proxima:"Abrir projeto"};
  return{filtro:"preparando",rotulo:"Entrega direta",proxima:"Abrir projeto"};
 }
 
@@ -146,7 +147,7 @@ export default function ProjetosPage(){
           <Metric value={comPastas} label="Projetos com galerias"/>
           <Metric value={totalPastas} label="Galerias criadas"/>
         </Metrics>
-  <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><select className="ftc-select" value={filtro} onChange={e=>setFiltro(e.target.value as Filtro)} aria-label="Filtrar projetos">{opcoesFiltro.map(([v,l])=><option key={v} value={v}>{v==="todos"?"Filtrar por":l}</option>)}</select><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
+  <div className="toolbar"><StudioSearch value={busca} onChange={e=>setBusca(e.target.value)} placeholder="Buscar projetos" title="Buscar projeto, cliente ou galeria" aria-label="Buscar projetos"/><select className="ftc-select" value={filtro} onChange={e=>setFiltro(e.target.value as Filtro)} aria-label="Filtrar projetos"><option value="todos">Todos os projetos</option><optgroup label="Etapa">{opcoesFiltroEtapa.map(([v,l])=><option key={v} value={v}>{l}</option>)}</optgroup><optgroup label="Tipo">{opcoesFiltroTipo.map(([v,l])=><option key={v} value={v}>{l}</option>)}</optgroup></select><button className="dir-order" onClick={()=>sort(!az)}>{az?"Nome A–Z":"Mais recentes"} ↕</button></div>
   <ActionFeedback message={aviso} tone={avisoErro?"error":"success"}/>{aviso&&avisoErro&&<div><button type="button" onClick={()=>void carregar()} disabled={carregando}>{carregando?"Tentando…":"Tentar novamente"}</button></div>}
   {!carregando && (
         <div className="studio-filter-state">
