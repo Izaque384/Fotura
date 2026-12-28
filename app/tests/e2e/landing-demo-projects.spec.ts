@@ -12,7 +12,8 @@ test.describe("landing: demonstração da arquitetura atual", () => {
     expect(home).toContain("lp2-real-projects");
     expect(home).toContain("lp2-real-project-folders");
     expect(home).toContain("lp2-real-selections");
-    expect(home).toContain("Galerias e fotos");
+    expect(home).not.toMatch(/Galerias e fotos|Seleção aberta|Seleção disponível|Seleção concluída|Em seleção/i);
+    expect(home).toContain("Aguardando cliente");
     expect(home).toContain("ESPAÇO DE TRABALHO");
     expect(home).toContain("Acompanhe cada galeria até a publicação");
     expect(home).not.toContain('<span className="on">Galerias</span>');
@@ -30,20 +31,26 @@ test.describe("landing: demonstração da arquitetura atual", () => {
 
     await demo.getByRole("button", { name: /Envie, organize e compartilhe/ }).click();
     await expect(demo.locator(".lp2-real-folders-head").getByText("Organize suas galerias")).toBeVisible();
-    await expect(demo.locator(".lp2-real-workspace-tabs .on").getByText("Galerias e fotos")).toBeVisible();
+    await expect(demo.locator(".lp2-real-workspace-tabs .on").getByText("Aguardando cliente")).toBeVisible();
     await expect(demo.locator(".lp2-real-workspace-overview-card.link")).toContainText("Link do projeto");
+    await expect(demo.locator(".lp2-real-workspace-copy")).toContainText(/foturax\.com\.br\/p\/marina-pedro-[a-f0-9]{8}/);
+    await expect(demo.locator(".lp2-real-workspace-metrics span")).toHaveText(["3 Galerias","150 Provas","13 Fotos selecionadas"]);
+    await expect(demo.locator(".lp2-real-folder-info small")).toHaveText([/86 fotos/, /24 fotos/, /40 fotos/]);
     await expect(demo.getByText("Making of")).toBeVisible();
 
     await demo.getByRole("button", { name: /O cliente faz a seleção/ }).click();
     await expect(demo.getByText("Cerimônia", { exact: false }).first()).toBeVisible();
+    await expect(demo.locator(".lp2-real-public-count")).toHaveText("24 fotos");
+    await expect(demo.locator(".lp2-real-public-gallery-name span")).toHaveText("24 fotos na galeria");
     await expect(demo.locator(".lp2-real-public-grid .lp2-real-check.on")).toHaveCount(3);
     await expect(demo.locator(".lp2-real-public-hint")).toHaveCount(0);
     await expect(demo.locator(".lp2-real-selection-bar")).toContainText("3 selecionadas");
 
     await demo.getByRole("button", { name: /Siga até a entrega final/ }).click();
     await expect(demo.getByText("Acompanhe cada galeria até a publicação")).toBeVisible();
-    await expect(demo.locator(".lp2-real-workspace-tabs .on").getByText("Entrega")).toBeVisible();
+    await expect(demo.locator(".lp2-real-workspace-tabs .on").getByText("Entregue")).toBeVisible();
     await expect(demo.locator(".lp2-real-delivery-list")).toContainText("Preparando entrega");
-    await expect(demo.locator(".lp2-real-delivery-list")).toContainText("Fotos finais publicadas");
+    await expect(demo.locator(".lp2-real-delivery-row").filter({hasText:"Cerimônia"})).toContainText("3 fotos escolhidas · 1 comentário");
+    await expect(demo.locator(".lp2-real-delivery-row").filter({hasText:"Recepção"})).toContainText("10 fotos finais publicadas");
   });
 });

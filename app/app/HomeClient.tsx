@@ -10,6 +10,7 @@ import LandingHeroVideo from "./components/LandingHeroVideo";
 import { useI18n } from "./components/I18nProvider";
 import { withLocalePath } from "../lib/i18n";
 import { approvedMonthlyPrice, formatPricingAmount, type PricingCurrency } from "../lib/pricing-markets";
+import { subscriptionPath } from "../lib/landing-plan";
 import { PLANOS_FOTURA, type PlanoCodigo } from "../lib/billing-plans";
 
 const codigosPlanos=["gratis","essencial","profissional","studio"] as const satisfies readonly PlanoCodigo[];
@@ -117,6 +118,14 @@ function Logo() {
   );
 }
 
+const ceremonyPicks = [0, 3, 5];
+const galleries = [
+  {nome:"Making of", fotos:86, escolhidas:0, status:"Aguardando cliente", foto:2, tone:"open", acao:"Adicionar fotos"},
+  {nome:"Cerimônia", fotos:24, escolhidas:ceremonyPicks.length, status:"Aguardando cliente", foto:0, tone:"open", acao:"Adicionar fotos"},
+  {nome:"Recepção", fotos:40, escolhidas:10, status:"Seleção finalizada", foto:4, tone:"done", acao:"Preparar entrega"},
+];
+const [makingOf, ceremony, reception] = galleries;
+
 function DemoScreen({ etapa }: { etapa: number }) {
   if (etapa === 0) {
     return (
@@ -174,33 +183,29 @@ function DemoScreen({ etapa }: { etapa: number }) {
             <span className="lp2-real-secondary more">Mais ···</span>
           </div>
         </div>
-        <div className="lp2-real-workspace-tabs" aria-label="Áreas do projeto">
-          <span className="on">▱ Galerias e fotos</span><span>✓ Seleção</span><span>↓ Entrega</span>
+        <div className="lp2-real-workspace-tabs" aria-label="Etapas do projeto">
+          <span className="on">Aguardando cliente</span><span>Seleção finalizada</span><span>Preparando entrega</span><span>Entregue</span>
         </div>
         <div className="lp2-real-workspace-overview">
           <div className="lp2-real-workspace-overview-card next">
             <div className="lp2-real-workspace-overview-photo" style={{backgroundImage:'url("' + fotosGaleria[0].url + '")'}}/>
-            <div><small>PRÓXIMO PASSO</small><strong>Envie o link para o cliente</strong><span>Compartilhar projeto →</span></div>
+            <div><small>PRÓXIMO PASSO</small><strong>Compartilhar projeto</strong><span>Copiar link, WhatsApp ou e-mail</span></div>
           </div>
           <div className="lp2-real-workspace-overview-card link">
             <small>ACESSO DO CLIENTE</small><strong>Link do projeto</strong>
             <p>Todas as galerias publicadas no mesmo link.</p>
-            <span className="lp2-real-workspace-copy">fotura.app/p/marina-pedro <b>Copiar</b></span>
+            <span className="lp2-real-workspace-copy">foturax.com.br/p/marina-pedro-a17b42ce <b>Copiar</b></span>
           </div>
         </div>
         <div className="lp2-real-workspace-metrics">
-          <span><b>3</b> Galerias</span><span><b>492</b> Fotos no projeto</span><span><b>24</b> Fotos selecionadas</span>
+          <span><b>3</b> Galerias</span><span><b>{galleries.reduce((sum,g)=>sum+g.fotos,0)}</b> Provas</span><span><b>{galleries.reduce((sum,g)=>sum+g.escolhidas,0)}</b> Fotos selecionadas</span>
         </div>
         <div className="lp2-real-folders-head">
           <div><small>GALERIAS DO PROJETO</small><strong>Organize suas galerias</strong><small>Gerencie fotos, visibilidade e ordem de exibição.</small></div>
           <span className="lp2-real-workspace-published">◉ 3 publicadas</span>
         </div>
         <div className="lp2-real-folder-list">
-          {[
-            {nome:"Making of",fotos:86,status:"Seleção aberta",foto:2,tone:"open",acao:"Adicionar fotos"},
-            {nome:"Cerimônia",fotos:242,status:"Seleção finalizada",foto:0,tone:"done",acao:"Preparar entrega"},
-            {nome:"Recepção",fotos:164,status:"Entregue",foto:4,tone:"done",acao:"Ver entrega"},
-          ].map(pasta=>(
+          {galleries.map(pasta=>(
             <div className="lp2-real-folder-row lp2-real-workspace-folder" key={pasta.nome}>
               <div className="lp2-real-folder-cover" style={{backgroundImage:'url("' + fotosGaleria[pasta.foto].url + '")'}}/>
               <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{`${pasta.fotos} ${pasta.fotos===1?"foto":"fotos"} · Publicada`}</small></div>
@@ -224,19 +229,19 @@ function DemoScreen({ etapa }: { etapa: number }) {
         <div className="lp2-real-public-head">
           <div className="lp2-real-public-avatar">A</div>
           <div className="lp2-real-public-title"><strong>Casamento Marina &amp; Pedro</strong><span>STUDIO AURORA</span></div>
-          <span className="lp2-real-public-count">24 fotos</span>
+          <span className="lp2-real-public-count">{ceremony.fotos} fotos</span>
           <span className="lp2-real-public-more" aria-label="Mais opções">···</span>
         </div>
-        <div className="lp2-real-public-gallery-name">Cerimônia <span>24 fotos na galeria</span></div>
+        <div className="lp2-real-public-gallery-name">Cerimônia <span>{ceremony.fotos} fotos na galeria</span></div>
         <div className="lp2-real-public-grid">
           {[2,0,3,1,6,4,5,7].map((foto,index)=>(
             <div key={index} style={{backgroundImage:'url("' + fotosGaleria[foto].url + '")'}}>
-              <span className={"lp2-real-check" + ([0,3,5].includes(index)?" on":"")}>{[0,3,5].includes(index)?"✓":""}</span>
+              <span className={"lp2-real-check" + (ceremonyPicks.includes(index)?" on":"")}>{ceremonyPicks.includes(index)?"✓":""}</span>
               {index===3&&<i className="lp2-real-comment">●</i>}
             </div>
           ))}
         </div>
-        <div className="lp2-real-selection-bar"><span>3 selecionadas</span><b>Finalizar seleção</b></div>
+        <div className="lp2-real-selection-bar"><span>{ceremony.escolhidas} selecionadas</span><b>Finalizar seleção</b></div>
       </div>
     );
   }
@@ -248,8 +253,8 @@ function DemoScreen({ etapa }: { etapa: number }) {
         <div><small>ESPAÇO DE TRABALHO</small><strong>Casamento Marina &amp; Pedro</strong></div>
         <div className="lp2-real-workspace-actions"><span className="lp2-real-primary compact">+ Nova galeria</span><span className="lp2-real-secondary">Compartilhar</span><span className="lp2-real-secondary more">Mais ···</span></div>
       </div>
-      <div className="lp2-real-workspace-tabs" aria-label="Áreas do projeto">
-        <span>▱ Galerias e fotos</span><span>✓ Seleção</span><span className="on">↓ Entrega</span>
+      <div className="lp2-real-workspace-tabs" aria-label="Etapas do projeto">
+        <span>Aguardando cliente</span><span>Seleção finalizada</span><span>Preparando entrega</span><span className="on">Entregue</span>
       </div>
       <div className="lp2-real-delivery-section">
         <div className="lp2-real-delivery-heading">
@@ -259,9 +264,9 @@ function DemoScreen({ etapa }: { etapa: number }) {
         </div>
         <div className="lp2-real-delivery-list">
           {[
-            {nome:"Making of",desc:"Seleção aberta · aguardando escolhas",status:"Aguardando cliente",tone:"open",foto:2,action:"Ver galeria"},
-            {nome:"Cerimônia",desc:"12 fotos escolhidas · 1 comentário",status:"Preparando entrega",tone:"prep",foto:0,action:"Preparar entrega"},
-            {nome:"Recepção",desc:"Fotos finais publicadas",status:"Entregue",tone:"done",foto:4,action:"Ver entrega"},
+            {...makingOf,desc:`${makingOf.fotos} provas · aguardando escolhas`,action:"Ver galeria"},
+            {...ceremony,desc:`${ceremony.escolhidas} fotos escolhidas · 1 comentário`,status:"Preparando entrega",tone:"prep",action:"Preparar entrega"},
+            {...reception,desc:`${reception.escolhidas} fotos finais publicadas`,status:"Entregue",action:"Ver entrega"},
           ].map(item=>(
             <div className="lp2-real-delivery-row" key={item.nome}>
               <div className="lp2-real-folder-cover" style={{backgroundImage:'url("' + fotosGaleria[item.foto].url + '")'}}/>
@@ -271,7 +276,7 @@ function DemoScreen({ etapa }: { etapa: number }) {
             </div>
           ))}
         </div>
-        <div className="lp2-real-project-share"><b>O projeto acompanha cada etapa</b><span>Da seleção concluída à entrega final, tudo continua organizado no mesmo espaço de trabalho.</span></div>
+        <div className="lp2-real-project-share"><b>O projeto acompanha cada etapa</b><span>Consulte Atividade e Vendas pelo menu Mais do projeto.</span></div>
       </div>
     </div>
   );
@@ -462,7 +467,9 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
                       <li>{plano.envioEmail ? (locale === "en" ? "Gallery invitations and delivery notices by email" : locale === "es" ? "Invitaciones y avisos de entrega por correo" : "Convites e avisos de entrega por e-mail") : (locale === "en" ? "Share by link; emails require a paid plan" : locale === "es" ? "Compartir por enlace; correos requieren un plan de pago" : "Compartilhe por link; e-mails exigem plano pago")}</li></ul>
                   <a
                     className="lp2-btn"
-                    href={destinoPrincipal}
+                    href={plano.codigo === "gratis" ? destinoPrincipal : logado
+                      ? withLocalePath(subscriptionPath(plano.codigo), locale)
+                      : destinoPrincipal + "&plano=" + plano.codigo}
                     onClick={() => rastrearCriacao("planos", plano.nome.toLowerCase())}
                   >
                     {plano.nome === "Grátis" ? t("Começar grátis") : t("Escolher") + " " + t(plano.nome)}
