@@ -51,7 +51,8 @@ for(const count of [1,3]){
     await expect(mail).toBeVisible();
     expect((await wa.boundingBox())!.y).toBeCloseTo((await mail.boundingBox())!.y,0);
     expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
-    await expect(dialog).toContainText("cliente@example.invalid em 22/12/2026");
+    const time=await page.evaluate(()=>new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit"}).format(new Date("2026-12-22T16:00:00Z")));
+    await expect(dialog.getByRole("status")).toHaveText(`Último convite enviado para cliente@example.invalid em 22 de dez. de 2026, ${time}.`);
   });
 }
 
