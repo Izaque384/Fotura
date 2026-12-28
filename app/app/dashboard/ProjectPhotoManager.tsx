@@ -4,13 +4,16 @@ import { ActionFeedback, PanelButton } from "../components/PanelKit";
 import { photoLabel } from "./presentation";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useStudioDialog} from "../components/useStudioDialog";
-import {CheckIcon, CloseIcon, PlusIcon} from "../components/FoturaIcons";
+import ConfirmDialog from "../components/ConfirmDialog";
+import {TrashIcon,CheckIcon, CloseIcon, PlusIcon} from "../components/FoturaIcons";
 import {createClient} from "../../lib/supabase-client";
 
 type Pasta={id:string;titulo:string;etapa:string;qtd:number};
 type Foto={nome:string;thumb:string|null};
 export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fechar,atualizar,galeriaUnica=false}:{projetoId:string;pastas:Pasta[];pastaInicial:string;fechar:()=>void;atualizar:(pasta:string,alteracao:{capa?:Foto;movidas?:string[];destino?:string})=>void;galeriaUnica?:boolean}){
  const router=useRouter();
+ const [confirmando,setConfirmando]=useState(false);
+ const excluindo=useRef(false);
  const dialog = useStudioDialog<HTMLElement>(true);
  const supabase=useMemo(()=>createClient(),[]);
  const [total,setTotal]=useState<number|null>(null);
@@ -31,6 +34,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
    if(controller.signal.aborted)return;
    setTotal(data.total);
    setFotos(a=>offset===0?data.fotos:[...a,...data.fotos]);setProximo(data.hasMore?data.proximoOffset:null);setCapa(data.capa??null);
+   return true;
   }catch(e){if(controller.signal.aborted)return;setErro(true);setAviso(e instanceof Error?e.message:"Erro ao listar fotos.")}finally{if(!controller.signal.aborted)setCarregando(false)}
  }
  useEffect(()=>{void listar(pasta);return ()=>loadRequest.current?.abort()},[pasta,projetoId]);
@@ -50,7 +54,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
    finally{setBusy(false)}
  }
  function encerrar(){fechar()}
- useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape"&&!busy){fechar()}}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[busy,fechar]);
+ useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==="Escape"&&!busy&&!confirmando){fechar()}}window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc)},[busy,fechar,confirmando]);
  function alternar(nome:string){setSelecionadas(a=>a.includes(nome)?a.filter(n=>n!==nome):[...a,nome])}
  async function acao(operacao:"capa"|"mover"){
   setErro(false);setAviso("");setBusy(true);
@@ -78,17 +82,54 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
    setAviso(operacao==="capa"?"Capa da galeria atualizada.":moved===1?"1 foto movida com sucesso.":`${moved} fotos movidas com sucesso.`);
   }catch(e){if(operacao==="mover"){await listar(pasta);}setErro(true);setAviso(e instanceof Error?e.message:"Erro.")}finally{setBusy(false)}
  }
+ const quantidade=selecionadas.length;
+ const resumo=quantidade===1?"1 foto":quantidade+" fotos";
+ const podeExcluir=origem?.etapa==="prova"&&!busy&&!carregando&&quantidade>0;
+ async function excluir(){
+   if(!confirmando||!podeExcluir||excluindo.current)return;
+   excluindo.current=true;
+   setBusy(true);setErro(false);setAviso("");
+   let removidas=0;
+   let mensagem="Não foi possível confirmar a exclusão. Confira as fotos restantes e tente novamente.";
+   try{
+     for(let start=0;start<quantidade;start+=10){
+       const access=await token();
+       if(!access){mensagem="Sessão expirada. Entre novamente.";throw Error()}
+       const lote=selecionadas.slice(start,start+10);
+       const r=await fetch("/api/projeto/fotos",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:"Bearer "+access},
+         body:JSON.stringify({projeto:projetoId,pasta,fotos:lote,confirmar:true})});
+       const data=await r.json();
+       const excluidas=lote.filter(nome=>Array.isArray(data.excluidas)&&data.excluidas.includes(nome));
+       if(excluidas.length){
+         removidas+=excluidas.length;
+         atualizar(pasta,{movidas:excluidas});
+       }
+       if(!r.ok||excluidas.length!==lote.length){mensagem=data.error||mensagem;throw Error()}
+     }
+     if(!await listar(pasta))return;
+     setAviso(quantidade===1?"1 foto excluída.":resumo+" excluídas.");
+   }catch{
+     await listar(pasta);
+     setErro(true);
+     setAviso((removidas?removidas+" de "+quantidade+" fotos excluídas. ":"")+mensagem);
+   }finally{
+     setBusy(false);setConfirmando(false);excluindo.current=false;
+   }
+ }
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
-  <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
-   <header><div><h2>Gerenciar fotos</h2><p>Arraste as fotos para reordenar ou use Alt + ← ou →.</p><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
-   <PanelButton className="ft-add-photos" disabled={busy||!origem}
+  <section inert={confirmando} ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
+   <header><div><h2>Gerenciar fotos</h2>{!galeriaUnica&&<p>Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente.</p>}</div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
+   <div className="ft-photo-actions"><PanelButton className="ft-add-photos" disabled={busy||!origem}
      onClick={()=>router.push(`/upload?galeria=${pasta}&projeto=${projetoId}`)}>
      <PlusIcon size={15}/> Adicionar fotos
    </PanelButton>
+   <button type="button" className="ft-photo-delete" disabled={!podeExcluir} onClick={()=>setConfirmando(true)}>
+     <TrashIcon size={15}/> {quantidade?"Excluir "+resumo:"Excluir fotos"}
+   </button></div>
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{`${x.titulo} · ${x.qtd} ${x.qtd===1?"foto":"fotos"}`}</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
    <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : total==null ? "Total indisponível" :
      `${selecionadas.length} de ${total} ${selecionadas.length===1?"selecionada":"selecionadas"}${proximo!==null?" · "+fotos.length+(fotos.length===1?" carregada":" carregadas"):""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
-   {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação está bloqueada para preservar os arquivos do cliente.</p>}
+   {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação e a exclusão estão bloqueadas para preservar os arquivos do cliente.</p>}
    <ActionFeedback message={aviso} tone={erro?"error":"success"}/>
    <div className="ft-photo-grid" aria-busy={carregando}>
     {carregando&&!fotos.length&&Array.from({length:Math.min(120,origem?.qtd??0)},(_,i)=>(
@@ -108,12 +149,17 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
    </div>
    {proximo!==null&&<button className="ft-photo-more" type="button" disabled={carregando||busy} onClick={()=>void listar(pasta,proximo)}>{carregando?"Carregando…":"Carregar mais fotos"}</button>}
    <footer><small>{galeriaUnica?"A imagem selecionada pode ser usada como capa da galeria.":"Movimentações em lotes, apenas antes de seleções, vendas e entregas."}</small><div><button type="button" onClick={()=>void acao("capa")} disabled={busy||selecionadas.length!==1}>Definir como capa</button>{!galeriaUnica&&<button type="button" className="primary" onClick={()=>void acao("mover")} disabled={busy||!destino||!selecionadas.length||origem?.etapa!=="prova"}>{busy?"Processando…":"Mover fotos"}</button>}</div></footer>
-  </section><style>{`
+  </section>
+  <ConfirmDialog open={confirmando} danger loading={busy}
+    title={"Excluir "+resumo+"?"}
+    description={`Você vai excluir ${resumo} da galeria “${origem?.titulo}”, incluindo os arquivos originais e as miniaturas. A galeria será mantida.${capa&&selecionadasSet.has(capa)?" A capa atual também será removida.":""} Esta ação não pode ser desfeita.`}
+    confirmLabel={quantidade===1?"Excluir foto":"Excluir fotos"} onConfirm={()=>void excluir()} onCancel={()=>setConfirmando(false)}/>
+  <style>{`
 .ft-photo-overlay{position:fixed;inset:0;z-index:145;padding:20px;display:grid;place-items:center;background:#151321aa;backdrop-filter:blur(5px)}
 .ft-photo-manager{width:min(860px,100%);max-height:93vh;overflow:auto;padding:20px;border-radius:18px;border:1px solid #dcd4eb;background:#fff;color:#282c42;box-shadow:0 30px 90px #17112866}
 .ft-photo-manager header{display:flex;justify-content:space-between;gap:20px}.ft-photo-manager header small{font:800 10px inherit;color:#1d4ed8;letter-spacing:1px}.ft-photo-manager h2{margin:4px 0;font-size:22px}.ft-photo-manager header p{margin:0 0 14px;color:#7e8396;font-size:12px}.ft-photo-manager header button{height:33px;width:33px;border:1px solid #dcd6ea;border-radius:50%;background:#faf8fd}
 .ft-photo-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ft-photo-controls label{display:grid;gap:5px;color:#676d87;font-size:11px;font-weight:700}.ft-photo-controls select{min-width:0;max-width:100%;padding:10px;border:1px solid #dcd5e9;border-radius:9px;color:#343851;background:#faf9fd}
-.ft-add-photos{display:inline-flex;gap:6px;align-items:center;margin-block:10px}.ft-photo-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 0;font-size:11px;color:#777d96}.ft-photo-toolbar button{border:0;background:transparent;color:#1d4ed8;font-weight:750;cursor:pointer}
+.ft-photo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ft-photo-delete{display:inline-flex;align-items:center;gap:6px;min-height:38px;border:1px solid #b4232f;border-radius:var(--ft-radius-control);padding:8px 12px;background:#fff;color:#b4232f;font-size:var(--ft-font-sm);font-weight:600;cursor:pointer}.ft-photo-delete:enabled:hover{background:#b4232f;color:#fff}.ft-photo-delete:disabled{opacity:.5;cursor:not-allowed}.ft-add-photos{display:inline-flex;gap:6px;align-items:center;margin-block:10px}.ft-photo-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 0;font-size:11px;color:#777d96}.ft-photo-toolbar button{border:0;background:transparent;color:#1d4ed8;font-weight:750;cursor:pointer}
 .ft-photo-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;min-height:90px}.ft-photo-grid>p{grid-column:1/-1;text-align:center;color:#85899b}.ft-photo-tile{min-width:0;text-align:left;border:2px solid transparent;border-radius:10px;background:#f6f3fa;padding:5px;cursor:pointer}.ft-photo-tile.selected{border-color:#1d4ed8;background:#ede8fc}.ft-photo-preview{position:relative;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:7px;background:#e6e0ec;color:#85839a}.ft-photo-preview img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover}.ft-photo-coverflag{position:absolute;top:5px;left:5px;padding:3px 7px;border-radius:8px;color:#fff;background:#1d4ed8;font-size:9px}
 .ft-photo-name{display:flex;gap:6px;align-items:center;padding:6px 2px 2px}.ft-photo-name span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px}.ft-photo-name .ft-photo-check{font-size:15px;color:#1d4ed8;line-height:1}
 .ft-photo-message,.ft-photo-warning{padding:10px;border-radius:8px;background:#ede9fa;color:#1d4ed8;font-size:11px}.ft-photo-message.err,.ft-photo-warning{background:#fff1de;color:#9a6116}

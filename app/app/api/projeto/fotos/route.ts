@@ -7,7 +7,8 @@ import {uuidValido} from "../../../../lib/validation";
 import {consumirRateLimit} from "../../../../lib/rate-limit";
 import {signPrivateMediaUrls} from "../../../../lib/media-storage";
 import {listarCatalogoGaleriaHibrido} from "../../../../lib/gallery-media-catalog";
-import {isR2ReadEnabled} from "../../../../lib/r2-storage";
+import {deleteProofs,validPhotoBatch} from "../../../../lib/delete-gallery-photos";
+import {isR2ReadEnabled,r2PhysicalKey,signPrivateR2ObjectUrl} from "../../../../lib/r2-storage";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
@@ -158,4 +159,30 @@ export async function PATCH(req:NextRequest){
  }).eq("id",g.id).eq("user_id",user.id).eq("revisao_sequencia",g.revisao_sequencia).select("id").maybeSingle();
  if(gravado.error||!gravado.data)return json({error:"Não foi possível salvar a ordem. Atualize a lista."},409);
  return json({ok:true});
+}
+
+export async function DELETE(req:NextRequest){
+ if(!requisicaoMesmoOrigin(req))return json({error:"Origem inválida."},403);
+ const user=await session(req);
+ if(!user)return json({error:"Não autorizado."},401);
+ if(!await consumirRateLimit(req,"project_write",user.id,10*60,120))
+   return json({error:"Muitas operações. Aguarde alguns minutos."},429);
+ const body=await req.json().catch(()=>null);
+ if(body?.confirmar!==true || !uuidValido(body.projeto) || !uuidValido(body.pasta) || !validPhotoBatch(body.fotos))
+   return json({error:"Confirme as fotos que deseja excluir."},400);
+ const db=createServiceClient();
+ const source=await pastaDoProjeto(db,user.id,body.projeto,body.pasta);
+ if(!source)return json({error:"Galeria não encontrada neste projeto."},404);
+ const result=await deleteProofs(db,{
+   owner:user.id,project:source.projeto_id,gallery:source.id,names:body.fotos
+ },async path=>{
+   const key=r2PhysicalKey("fotos",path);
+   const request=(method:"DELETE"|"HEAD")=>fetch(signPrivateR2ObjectUrl(method,key,60),{
+     method,cache:"no-store",signal:AbortSignal.timeout(12000),redirect:"error"
+   });
+   const deleted=await request("DELETE");
+   if(!deleted.ok && deleted.status!==404) throw Error();
+   if((await request("HEAD")).status!==404) throw Error();
+ });
+ return json(result.body,result.status);
 }
