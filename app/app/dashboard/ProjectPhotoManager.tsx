@@ -80,7 +80,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  }
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
   <section ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
-   <header><div><h2>Gerenciar fotos</h2><p>Arraste as fotos para reordenar ou use Alt + ← ou →.</p><p>{galeriaUnica?"Selecione uma fotografia para definir a capa da sua galeria.":"Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente."}</p></div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
+   <header><div><h2>Gerenciar fotos</h2>{!galeriaUnica&&<p>Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente.</p>}</div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
    <PanelButton className="ft-add-photos" disabled={busy||!origem}
      onClick={()=>router.push(`/upload?galeria=${pasta}&projeto=${projetoId}`)}>
      <PlusIcon size={15}/> Adicionar fotos
