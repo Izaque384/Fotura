@@ -54,3 +54,29 @@ test.describe("landing: demonstração da arquitetura atual", () => {
     await expect(demo.locator(".lp2-real-delivery-row").filter({hasText:"Recepção"})).toContainText("10 fotos finais publicadas");
   });
 });
+
+for (const [locale, watermark, originals, screens] of [
+  ["pt", "Marca d’água", "Download dos originais", ["Abrir projeto", "150 Provas", "Finalizar seleção", "Ver entrega"]],
+  ["en", "Optional watermark", "Download originals", ["Open project", "150 Proofs", "Finish selection", "View delivery"]],
+  ["es", "Marca de agua", "Descarga de originales", ["Abrir proyecto", "150 Pruebas", "Finalizar selección", "Ver entrega"]],
+] as const) {
+  test(`landing /${locale}: demonstração e recursos por idioma`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("https://images.unsplash.com/**", route => route.abort());
+    await page.goto("/" + locale);
+    const prices = page.locator(".lp2-prices");
+    await expect(prices.locator("li").filter({ hasText: "PIX" })).toHaveCount(locale === "pt" ? 3 : 0);
+    const free = prices.locator("ul").first();
+    await expect(free).toContainText(watermark);
+    await expect(free).toContainText(originals);
+    await expect(free).toContainText("ZIP");
+    const frame = page.locator(".lp2-demo-frame");
+    for (const [index, label] of screens.entries()) {
+      await page.locator(".lp2-step").nth(index).click();
+      await expect(frame).toContainText(label);
+      if (locale !== "pt") {
+        await expect(frame).not.toContainText(/Seus trabalhos|Aguardando cliente|Finalizar seleção|Fotos selecionadas|Voltar aos projetos|Acompanhe cada galeria|Abrir projeto|Adicionar fotos/);
+      }
+    }
+  });
+}
