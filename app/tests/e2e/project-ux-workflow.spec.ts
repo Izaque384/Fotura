@@ -60,7 +60,9 @@ test.describe("Fotura: UX dos projetos",()=>{
   expect(catalog).toContain("if (error || !data) throw");
   expect(api).toContain("project.workspace.photo_count");
   expect(pagina).toContain('dados.pastas.every(x=>x.etapa==="entrega")?"Entregue"');
-  expect(pagina).toContain('value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais"');
+  expect(pagina).toContain('const fotosFinais=dados.pastas.filter(x=>x.etapa==="entrega").reduce((s,x)=>s+x.qtd,0);');
+  expect(pagina).toContain('const entregaParcial=p.prova&&entregues>0&&entregues<dados.pastas.length;');
+  expect(pagina).toContain('<Metric value={entregaParcial?fotosFinais:totalFotos} label={!p.prova?"Fotos":entregues&&entregues===dados.pastas.length||entregaParcial?"Fotos finais":dados.pastas.length?"Provas":"Fotos"}/>');
   expect(pagina).toContain('x.etapa==="entrega"?"Entregue · fotos finais publicadas"');
  });
 });

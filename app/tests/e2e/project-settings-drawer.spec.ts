@@ -11,8 +11,13 @@ test("configurações do projeto abrem como drawer sem substituir a aba ativa", 
   expect(workspace).toContain('if(valor==="configuracoes")setConfiguracoesAbertas(true)');
   expect(workspace).not.toContain('aba==="configuracoes"&&<section');
   expect(workspace).not.toContain('setAba("configuracoes")');
-  expect(workspace).toContain('onProjectSettings={()=>{setPastaDetalhes(null);abrirConfiguracoes()}}');
-  expect(workspace).toContain('configurar={()=>{setCompartilharAberto(false);abrirConfiguracoes()}}');
+  expect(workspace).toContain('onClick={abrirConfiguracoes}><SettingsIcon size={16}/> Configurações do projeto</button>');
+  expect(workspace.match(/onClick=\{abrirConfiguracoes\}/g)).toHaveLength(1);
+  expect(workspace).not.toContain('onProjectSettings=');
+  expect(workspace).not.toContain('configurar=');
+  for (const path of ["app/components/FolderSettingsDrawer.tsx", "app/dashboard/ProjectShareCenter.tsx"]) {
+    expect(fs.readFileSync(path, "utf8")).not.toContain("Configurações do projeto");
+  }
   expect(workspace).toContain('suspended={modalCapa||modalExcluirProjeto}');
   expect(workspace).toContain('footer={');
   expect(workspace).toContain('salvarConfiguracoes()');

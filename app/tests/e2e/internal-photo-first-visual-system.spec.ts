@@ -70,7 +70,7 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
     expect(workspace).toContain('data(p.atualizado_em)');
     expect(workspace).toContain('data(p.criado_em)');
     expect(workspace).toContain('etapaProjeto');
-    expect(workspace).toContain('galeriaUnica?"Galeria única"');
+    expect(workspace).toContain('galeriaUnica&&<span className="pw-project-info-badge">Galeria única</span>');
     expect(workspace).toContain('p.prova?"Seleção de fotos":"Entrega direta"');
     expect(workspace).toContain('dados.pastas.map((x,i)=>');
     expect(workspace).toContain('data(x.criado_em)');
