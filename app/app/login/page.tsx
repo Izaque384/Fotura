@@ -1,5 +1,6 @@
 "use client";
 
+import { selectedPaidPlan, subscriptionPath } from "../../lib/landing-plan";
 import { ActionFeedback } from "../components/PanelKit";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,6 +20,8 @@ export default function LoginPage() {
   const { locale, t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const plan = selectedPaidPlan(searchParams);
+  const confirmationPath = "/login?confirmado=1" + (plan ? "&plano=" + plan.codigo : "");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [senhaVisivel, setSenhaVisivel] = useState(false);
@@ -36,7 +39,7 @@ export default function LoginPage() {
     try {
       const { error } = await supabase.auth.resend({
         type: "signup", email: pendente,
-        options: { emailRedirectTo: `${ORIGEM_PRODUCAO}${withLocalePath("/login?confirmado=1", locale)}` },
+        options: { emailRedirectTo: `${ORIGEM_PRODUCAO}${withLocalePath(confirmationPath, locale)}` },
       });
       if (error) throw error;
       setMensagem("Confirmação reenviada. Confira também a pasta de spam.");
@@ -92,7 +95,7 @@ export default function LoginPage() {
         email: emailNormalizado,
         password: senha,
         options: {
-          emailRedirectTo: `${ORIGEM_PRODUCAO}${withLocalePath("/login?confirmado=1", locale)}`,
+          emailRedirectTo: `${ORIGEM_PRODUCAO}${withLocalePath(confirmationPath, locale)}`,
           data: { aceitou_termos_em: new Date().toISOString(), language: locale },
         },
       });
@@ -148,7 +151,7 @@ export default function LoginPage() {
             }),
           ]);
         }
-        router.push(withLocalePath(!perfilConfigurado && !temGaleria ? "/dashboard/onboarding" : "/dashboard", idiomaConta));
+        router.push(withLocalePath(plan ? subscriptionPath(plan.codigo) : !perfilConfigurado && !temGaleria ? "/dashboard/onboarding" : "/dashboard", idiomaConta));
       }
     }
 
@@ -170,6 +173,7 @@ export default function LoginPage() {
       singleLineTitle={modo === "cadastro"}
       intro={modo === "login" ? authCopy.loginIntro : authCopy.signupIntro}
     >
+          {plan && <p className="ft-auth-label">{t("Plano")} {plan.nome}</p>}
           <form className="ft-auth-form" onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }} noValidate>
             <label htmlFor="login-email" className="ft-auth-label">{t("E-mail")}</label>
             <input

@@ -5,7 +5,8 @@ import {formatSize} from "../../../lib/format-size";
 import {PanelLoading} from "../../components/PanelKit";
 import { StatusPill, PanelButton } from "../../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { selectedPaidPlan } from "../../../lib/landing-plan";
+import { useRouter, useSearchParams } from "next/navigation";
 
 
 import { PLANOS_FOTURA, type PlanoCodigo } from "../../../lib/billing-plans";
@@ -72,9 +73,13 @@ function dataPlano(valor: string | null) {
 export default function BillingPanel() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const selected = selectedPaidPlan(useSearchParams())?.codigo;
   const [status, setStatus] = useState<StatusBilling | null>(null);
   const [usage, setUsage] = useState<UsageBilling | null>(null);
   const [carregando, setCarregando] = useState(true);
+  useEffect(() => {
+    if (selected && !carregando) document.getElementById("plan-" + selected)?.scrollIntoView({block:"center"});
+  }, [selected, carregando]);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [processando, setProcessando] = useState<PlanoCodigo | "portal" | null>(null);
@@ -265,8 +270,8 @@ export default function BillingPanel() {
 
         <div className="plans-head"><div><div className="bill-ey">Planos pagos</div><h2>Escolha o espaço que combina com seu volume de trabalho</h2></div><p>Todos incluem galerias, clientes e fotos por galeria ilimitados.</p></div>
         <section className="plans">
-          {comerciais.map((codigo) => { const p=PLANOS_FOTURA[codigo]; const ehAtual=atual===codigo && !statusRestrito; const ocupado=Boolean(processando); return <article key={codigo} className={`plan${codigo==="profissional"?" featured":""}${ehAtual?" current-plan":""}`}>
-            {ehAtual ? <span className="current-plan-tag">SEU PLANO</span> : codigo==="profissional" ? <span className="recommended">RECOMENDADO</span> : null}
+          {comerciais.map((codigo) => { const p=PLANOS_FOTURA[codigo]; const ehAtual=atual===codigo && !statusRestrito; const ocupado=Boolean(processando); const destaque=codigo===(selected ?? "profissional"); return <article id={"plan-"+codigo} key={codigo} className={`plan${destaque?" featured":""}${ehAtual?" current-plan":""}`}>
+            {ehAtual ? <span className="current-plan-tag">SEU PLANO</span> : destaque ? <span className="recommended">{selected ? "PLANO ESCOLHIDO" : "RECOMENDADO"}</span> : null}
             <div className="plan-name">{p.nome}</div><div className="plan-desc">{p.descricao}</div>
             <div className="price-row"><span className="price">{dinheiro(approvedMonthlyPrice(codigo, currency), currency)}</span><span className="month">/mês</span></div>
             <div className="storage-size"><strong>{limite(p.limites.armazenamentoGb," GB")}</strong>{" "}<span>de armazenamento</span></div>
@@ -281,7 +286,7 @@ export default function BillingPanel() {
               <li><CheckIcon size={14}/>{codigo==="essencial"?"Hero Minimal com logo, nome e cor":"Heroes Minimal, Premium e Tech"}</li>
               {p.recursos.heroFotoGaleria&&<li><CheckIcon size={14}/>Foto da galeria no fundo do hero</li>}
             </ul>
-            <PanelButton primary={codigo==="profissional"&&!ehAtual} disabled={ehAtual||ocupado} className={`plan-btn${codigo==="profissional"&&!ehAtual?" primary":""}${ehAtual?" current":""}`} onClick={()=>void escolher(codigo)}>{ehAtual?"Plano atual":processando===codigo?"Abrindo checkout…":"Escolher plano"}</PanelButton>
+            <PanelButton primary={destaque&&!ehAtual} disabled={ehAtual||ocupado} className={`plan-btn${destaque&&!ehAtual?" primary":""}${ehAtual?" current":""}`} onClick={()=>void escolher(codigo)}>{ehAtual?"Plano atual":processando===codigo?"Abrindo checkout…":"Escolher plano"}</PanelButton>
           </article>; })}
         </section>
       </>}
