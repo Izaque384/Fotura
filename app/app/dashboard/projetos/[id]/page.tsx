@@ -167,6 +167,13 @@ export default function ProjetoWorkspacePage(){
    if(valor==="configuracoes")setConfiguracoesAbertas(true);
    setAba(valor==="atividade"||valor==="vendas"?valor:"resumo");
  },[id]);
+ function trocarAba(nova:Aba){
+   setAba(nova);setMenuProjetoAberto(false);
+   const url=new URL(window.location.href);
+   if(nova==="resumo")url.searchParams.delete("aba");else url.searchParams.set("aba",nova);
+   window.history.replaceState(window.history.state,"",url);
+   window.scrollTo({top:0});
+ }
  useEffect(()=>{
    if(!dados||carregando)return;
    const valor=new URLSearchParams(window.location.search).get("aba");
@@ -396,7 +403,7 @@ export default function ProjetoWorkspacePage(){
  return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><main className="pw-shell">
   <header className="pw-head">
     <div className="pw-head-copy">
-      <button type="button" className="pw-back" onClick={()=>router.push("/dashboard/projetos")}><ArrowLeftIcon size={18}/> Voltar aos projetos</button>
+      <button type="button" className="pw-back" onClick={()=>aba==="resumo"?router.push("/dashboard/projetos"):trocarAba("resumo")}><ArrowLeftIcon size={18}/> {aba==="resumo"?"Voltar aos projetos":"Voltar ao resumo"}</button>
 
       <h1 title={p.nome}>{p.nome}</h1>
     </div>
@@ -408,7 +415,8 @@ export default function ProjetoWorkspacePage(){
       <div className="pw-overflow-wrap">
         <button className={"pw-more pw-more-labeled"+(menuProjetoAberto?" open":"")} aria-label="Outras ações do projeto" aria-haspopup="menu" aria-expanded={menuProjetoAberto} onClick={()=>{setMenuProjetoAberto(v=>!v);setMenuPastaAberta(null)}}><MoreIcon size={18}/><span>Mais</span></button>
         {menuProjetoAberto&&<div className="pw-overflow-menu project" role="menu">
-          <button role="menuitem" onClick={()=>void copiarLinkProjeto()} disabled={!publicUrl}><CopyIcon size={16}/> Copiar link</button>
+          <button role="menuitem" className={aba==="atividade"?"active":""} aria-current={aba==="atividade"?"page":undefined} onClick={()=>trocarAba("atividade")}><ActivityIcon size={16}/> Atividade</button>
+          <button role="menuitem" className={aba==="vendas"?"active":""} aria-current={aba==="vendas"?"page":undefined} onClick={()=>trocarAba("vendas")}><ShoppingBagIcon size={16}/> Vendas</button>
           <button role="menuitem" className={configuracoesAbertas?"active":""} onClick={abrirConfiguracoes}><SettingsIcon size={16}/> Configurações do projeto</button>
           <div className="pw-menu-sep"/>
 
