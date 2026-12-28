@@ -1,7 +1,12 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
+import ExtrasPlanNotice from "../components/ExtrasPlanNotice";
+
+import { PanelButton } from "../components/PanelKit";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import StudioHeader from "../components/StudioHeader";
 import MenuFotografo from "../MenuFotografo";
 import { createClient } from "../../lib/supabase-client";
 
@@ -26,7 +31,7 @@ const faq = [
   { pergunta: "Onde altero a capa e o visual do projeto?", resposta: "Abra o projeto e, em Galerias e fotos, use Configurar capa para cada galeria ou Trocar capa no menu do projeto. A identidade geral do estúdio fica no Perfil." },
   { pergunta: "Como funciona o armazenamento?", resposta: "O uso de armazenamento segue o limite do seu plano. Você pode acompanhar o consumo e os limites na área Planos." },
   { pergunta: "O que acontece quando o link expira?", resposta: "O projeto deixa de ficar disponível para o cliente, mas o conteúdo não é apagado automaticamente. Você continua no controle das galerias e fotos dentro da sua conta." },
-  { pergunta: "Como vendo fotos extras?", resposta: "Quando a venda de extras estiver habilitada no projeto e os recebimentos estiverem configurados, o cliente pode comprar fotos além da quantidade incluída. As vendas aparecem na área Vendas." },
+  { pergunta: "Como vendo fotos extras?", pix: true, resposta: "Cadastre sua chave PIX e o preço por foto no Perfil. Ative Fotos extras nas configurações do projeto. Quando o cliente escolher além do limite, confira o recebimento e aprove o pedido em Vendas." },
 ];
 
 function SearchIcon() {
@@ -52,9 +57,9 @@ function StarIcon({ preenchida }: { preenchida: boolean }) {
 }
 
 const tipoInfo: Record<Tipo, { titulo: string; subtitulo: string }> = {
-  problema: { titulo: "Reportar problema", subtitulo: "Algo não funcionou como esperado" },
-  sugestao: { titulo: "Enviar sugestão", subtitulo: "Uma ideia para melhorar o Fotura" },
-  feedback: { titulo: "Dar feedback", subtitulo: "Conte como está sua experiência" },
+  problema: { titulo: "Problema", subtitulo: "Algo não funcionou como esperado" },
+  sugestao: { titulo: "Sugestão", subtitulo: "Uma ideia para melhorar o Fotura" },
+  feedback: { titulo: "Feedback", subtitulo: "Conte como está sua experiência" },
 };
 
 export default function AjudaPage() {
@@ -224,7 +229,7 @@ export default function AjudaPage() {
     }
   }
 
-  return <main className="help mf-shift">
+  return <main className="help mf-shift" data-studio="help">
     <MenuFotografo />
     <style>{`
       .help{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text);padding-top:46px;padding-right:5vw;padding-bottom:80px;box-sizing:border-box;font-family:Sora,sans-serif}
@@ -245,18 +250,14 @@ export default function AjudaPage() {
     `}</style>
 
     <div className="help-wrap">
-      <header className="help-head">
-        <div className="ey">AJUDA E FEEDBACK</div>
-        <h1 className="h1">Como podemos ajudar?</h1>
-        <p className="sub">Encontre respostas rápidas, reporte um problema ou compartilhe uma ideia para melhorar o Fotura.</p>
-      </header>
+      <StudioHeader title="Ajuda e feedback" description="Encontre respostas ou envie uma mensagem à equipe do Fotura." />
 
       <div className="layout">
         <section className="card faq-card">
           <div className="card-head">
             <div className="card-icon"><HelpIcon/></div>
             <div className="card-copy">
-              <h2 className="card-title">Central de ajuda</h2>
+              <h2 className="card-title">Perguntas frequentes</h2>
               <p className="card-desc">Respostas para as dúvidas mais comuns do fluxo de trabalho.</p>
             </div>
           </div>
@@ -266,18 +267,18 @@ export default function AjudaPage() {
                 <SearchIcon/>
                 <input className="search" aria-label="Buscar na central de ajuda" value={buscaFaq} onChange={e=>setBuscaFaq(e.target.value)} placeholder="Buscar uma dúvida"/>
               </label>
-              <span className="result-count">{faqFiltrada.length} {faqFiltrada.length===1?"resposta":"respostas"}</span>
+              <span className="result-count">{`${faqFiltrada.length} ${faqFiltrada.length===1?"resposta":"respostas"}`}</span>
             </div>
             <div className="faq-list">
               {faqFiltrada.map(item => <details className="faq-item" key={item.pergunta}>
                 <summary><span>{item.pergunta}</span><span className="faq-chevron" aria-hidden="true">+</span></summary>
-                <div className="faq-answer">{item.resposta}</div>
+                <div className="faq-answer">{item.resposta}{item.pix && <ExtrasPlanNotice/>}</div>
               </details>)}
               {!faqFiltrada.length&&<div className="faq-empty">Nenhuma resposta encontrada. Você pode falar com o suporte pelo formulário ao lado.</div>}
             </div>
             <div className="support-strip">
               <div className="support-copy"><strong>Não encontrou o que precisava?</strong><span>Envie o problema com o máximo de contexto possível. Se necessário, entraremos em contato pelo e-mail da sua conta.</span></div>
-              <button type="button" className="support-btn" onClick={abrirSuporte}>Falar com suporte</button>
+              <PanelButton primary className="support-btn" onClick={abrirSuporte}>Falar com suporte</PanelButton>
             </div>
           </div>
         </section>
@@ -286,17 +287,17 @@ export default function AjudaPage() {
           <div className="card-head">
             <div className="card-icon">{tipo==="problema"?<BugIcon/>:tipo==="sugestao"?<IdeaIcon/>:<HeartIcon/>}</div>
             <div className="card-copy">
-              <h2 className="card-title">Enviar uma mensagem</h2>
-              <p className="card-desc">Canal voluntário e direto com a equipe do Fotura.</p>
+              <h2 className="card-title">Fale com a equipe</h2>
+              <p className="card-desc">Escolha o tipo de mensagem.</p>
             </div>
           </div>
 
           <div className="form-body">
-            <div className="type-grid" role="tablist" aria-label="Tipo de mensagem">
+            <div className="type-grid" role="group" aria-label="Tipo de mensagem">
               {(["problema","sugestao","feedback"] as Tipo[]).map(item=><button
                 type="button"
-                role="tab"
-                aria-selected={tipo===item}
+                title={tipoInfo[item].subtitulo}
+                aria-pressed={tipo===item}
                 className={"type-btn"+(tipo===item?" on":"")}
                 key={item}
                 onClick={()=>trocarTipo(item)}
@@ -326,13 +327,13 @@ export default function AjudaPage() {
               </label>
 
               {tipo==="problema"&&<div className="field">
-                <span className="field-label">Screenshot opcional</span>
+                <span className="field-label">Captura de tela opcional</span>
                 <input ref={arquivoRef} className="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>selecionarArquivo(e.target.files?.[0]??null)}/>
                 <div className="upload">
                   <div className="upload-icon"><ImageIcon/></div>
                   <div className="upload-copy">
-                    <div className="upload-title">{arquivo?arquivo.name:"Ajude a mostrar o que aconteceu"}</div>
-                    <div className="upload-sub">{arquivo?`${(arquivo.size/1024/1024).toFixed(2)} MB · imagem privada`:"PNG, JPG ou WebP · até 5 MB"}</div>
+                    <div className="upload-title">{arquivo?arquivo.name:"Anexar imagem"}</div>
+                    <div className="upload-sub">{arquivo?`${(arquivo.size/1024/1024).toFixed(2)} MB · imagem privada`:"PNG, JPG ou WebP · até 5 MB"}</div>
                   </div>
                   <div className="upload-actions">
                     <button type="button" className="upload-btn" onClick={()=>arquivoRef.current?.click()}>{arquivo?"Trocar":"Selecionar imagem"}</button>
@@ -343,11 +344,11 @@ export default function AjudaPage() {
 
               <div className="form-footer">
                 <div className="context" title={origem}><span className="context-dot"/><span>Contexto técnico da página incluído automaticamente</span></div>
-                <button className="submit" disabled={enviando||assunto.trim().length<3||mensagem.trim().length<10} type="submit">{enviando?"Enviando…":"Enviar mensagem"}</button>
+                <PanelButton primary className="submit" disabled={enviando||assunto.trim().length<3||mensagem.trim().length<10} type="submit">{enviando?"Enviando…":"Enviar mensagem"}</PanelButton>
               </div>
             </form>
 
-            {aviso&&<div className={"notice"+(erro?" err":"")} role={erro?"alert":"status"}>{aviso}</div>}
+            <ActionFeedback message={aviso} tone={erro?"error":"success"}/>
           </div>
         </section>
       </div>

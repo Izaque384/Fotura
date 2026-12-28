@@ -46,7 +46,7 @@ export default function FirstAccessTour({
   return <div className="gc-tour" role="dialog" aria-modal="true" aria-label="Tutorial rápido" onPointerDown={e=>e.stopPropagation()}>
     {rect&&<div className="gc-tour-spotlight" style={{top:Math.max(6,rect.top-7),left:Math.max(6,rect.left-7),width:rect.width+14,height:rect.height+14}}/>}
     <div className={"gc-tour-card gc-tour-step-"+step}>
-      <div className="gc-tour-progress"><span>PASSO {step} DE 2</span><div><i className="on"/><i className={step>=2?"on":""}/></div></div>
+      <div className="gc-tour-progress"><span>{`PASSO ${step} DE 2`}</span><div><i className="on"/><i className={step>=2?"on":""}/></div></div>
       <h2>{step===1?"Troque de galeria aqui":"Baixe a galeria inteira"}</h2>
       <p>{step===1?"Use este seletor para navegar entre as galerias do projeto sem voltar para a visão geral.":"Use “Baixar todas” para salvar todas as fotos desta galeria de uma só vez."}</p>
       <div className="gc-tour-actions">

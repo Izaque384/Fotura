@@ -17,7 +17,7 @@
   --ft-text-muted: #7A7F9A;
   --ft-accent-ink: #514780;
   --ft-brand-blue: #1196FC;
-  --ft-brand-purple: #5D0DFA;
+  --ft-brand-purple: #1D4ED8; /* azul royal: fim do gradiente de referência do Izaque (ciano -> royal, sem roxo, 2026-12-23) */
   --ft-success: #3F7C5B;
   --ft-danger: #B95C66;
   --ft-warning: #7D6537;
@@ -212,7 +212,7 @@ svg.channel-icon:has(circle[fill="#25D366"]) > * {
 .mf-shift{
   min-height:100vh;
   background:var(--ft-app-bg)!important;
-  background-attachment:fixed!important;
+  background-attachment:scroll!important;
   color:var(--ft-text);
 }
 
@@ -259,4 +259,51 @@ svg.channel-icon:has(circle[fill="#25D366"]) > * {
 
 @media(max-width:700px){
   :root{--ft-font-page:24px}
+}
+
+/* Preservar a seleção de texto e o cursor de campos editáveis. */
+html, body, body * { caret-color: transparent !important; }
+body :is(input, textarea, :read-write, [contenteditable="true"] *) {
+  caret-color: auto !important;
+}
+
+/* Important declarations in a layer also override unlayered legacy panel styles. */
+@layer fotura-panel-flat {
+  :is(.mf-shift,.admin-console,.studio-navigation,.ft-drawer-overlay) {
+    &, & *, &::before, &::after, & *::before, & *::after {
+      box-shadow:none!important;
+      text-shadow:none!important;
+    }
+    /* Legacy glass filters sample the viewport edge as cards scroll past it.
+       Keep backdrop effects only on modal scrims, outside the scrolling content. */
+    & :not(.modal,.closure-modal,.ft-drawer-overlay,.ftc-backdrop,[role="presentation"]) {
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    /* Foco neutro no painel inteiro (pedido do Izaque, 2026-12-25): sem
+       anel roxo em nenhum elemento. Quem navega por teclado continua vendo
+       onde está pelo contorno cinza discreto. */
+    & :focus-visible {
+      outline:2px solid rgba(36,36,55,.35)!important;
+      outline-offset:2px!important;
+    }
+    & :is(input,select,textarea):focus-visible {
+      outline:none!important;
+      outline-offset:0!important;
+    }
+    & :is(.sn-admin-dot,.sn-dot) {outline:2px solid var(--sn-paper,#fff)}
+  }
+}
+
+/* Keep the viewport and the panel's scrolling surface free of decorative overlays. */
+@layer fotura-panel-flat {
+  html:has(.mf-shift),body:has(.mf-shift),.mf-shift[data-studio],
+  .mf-shift[data-studio] > :is(.studio-navigation,.cfg-body,.dash-body) {
+    box-shadow:none!important;
+    background-image:none!important;
+    filter:none!important;
+    backdrop-filter:none!important;
+    mask-image:none!important;
+    &::before,&::after {content:none!important}
+  }
 }

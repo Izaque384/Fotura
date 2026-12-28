@@ -1,0 +1,301 @@
+"use client";
+
+import { EmptyState, PanelLoading } from "./components/PanelKit";
+import { useEffect, useRef, useState } from "react";
+import { createClient } from "../lib/supabase-client";
+import { useI18n } from "./components/I18nProvider";
+import { withLocalePath } from "../lib/i18n";
+import { CloseIcon } from "./components/FoturaIcons";
+import DashboardActionCenter from "./dashboard/DashboardActionCenter";
+
+type Entry = [string, string, string];
+const projects = "/dashboard/projetos";
+const settings = "/configuracoes";
+const pages: Entry[] = [
+  [
+    "Estúdio",
+    "/dashboard",
+    "início painel galerias recentes fila entregas próximas ações gráficos panorama",
+  ],
+  [
+    "Projetos e galerias",
+    projects,
+    "fotos pastas arquivos upload enviar imagens download compartilhar link senha validade comentários seleção entrega",
+  ],
+  ["Novo projeto", projects + "?novo=1", "criar galeria ensaio evento"],
+  [
+    "Clientes",
+    "/dashboard/clientes",
+    "cadastrar novo cliente contato telefone ficha etiquetas",
+  ],
+  ["Cadastrar cliente", "/dashboard/clientes?novo=1", "adicionar novo contato"],
+  [
+    "Atividade",
+    "/dashboard/atividade",
+    "histórico alterações seleções notificações",
+  ],
+  [
+    "Portfólio",
+    "/dashboard/portfolio",
+    "site público editar publicar trabalhos redes sociais instagram whatsapp",
+  ],
+  [
+    "Vendas",
+    "/dashboard/vendas",
+    "pagamentos fotos extras pedidos faturamento",
+  ],
+  [
+    "Perfil do estúdio",
+    "/perfil",
+    "nome marca logo fotografia capa cor identidade abertura hero vídeo",
+  ],
+  ["Configurações", settings, "conta sair preferências integrações"],
+  [
+    "Planos e assinatura",
+    settings + "?aba=planos",
+    "upgrade cobrança armazenamento limites consumo cartão stripe cancelar plano",
+  ],
+  ["Abrir perfil e sair da conta", settings + "#conta", "logout desconectar"],
+  [
+    "Exportar dados e encerrar conta",
+    settings + "#seguranca",
+    "baixar cancelar excluir conta",
+  ],
+  [
+    "Idioma e notificações",
+    settings + "#preferencias",
+    "preferências integrações push avisos",
+  ],
+  [
+    "Segurança e conta",
+    settings + "#seguranca",
+    "sessões exportar dados privacidade senha encerramento excluir conta",
+  ],
+  ["Ajuda e feedback", "/ajuda", "suporte atendimento dúvidas"],
+  [
+    "Preparar o Fotura",
+    "/dashboard/onboarding",
+    "primeiros passos configuração inicial",
+  ],
+  ["Termos de uso", "/termos", "documentos contrato"],
+  ["Política de privacidade", "/privacidade", "dados pessoais"],
+];
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+export default function StudioTools({
+  mode,
+  uid,
+  count,
+  read,
+  close,
+}: {
+  mode: "search" | "alerts";
+  uid: string;
+  count: number;
+  read: () => void;
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { locale } = useI18n();
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<Entry[] | null>(null);
+  const [error, setError] = useState("");
+  const search = mode === "search";
+  useEffect(() => {
+    const box = dialog.current!;
+    box.showModal();
+    if (search) box.querySelector("input")?.focus();
+    return () => box.close();
+  }, [search]);
+  const active = search && Boolean(query.trim());
+  const [index,setIndex] = useState(-1);
+  useEffect(() => {
+    if (!uid || !active || items) return;
+    let live = true;
+    async function load() {
+      const db = createClient();
+      const results: Entry[] = [];
+      if (search) {
+        const [jobs, clients, folders] = await Promise.all([
+          db
+            .from("galeria_projetos")
+            .select("id,nome,prova")
+            .eq("user_id", uid)
+            .order("atualizado_em", { ascending: false }),
+          db
+            .from("clientes")
+            .select("id,nome,email,telefone")
+            .eq("user_id", uid),
+          db
+            .from("galerias")
+            .select("id,titulo,projeto_id,prova,etapa")
+            .eq("user_id", uid),
+        ]);
+        if (!live) return;
+        if (jobs.error || clients.error || folders.error)
+          setError("Alguns resultados não puderam ser carregados.");
+        for (const job of jobs.data ?? []) {
+          const url = projects + "/" + job.id;
+          results.push([job.nome, url, "Projeto"]);
+          for (const [name, tab] of [
+            ["Configurações", "configuracoes"],
+            ["Atividade", "atividade"],
+            ["Vendas", "vendas"],
+            ["Seleção", "selecao"],
+            ["Entrega", "entrega"],
+          ]) {
+            if (job.prova || !["selecao", "entrega"].includes(tab))
+              results.push([
+                name + " · " + job.nome,
+                url + "?aba=" + tab,
+                "Projeto",
+              ]);
+          }
+        }
+        for (const c of clients.data ?? [])
+          results.push([
+            c.nome,
+            "/dashboard/clientes?cliente=" + c.id,
+            "Cliente " + (c.email || "") + " " + (c.telefone || ""),
+          ]);
+        for (const g of folders.data ?? []) {
+          if (!g.projeto_id) continue;
+          results.push([g.titulo, projects + "/" + g.projeto_id, "Galeria"]);
+          results.push([
+            "Enviar fotos · " + g.titulo,
+            "/upload?galeria=" + g.id + "&projeto=" + g.projeto_id,
+            "Upload",
+          ]);
+          if (
+            g.prova &&
+            ["selecao_finalizada", "preparando_entrega", "entrega"].includes(
+              g.etapa,
+            )
+          )
+            results.push([
+              "Entrega · " + g.titulo,
+              "/dashboard/entrega/" + g.id,
+              "Galeria",
+            ]);
+        }
+      }
+      if (live) setItems(results);
+    }
+    load().catch(() => {
+      if (live) setError("Não foi possível carregar os dados agora.");
+    });
+    return () => {
+      live = false;
+    };
+  }, [uid, search, active, items]);
+  // Abrir o sininho já marca as notificações como lidas (pedido do Izaque,
+  // 2026-12-26): sem botão de confirmação manual.
+  useEffect(() => {
+    if (search || !uid || !count) return;
+    let live = true;
+    createClient()
+      .from("perfis")
+      .upsert({ id: uid, notif_visto_em: new Date().toISOString() })
+      .then(({ error }) => {
+        if (live && !error) read();
+      });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, uid]);
+  const words = normalize(query.trim()).split(/\s+/);
+  const entries: Entry[] = search
+    ? [...pages, ...(items ?? [])]
+    : (items ?? []);
+
+  const filtered = search
+    ? entries.filter(
+        (e) =>
+          active &&
+          words.every((w) => normalize(e.join(" ")).includes(w)),
+      )
+    : entries;
+  if (search && query.trim()) {
+    const term = normalize(query.trim());
+    function rank([title]: Entry) {
+      const name = normalize(title);
+      return name === term ? 0 : name.startsWith(term) ? 1 : name.includes(term) ? 2 : 3;
+    }
+    filtered.sort((a, b) => rank(a) - rank(b));
+  }
+  const [shown, show] = useState(30);
+  function step(delta:number) {
+    if(!filtered.length)return;
+    const next = index < 0 ? (delta > 0 ? 0 : filtered.length-1) : (index + delta + filtered.length) % filtered.length;
+    setIndex(next);
+    show(n=>Math.max(n,next+1));
+    requestAnimationFrame(()=>document.getElementById("match-"+next)?.scrollIntoView({block:"nearest"}));
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="sn-dialog"
+      data-search={search}
+      aria-label={search ? "Pesquisar no Fotura" : "Notificações"}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === dialog.current) close();
+      }}
+    >
+      <div className="sn-content">
+        {search ? (
+          <div className="find-line">
+            <input type="text" inputMode="search" aria-label="Busca geral" placeholder="Pesquisar no Fotura…" value={query}
+              onChange={e=>{setQuery(e.target.value);show(30);setIndex(-1)}}
+              onKeyDown={e=>{
+                if(e.nativeEvent.isComposing)return;
+                if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();step(e.key==="ArrowDown"?1:-1)}
+                if(e.key==="Enter"&&active)document.getElementById("match-"+Math.max(0,index))?.click();
+              }}/>
+            {active && <small aria-live="polite">{index>=0?index+1+"/":""}{filtered.length}</small>}
+            {[-1,1].map(d=><button key={d} type="button" aria-label={d<0?"Resultado anterior":"Próximo resultado"} disabled={!filtered.length} onClick={()=>step(d)}>
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={d<0?"M4 13l6-6 6 6":"M4 7l6 6 6-6"}/></svg>
+            </button>)}
+            <button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button>
+          </div>
+        ) : (
+          <>
+            <div className="sn-title"><strong>Notificações</strong><button aria-label="Fechar" onClick={close}><CloseIcon size={18}/></button></div>
+            <DashboardActionCenter notifications onNavigate={close} />
+          </>
+        )}
+        {active && error && <p role="alert">{error}</p>}
+        {active && !items && !error && <PanelLoading label="Carregando…"/>}
+        {active && items && !filtered.length && (
+          <EmptyState kind="search" title="Nenhum resultado encontrado." description="Tente outro nome ou termo."/>
+        )}
+        {filtered.slice(0, shown).map(([name, path, detail], i) => (
+          <a
+            key={path + i}
+            className="sn-result" id={search?"match-"+i:undefined} data-current={search&&index===i}
+            href={withLocalePath(path, locale)}
+          >
+            {name.replaceAll(" · ", "\u00a0·\u00a0")}
+            <small>
+              {search
+                ? pages.some((e) => e[1] === path)
+                  ? "Página"
+                  : detail.split(" ")[0]
+                : detail.replaceAll(" · ", "\u00a0·\u00a0")}
+            </small>
+          </a>
+        ))}
+        {filtered.length > shown && (
+          <button onClick={() => show((n) => n + 30)}>
+            Mostrar mais resultados
+          </button>
+        )}
+      </div>
+    </dialog>
+  );
+}

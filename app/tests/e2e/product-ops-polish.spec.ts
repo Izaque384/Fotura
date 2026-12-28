@@ -20,12 +20,13 @@ test.describe("product ops polish",()=>{
   expect(cleanupTest).toContain("without offset skipping");
   expect(vercel).not.toContain("/api/cron/expirar");
  });
- test("Stripe photo-sale webhook reconciles a session race safely",()=>{
-  const source=read("app/api/vendas/webhook/route.ts");
-  expect(source).toContain("session.metadata?.pedido_id");
-  expect(source).toContain('.is("stripe_checkout_session_id",null)');
-  expect(source).toContain("sessaoGravada&&sessaoGravada!==session.id");
-  expect(source).toContain("confirmado?.stripe_checkout_session_id!==session.id");
+ test("PIX usa conferência pelo dono e mantém o Stripe separado nas assinaturas",()=>{
+  const source=read("app/api/vendas/checkout/route.ts");
+  expect(source).toContain("dono:user.id");
+  expect(source).not.toContain("stripe");
+  expect(source).toContain("gallerySession");
+  expect(source).toContain("listarCatalogoGaleriaHibrido");
+  expect(fs.existsSync("app/api/billing/webhook/route.ts")).toBe(true);
  });
  test("admin fair-use helpers remain service-only",()=>{
   const sql=read("sql/product_ops_polish_2026.sql");
@@ -35,7 +36,7 @@ test.describe("product ops polish",()=>{
  });
  test("storage indicator no longer uses the legacy dark card",()=>{
   const source=read("app/dashboard/StorageUsageIndicator.tsx");
-  expect(source).toContain("/dashboard/assinatura");
+  expect(source).toContain("/configuracoes?aba=planos");
   expect(source).not.toContain("rgba(20,20,43,.96)");
   expect(source).not.toContain("rgba(14,14,31,.96)");
  });

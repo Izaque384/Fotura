@@ -61,11 +61,12 @@ test("delivery photographer page uses owner-scoped mixed-provider signing, not d
   const route = readFileSync("app/app/api/galeria/entrega/route.ts", "utf8");
   const page = readFileSync("app/app/dashboard/entrega/[id]/page.tsx", "utf8");
   assert.ok(route.includes('signPrivateMediaUrls('));
-  assert.ok(route.includes('paths.slice(i, i + 200), 3600'));
+  assert.ok(route.includes('signPrivateMediaUrls(auth.supabase,"fotos",keys,3600)'));
+  assert.ok(read("app/lib/large-gallery.ts").includes('rows.slice(offset,offset+200)'));
   assert.ok(route.includes('.eq("user_id", auth.user.id)'));
   assert.ok(route.includes('listarCatalogoGaleriaHibrido('));
   assert.ok(route.includes('allow.has(nome)'));
-  assert.ok(route.includes('selecionadas,'));
+  assert.ok(route.includes('galleryResponse("selecionadas",'));
   assert.ok(page.includes('setSelecionadas(e.selecionadas??[])'));
   assert.ok(!page.includes('supabase.storage.from("fotos").createSignedUrls('));
 });

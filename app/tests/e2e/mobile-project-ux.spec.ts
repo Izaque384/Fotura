@@ -1,31 +1,41 @@
+import { mockProjectList } from "./project-list-fixture";
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 
-const listagem = fs.readFileSync("app/dashboard/projetos/page.tsx", "utf8");
 const detalhe = fs.readFileSync("app/dashboard/projetos/[id]/page.tsx", "utf8");
-const cssDaListagem = listagem.match(/const css=`([\s\S]*?)`;\s*$/)?.[1];
 const cssDoProjeto = detalhe.match(/const css=`([\s\S]*?)`;\s*$/)?.[1];
 
-test("métricas aparecem no desktop e somem somente no mobile", async ({ page }) => {
-  expect(cssDaListagem).toBeTruthy();
-  expect(listagem).toContain('className="stats"');
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><style>${cssDaListagem}</style><main class="projects-page"><section class="stats"><div class="stat">3 projetos</div><div class="stat">8 pastas</div></section></main>`);
-  await expect(page.locator(".stats")).toHaveCSS("display", "grid");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".stats")).toBeHidden();
+test("métricas compartilhadas permanecem legíveis no desktop e mobile", async ({ page }) => {
+  await mockProjectList(page);
+  await page.goto("/dashboard/projetos",{waitUntil:"domcontentloaded"});
+  for(const width of [1280,390]){
+    await page.setViewportSize({width,height:844});
+    const summary=page.getByRole("region",{name:"Resumo em números"});
+    await expect(summary).toBeVisible();
+    await expect(summary.getByText("Galerias criadas")).toBeVisible();
+    await expect(summary.getByText("1",{exact:true})).toHaveCount(3);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  }
 });
 
-test("cards fotográficos não repetem a descrição e abrem o projeto pelo cartão inteiro", () => {
-  expect(listagem).not.toContain('<p>{p.descricao||clienteNome(p.cliente_id)}</p>');
-  expect(listagem).toContain('className="project-meta"');
-  // A descrição segue disponível para busca e edição, mas não ocupa os cards.
-  expect(listagem).toContain('(p.descricao??"").toLocaleLowerCase');
-  expect(listagem).toContain('value={descricao}');
-  expect(listagem).toContain('className="project-list project-grid"');
-  expect(listagem).toContain('<Link className="project-card" href={`/dashboard/projetos/${p.id}`}');
-  expect(listagem).not.toContain('Visualização dos projetos');
-  expect(listagem).not.toContain('setProjetoDetalhes');
+test("cards fotográficos não repetem a descrição e abrem o projeto pelo cartão inteiro", async ({page}) => {
+  const {project}=await mockProjectList(page);
+  await page.goto("/dashboard/projetos",{waitUntil:"domcontentloaded"});
+  const card=page.locator(".project-card");
+  const link=card.getByRole("link",{name:"Abrir projeto Ensaio E2E"});
+  await expect(link).toHaveAttribute("href",`/dashboard/projetos/${project}`);
+  await expect(card.getByText("3 fotos finais")).toBeVisible();
+  await expect(card.getByText("Descrição pesquisável")).toHaveCount(0);
+  const search=page.getByRole("searchbox",{name:"Buscar projetos"});
+  await search.fill("Descrição pesquisável");
+  await expect(link).toBeVisible();
+  await search.fill("sem correspondência");
+  await expect(link).toHaveCount(0);
+  await search.clear();
+  await expect(link).toBeVisible();
+  await expect(card.locator("img")).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/projetos/${project}$`));
 });
 
 test("capa e visão geral do projeto cabem no mobile sem rolagem horizontal", async ({ page }) => {

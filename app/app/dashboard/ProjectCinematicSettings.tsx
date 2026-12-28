@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import { useEffect, useState } from "react";
 import type { ConfigAbertura, FotoAbertura, FotoAberturaPublica } from "../../lib/cinematic-intro";
 import ProjectCinematicIntro from "../components/ProjectCinematicIntro";
@@ -24,6 +25,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
   const publicadas = pastas.filter((p) => p.visivel && p.qtd > 0);
   const idsPublicadas = publicadas.map((p) => p.id).join("|");
   const [pasta, setPasta] = useState(publicadas[0]?.id ?? "");
+  const [visible,setVisible]=useState(90);
   const [fotos, setFotos] = useState<Preview[]>([]);
   const [cache, setCache] = useState<Record<string, Preview[]>>({});
   const [carregando, setCarregando] = useState(false);
@@ -58,7 +60,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
     setCarregando(true); setAviso("");
     void buscar(pasta).then((lista) => {
       if (ativo) {
-        setFotos(lista);
+        setVisible(90);setFotos(lista);
         setCache((prev) => ({ ...prev, [pasta]: lista }));
       }
     }).catch((e: unknown) => {
@@ -269,7 +271,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
             onChange={(e) => { const file = e.target.files?.[0]; e.currentTarget.value = ""; void enviarVideo(file); }} />
         </label>
         {value.video && <div className="fcs-video-status">
-          <span>✓ Vídeo selecionado {videoPreviewUrl ? "· prévia disponível" : ""}</span>
+          <span>{videoPreviewUrl?"✓ Vídeo selecionado · prévia disponível":"✓ Vídeo selecionado"}</span>
           <button type="button" onClick={removerVideo} disabled={enviandoVideo}>Remover vídeo</button>
         </div>}
       </div>
@@ -284,7 +286,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
 
       <label className="pw-field">Duração
         <select value={value.duracao} onChange={(e) => onChange({ ...value, duracao: Number(e.target.value) as 15 | 21 | 30 })}>
-          <option value={15}>15 segundos · tranquilo</option><option value={21}>21 segundos · recomendado</option><option value={30}>30 segundos · contemplativo</option>
+          <option value={15}>15 segundos · tranquilo</option><option value={21}>21 segundos · recomendado</option><option value={30}>30 segundos · contemplativo</option>
         </select>
         <small>De 5 a 10 segundos por cena, com transições suaves. O cliente pode voltar ou avançar a qualquer momento.</small>
       </label>
@@ -304,17 +306,18 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
         </label>
         <div className="fcs-photos" role="group" aria-label="Escolher fotografias da abertura">
           {carregando ? <p>Carregando fotografias…</p> : fotos.length
-            ? fotos.slice(0, 90).map((foto) => {
+            ? fotos.slice(0, visible).map((foto,index) => {
               const marcada = value.fotos.some((f) => f.pastaId === pasta && f.arquivo === foto.nome);
               return <button key={foto.nome} type="button" className={marcada ? "selected" : ""}
-                aria-label={`${marcada ? "Remover" : "Escolher"} foto ${foto.nome}`} aria-pressed={marcada}
+                aria-label={`${marcada ? "Remover" : "Escolher"} foto ${index+1}`} aria-pressed={marcada}
                 onClick={() => alternarFoto({ pastaId: pasta, arquivo: foto.nome })}>
-                <img src={foto.url} alt="" loading="lazy" />
+                <img src={foto.url} alt="" loading={index<6?"eager":"lazy"} fetchPriority={index<3?"high":"auto"} decoding="async" />
                 {marcada && <span aria-hidden="true">✓</span>}
               </button>;
             })
             : <p>Adicione fotografias a uma galeria publicada para escolher imagens.</p>}
         </div>
+        {!carregando&&visible<fotos.length&&<button type="button" onClick={()=>setVisible(n=>n+90)}>{`Mostrar mais fotos (${visible} de ${fotos.length})`}</button>}
       </> : <p className="pw-note">Publique uma galeria com fotografias antes de ativar a abertura.</p>}
       {value.fotos.length > 0 && <div className="fcs-selected">
         {value.fotos.map((f, i) => <button key={`${f.pastaId}/${f.arquivo}`} type="button" onClick={() => alternarFoto(f)}>
@@ -322,12 +325,12 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
         </button>)}
       </div>}
       </fieldset>
-      {enviandoVideo && <p role="status" className="pw-note">{etapaVideo} Aguarde a conclusão antes de salvar.</p>}
-      {aviso && <p role="status" className="fcs-alert">{aviso}</p>}
+      {enviandoVideo && <p role="status" className="pw-note">{`${etapaVideo} Aguarde a conclusão antes de salvar.`}</p>}
+      <ActionFeedback message={aviso} tone={aviso.startsWith("Vídeo")?"success":aviso.startsWith("Escolha")?"warning":"error"}/>
       {!enviandoVideo && value.ativo && value.fundo === "video" && !value.video && <p className="fcs-alert">Envie um vídeo antes de publicar neste modo.</p>}
       {value.ativo && !value.fotos.length && <p className="fcs-alert">Selecione ao menos uma fotografia para garantir a abertura quando o vídeo não puder tocar.</p>}
       <button type="button" className="fcs-preview" disabled={enviandoVideo || saving || !value.fotos.length || preparandoPreview} onClick={() => void verPreview()}>{preparandoPreview ? "Preparando prévia…" : "Visualizar prévia da abertura →"}</button>
-      <p className="pw-note">Para publicar, use o botão “Salvar configurações” abaixo. A abertura aparece em cada novo acesso ao link principal; o cliente pode voltar, avançar ou pular.</p>
+      <p className="pw-note">Para publicar, use o botão “Salvar alterações” abaixo. A abertura aparece em cada novo acesso ao link principal; o cliente pode voltar, avançar ou pular.</p>
     </div>
     {preview && <ProjectCinematicIntro projetoNome={nome} projetoDescricao={descricao} studioNome={null}
       config={{ ...value, ativo: true, fotos: preview.fotos, videoUrl: preview.videoUrl }} onFinish={() => setPreview(null)} preview />}
@@ -352,7 +355,7 @@ const css = `
 .fcs-photo-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px}.fcs-photo-head small{color:#777}
 .fcs-photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-height:330px;overflow:auto;padding:2px}
 .fcs-photos button{position:relative;aspect-ratio:1;border:2px solid transparent;border-radius:9px;overflow:hidden;padding:0;background:#efedf3;cursor:pointer}
-.fcs-photos button.selected{border-color:#5c4bfc}.fcs-photos button img{width:100%;height:100%;object-fit:cover}
+.fcs-photos button.selected{border-color:#5c4bfc}.fcs-photos button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fcs-photos button span{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:22px;height:22px;border-radius:100px;background:#5341df;color:#fff;font-weight:bold}
 .fcs-photos button:focus-visible,.fcs-preview:focus-visible{outline:3px solid #8676f8;outline-offset:2px}
 .fcs-photos>p{grid-column:1/-1;font-size:12px;color:#777}

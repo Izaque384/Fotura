@@ -1,8 +1,9 @@
+import {galleryResponse} from "../../../../lib/large-gallery";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { protectedPhotoUrl } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { temAcessoDownload } from "../../../../lib/gallery-download-access";
 import { registrarErro } from "../../../../lib/observability";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient();
   const { data: g, error: galleryError } = await supabase
     .from("galerias")
-    .select("id,user_id,capa,visivel,link_ate,tem_senha,etapa,prova,entrega_publicada_em,ordem_fotos,download_ativo,download_tamanho,download_pin_hash,projeto_id,watermark_ativo,watermark_texto,watermark_opacidade")
+    .select("id,user_id,capa,visivel,link_ate,tem_senha,etapa,prova,entrega_publicada_em,ordem_fotos,revisao_sequencia,sequencia_principal,sequencia_entrega,download_ativo,download_tamanho,download_pin_hash,projeto_id,watermark_ativo,watermark_texto,watermark_opacidade")
     .eq("id", galeria)
     .maybeSingle();
 
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
   if (!g || g.visivel === false) return json({ error: "Galeria não encontrada." }, 404);
   const linkAte = (g.link_ate as string | null) ?? null;
   if (dataCalendarioExpirada(linkAte)) return json({ error: "Link expirado." }, 403);
-  if (g.tem_senha && !temAcessoGaleria(req, galeria)) return json({ error: "Acesso à galeria necessário." }, 401);
+  if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return json({ error: "Acesso à galeria necessário." }, 401);
 
   const dono = g.user_id as string;
   const etapa = (g.etapa as string | null) || (g.prova ? "prova" : "entrega");
@@ -119,7 +120,7 @@ export async function GET(req: NextRequest) {
 
   type FotoListada={name:string;largura?:number;altura?:number;bytes?:number;thumbBytes?:number;mimeType?:string|null;criadoEm?:string|null};
   let lista:FotoListada[]=[];
-  const { data: catalogo, error: catalogoError } = await listarCatalogoGaleriaHibrido(supabase, dono, galeria, variante);
+  const { data: catalogo, error: catalogoError } = await listarCatalogoGaleriaHibrido(supabase, dono, galeria, variante, true);
   if (!catalogoError && Array.isArray(catalogo)) {
     lista = catalogo.map((item: {nome?:unknown;largura?:unknown;altura?:unknown;bytes?:unknown;thumb_bytes?:unknown;mime_type?:unknown;criado_em?:unknown}) => ({
       name: String(item.nome || ""),
@@ -134,12 +135,13 @@ export async function GET(req: NextRequest) {
     registrarErro("gallery.signed.catalog_fallback", req, catalogoError || new Error("catalog unavailable"), { galeria, variante });
     // R2 is authoritative; a legacy-only listing can silently hide uploaded photos.
     if (isR2ReadEnabled()) return json({ error: "Não foi possível listar a galeria." }, 503);
+    const seenPages=new Set<string>();
     let offset=0;
     while(true){
       const { data: arquivos, error: listError } = await supabase.storage.from("fotos").list(base, {
         limit: LISTA_LOTE,
         offset,
-        sortBy: { column: "created_at", order: "asc" },
+        sortBy: { column: "name", order: "asc" },
       });
       if (listError) {
         registrarErro("gallery.signed.storage_list", req, listError, { galeria });
@@ -147,12 +149,14 @@ export async function GET(req: NextRequest) {
       }
       const pagina=arquivos??[];
       lista.push(...pagina.filter((item)=>item.id!==null&&item.name!=="thumbs"&&item.name!=="entrega").map((item)=>({name:item.name,criadoEm:item.created_at??null})));
-      if(pagina.length<LISTA_LOTE)break;
-      offset+=LISTA_LOTE;
+      if(!pagina.length)break;
+      if(seenPages.has(pagina[0].name))return json({error:"Catálogo alterado. Tente novamente."},503);
+      seenPages.add(pagina[0].name);
+      offset+=pagina.length;
     }
   }
 
-  lista=ordenarFotos(lista,(g.ordem_fotos as string|null)??"upload");
+  lista=ordenarFotos(lista,(g.ordem_fotos as string|null)??"upload",variante==="principal"?g.sequencia_principal:g.sequencia_entrega);
 
   if (lista.length === 0) {
     return json({ fotos: [], capaUrl: usarHeroEstudio ? heroPresetDataUrl(heroCor, heroEstilo) : null, etapa });
@@ -163,7 +167,7 @@ export async function GET(req: NextRequest) {
   if(protection.active){
     const fotos=lista.map(f=>{const url=protectedPhotoUrl(galeria,f.name);return {nome:f.name,url,thumb:url,largura:f.largura,altura:f.altura,bytes:f.bytes,thumbBytes:f.thumbBytes,mimeType:f.mimeType};});
     const capaUrl=usarFotoHero&&capaNome?protectedPhotoUrl(galeria,capaNome):usarHeroEstudio?heroPresetDataUrl(heroCor,heroEstilo):null;
-    return json({fotos,capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true});
+    return galleryResponse("fotos",{revisaoSequencia:g.revisao_sequencia,capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true},fotos,async page=>page,req.signal);
   }
 
   const assinar = async (entrada: string[]) => {
@@ -189,14 +193,25 @@ export async function GET(req: NextRequest) {
     return { mapa, erroAssinatura };
   };
 
+  const cover=usarFotoHero&&capaNome?await assinar([base+"/thumbs/"+capaNome]):null;
+  if(cover?.erroAssinatura)return json({error:"Não foi possível assinar a capa."},503);
+  const mapa=cover?.mapa??{};
+  const fotoCapaUrl = usarFotoHero && capaNome ? (mapa[`${base}/thumbs/${capaNome}`] ?? mapa[`${base}/${capaNome}`] ?? null) : null;
+  const marcadorPreset = usarHeroEstudio ? `#fotura-hero-${heroEstilo}` : "";
+  const capaUrl = usarFotoHero && fotoCapaUrl
+    ? `${fotoCapaUrl}${marcadorPreset}`
+    : usarHeroEstudio
+      ? heroPresetDataUrl(heroCor, heroEstilo)
+      : null;
+  return galleryResponse("fotos",{revisaoSequencia:g.revisao_sequencia,capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false },lista,async(page,start)=>{
   let caminhos: string[] = [];
   if (modo === "grade") {
-    caminhos = lista.map((f) => `${base}/thumbs/${f.name}`);
-    caminhos.push(...lista.slice(0, ORIGINAIS_PREASSINADOS_GRADE).map((f) => `${base}/${f.name}`));
+    caminhos = page.map((f) => `${base}/thumbs/${f.name}`);
+    caminhos.push(...page.slice(0, Math.max(0,ORIGINAIS_PREASSINADOS_GRADE-start)).map((f) => `${base}/${f.name}`));
   } else if (modo === "originais") {
-    caminhos = lista.map((f) => `${base}/${f.name}`);
+    caminhos = page.map((f) => `${base}/${f.name}`);
   } else {
-    for (const f of lista) {
+    for (const f of page) {
       caminhos.push(`${base}/${f.name}`);
       caminhos.push(`${base}/thumbs/${f.name}`);
     }
@@ -205,11 +220,11 @@ export async function GET(req: NextRequest) {
   const assinaturaInicial = await assinar(caminhos);
   if (assinaturaInicial.erroAssinatura) {
     registrarErro("gallery.signed.sign_urls", req, assinaturaInicial.erroAssinatura, { galeria, modo });
-    return json({ error: "Não foi possível assinar os arquivos." }, 500);
+    throw assinaturaInicial.erroAssinatura;
   }
   const mapa = assinaturaInicial.mapa;
 
-  const fotos = lista.map((f) => {
+  return page.map((f) => {
     const original = mapa[`${base}/${f.name}`] ?? "";
     const thumbAssinada = mapa[`${base}/thumbs/${f.name}`] ?? "";
     if (modo === "grade") {
@@ -222,12 +237,5 @@ export async function GET(req: NextRequest) {
     return { nome: f.name, url: original, thumb: thumbAssinada || original, largura:f.largura, altura:f.altura, bytes:f.bytes, mimeType:f.mimeType };
   });
 
-  const fotoCapaUrl = usarFotoHero && capaNome ? (mapa[`${base}/thumbs/${capaNome}`] ?? mapa[`${base}/${capaNome}`] ?? null) : null;
-  const marcadorPreset = usarHeroEstudio ? `#fotura-hero-${heroEstilo}` : "";
-  const capaUrl = usarFotoHero && fotoCapaUrl
-    ? `${fotoCapaUrl}${marcadorPreset}`
-    : usarHeroEstudio
-      ? heroPresetDataUrl(heroCor, heroEstilo)
-      : null;
-  return json({ fotos, capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false });
+  },req.signal);
 }

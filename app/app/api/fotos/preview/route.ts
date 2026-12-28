@@ -3,7 +3,7 @@ import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.serve
 import { NextRequest } from "next/server";
 import sharp from "sharp";
 import { createServiceClient } from "../../../../lib/supabase-server";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
 import { uuidValido } from "../../../../lib/validation";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
  if(erroGaleria)return erro(503);
  if(!galeria||galeria.visivel===false)return erro(404);
  if(dataCalendarioExpirada(galeria.link_ate as string|null))return erro(403);
- if(galeria.tem_senha&&!temAcessoGaleria(req,galeriaId))return erro(401);
+ if(galeria.tem_senha&&!(await gallerySession(req, db, galeriaId, galeria.projeto_id)))return erro(401);
  try{
   const [variante,protection]=await Promise.all([variantePublicaDaGaleria(db,galeria),galleryWatermark(db,galeria)]);
   if(protection.active){

@@ -1,3 +1,7 @@
+import { accessVersion } from "../../../../lib/access-version.server";
+import {mapMediaBatches} from "../../../../lib/batch-in-filter";
+import {readAppearance} from "../../../../lib/gallery-appearance";
+import { readEvent } from "../../../../lib/project-event";
 import { projectShareVersion } from "../../../../lib/project-share-version";
 import { isProtectedProof, protectedPhotoUrl, readWatermark } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
@@ -40,10 +44,11 @@ export async function GET(req: NextRequest) {
   const linkAte = (p.link_ate as string | null) ?? null;
   const linkExpirado = dataCalendarioExpirada(linkAte);
   const protegida = Boolean(p.tem_senha);
-  const desbloqueada = !protegida || temAcessoProjeto(req, resolvido.id);
+  const version = protegida ? await accessVersion(supabase, resolvido.id) : null;
+  const desbloqueada = !protegida || Boolean(version && temAcessoProjeto(req, resolvido.id, version));
 
   const [{ data: perfil }, { data: assinatura }, { data: pastas }] = await Promise.all([
-    supabase.from("perfis").select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo,hero_foto_capa_ativo,stripe_recebimentos_ativo").eq("id", p.user_id).maybeSingle(),
+    supabase.from("perfis").select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo,hero_foto_capa_ativo").eq("id", p.user_id).maybeSingle(),
     supabase.from("assinaturas").select("plano_codigo,status").eq("user_id", p.user_id).maybeSingle(),
     supabase.from("galerias").select("id,slug,titulo,capa,ordem,visivel,etapa,prova,entrega_publicada_em").eq("projeto_id", resolvido.id).eq("visivel", true).order("ordem", { ascending: true }).order("criado_em", { ascending: true }),
   ]);
@@ -61,11 +66,13 @@ export async function GET(req: NextRequest) {
   let capaUrl: string | null = null;
   if (desbloqueada && !linkExpirado) {
     if (usarFotoCapaPublica && p.capa_galeria_id && p.capa_arquivo) {
+      try {
       const caminhoCapa = await caminhoCapaAtual(
         supabase, String(p.user_id), String(p.capa_galeria_id), String(p.capa_arquivo)
       );
       if (caminhoCapa && (pastas??[]).some(g=>String(g.id)===String(p.capa_galeria_id))) capaUrl = pastaProtegida(String(p.capa_galeria_id))?protectedPhotoUrl(String(p.capa_galeria_id),String(p.capa_arquivo)):await signPrivateMediaUrl(supabase, "fotos", caminhoCapa, 60 * 60);
-    } else if (usarHeroEstudio) {
+      } catch { capaUrl = null; }
+    } else if (usarHeroEstudio && !usarFotoCapaPublica) {
       capaUrl = heroPresetDataUrl(heroCor, heroEstilo);
     }
   }
@@ -75,7 +82,7 @@ export async function GET(req: NextRequest) {
   const arquivosPorGaleria = new Map<string, { nome: string; variante: "principal" | "entrega" }>();
   if (desbloqueada && !linkExpirado && (pastas?.length ?? 0) > 0) {
     try {
-      await Promise.all((pastas ?? []).map(async (galeria) => {
+      await mapMediaBatches(pastas ?? [],async (galeria) => {
         const galeriaId = String(galeria.id);
         const variante = await variantePublicaDaGaleria(supabase, {
           ...galeria, id: galeriaId,
@@ -91,7 +98,7 @@ export async function GET(req: NextRequest) {
         const capaAntiga = typeof galeria.capa === "string" ? galeria.capa : "";
         const nome = capaAntiga && nomes.includes(capaAntiga) ? capaAntiga : nomes[0];
         if (nome) arquivosPorGaleria.set(galeriaId, { nome, variante });
-      }));
+      });
     } catch {
       return baseJson({ error: "Não foi possível verificar as miniaturas publicadas." }, 503);
     }
@@ -101,7 +108,8 @@ export async function GET(req: NextRequest) {
       const base = `${p.user_id}/${galeriaId}${variante === "entrega" ? "/entrega" : ""}`;
       if(!pastaProtegida(galeriaId))caminhos.push(`${base}/thumbs/${nome}`);
     }
-    const signed = await signPrivateMediaUrls(supabase, "fotos", caminhos, 60 * 60);
+    const signed:Record<string,string>={};
+    for(let i=0;i<caminhos.length;i+=200)Object.assign(signed,await signPrivateMediaUrls(supabase,"fotos",caminhos.slice(i,i+200),3600));
     const mapa = new Map(Object.entries(signed));
     for (const [galeriaId, { nome, variante }] of arquivosPorGaleria) {
       const base = `${p.user_id}/${galeriaId}${variante === "entrega" ? "/entrega" : ""}`;
@@ -109,6 +117,9 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  if(usarFotoCapaPublica && desbloqueada && !linkExpirado && !capaUrl){
+    capaUrl=(pastas??[]).map(g=>miniaturas.get(String(g.id))).find(Boolean)??heroPresetDataUrl(heroCor,heroEstilo);
+  }
   // Nunca assinar ou revelar fotografias antes da senha e da validade do link.
   // Também não exibir arquivos de pastas que foram ocultadas após a configuração.
   const abertura = lerAbertura(p.abertura_config);
@@ -160,6 +171,9 @@ export async function GET(req: NextRequest) {
       publicRef: resolvido.publicRef,
       shareVersion: projectShareVersion(p),
       modelo: p.modelo ?? null,
+      appearance: readAppearance(p.abertura_config),
+      evento: desbloqueada && !linkExpirado ? readEvent(p.abertura_config) : null,
+      heroEstilo: usarHeroEstudio ? heroEstilo : null,
       capaUrl,
       prova: Boolean(p.prova),
       limite: Number(p.limite ?? 0),
@@ -195,9 +209,9 @@ export async function GET(req: NextRequest) {
     })) : [],
   });
 
-  if (protegida && desbloqueada) {
+  if (version && desbloqueada) {
     for (const pasta of pastas ?? []) {
-      const token = criarTokenGaleria(String(pasta.id));
+      const token = criarTokenGaleria(String(pasta.id), version);
       response.cookies.set(nomeCookieGaleria(String(pasta.id)), token.valor, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",

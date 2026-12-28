@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../../components/PanelKit";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase-client";
@@ -115,8 +116,8 @@ export default function AdminAvisosPage() {
           <div className="admin-mini-stat"><strong>{avisos.length - totalPublicados}</strong><span>Rascunhos e retirados</span></div>
         </div>
 
-        {erro && <div className="admin-error" role="alert">{erro}</div>}
-        {sucesso && <div className="admin-avisos-success" role="status">{sucesso}</div>}
+        <ActionFeedback message={erro} tone="error"/>
+        <ActionFeedback message={sucesso} tone={"success"}/>
 
         <div className="admin-avisos-columns">
           <section className="admin-panel admin-avisos-editor">
@@ -156,7 +157,7 @@ export default function AdminAvisosPage() {
             <h2>Como o usuário verá</h2>
             <p>O conteúdo é exibido como texto, sem executar links ou códigos inseridos na mensagem.</p>
             <div className={"admin-avisos-preview-card tipo-" + form.tipo}>
-              <span className="admin-avisos-tag">{TIPO_LABEL[form.tipo]} · Fotura</span>
+              <span className="admin-avisos-tag">{`${TIPO_LABEL[form.tipo]} · Fotura`}</span>
               <strong>{form.titulo.trim() || "Título do seu aviso"}</strong>
               <p>{form.mensagem.trim() || "A mensagem aparecerá neste espaço quando você começar a escrever."}</p>
             </div>
@@ -184,7 +185,7 @@ export default function AdminAvisosPage() {
                     </div>
                     <h3>{aviso.titulo}</h3>
                     <p>{aviso.mensagem}</p>
-                    <small>{aviso.ativo ? "Publicado: " : "Última publicação: "}{dataCurta(aviso.publicado_em)} · Atualizado: {dataCurta(aviso.atualizado_em)}</small>
+                    <small>{`${aviso.ativo ? "Publicado: " : "Última publicação: "}${dataCurta(aviso.publicado_em)} · Atualizado: ${dataCurta(aviso.atualizado_em)}`}</small>
                   </div>
                   <div className="admin-avisos-row-buttons">
                     <button className="admin-avisos-secondary" type="button" onClick={() => editar(aviso)} disabled={salvando}>Editar</button>

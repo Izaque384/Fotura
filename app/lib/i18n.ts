@@ -187,6 +187,25 @@ const messages: Record<string, Pair> = {
   "Sim. A assinatura é gerenciada pelo portal de cobrança e pode ser cancelada para o fim do período vigente.": { en: "Yes. Your subscription is managed through the billing portal and can be canceled for the end of the current period.", es: "Sí. La suscripción se gestiona desde el portal de facturación y puede cancelarse al final del período vigente." },
   "A entrega também faz parte da fotografia.": { en: "Delivery is part of the photography too.", es: "La entrega también forma parte de la fotografía." },
   "Apresente o trabalho, receba a escolha do cliente e continue o processo sem perder o contexto de cada foto.": { en: "Present the work, receive the client's choices, and keep moving without losing the context of each photo.", es: "Presenta el trabajo, recibe la elección del cliente y continúa el proceso sin perder el contexto de cada foto." },
+  "Projetos": { en: "Projects", es: "Proyectos" },
+  "Contatos e trabalhos do seu estúdio.": { en: "Your studio’s contacts and projects.", es: "Contactos y proyectos de tu estudio." },
+  "Acompanhe as compras de fotos extras nas galerias.": { en: "Track purchases of extra photos in your galleries.", es: "Consulta las compras de fotos adicionales en tus galerías." },
+  "Alterações em galerias, clientes e seleções.": { en: "Changes to galleries, clients and selections.", es: "Cambios en galerías, clientes y selecciones." },
+  "Consulte seu consumo e compare os planos disponíveis.": { en: "Check your usage and compare available plans.", es: "Consulta tu consumo y compara los planes disponibles." },
+  "Prepare seu Fotura": { en: "Set up Fotura", es: "Configura Fotura" },
+  "Configure seu estúdio e crie a primeira galeria.": { en: "Set up your studio and create your first gallery.", es: "Configura tu estudio y crea tu primera galería." },
+  "Personalize como sua marca aparece nas galerias.": { en: "Customize your branding in galleries.", es: "Personaliza cómo aparece tu marca en las galerías." },
+  "Gerencie seu acesso, suas notificações e seus dados.": { en: "Manage your access, notifications and data.", es: "Gestiona tu acceso, tus notificaciones y tus datos." },
+  "Encontre respostas ou envie uma mensagem à equipe do Fotura.": { en: "Find answers or message the Fotura team.", es: "Encuentra respuestas o envía un mensaje al equipo de Fotura." },
+  "Galerias do projeto": { en: "Project galleries", es: "Galerías del proyecto" },
+  "Limpar filtros": { en: "Clear filters", es: "Quitar filtros" },
+  "resultado": { en: "result", es: "resultado" },
+  "resultados": { en: "results", es: "resultados" },
+  "Seções de configurações": { en: "Settings sections", es: "Secciones de ajustes" },
+  "Ou arraste as fotos para cá": { en: "Or drag photos here", es: "O arrastra las fotos aquí" },
+  "Adicionar fotos": { en: "Add photos", es: "Añadir fotos" },
+  "Gerenciar fotos": { en: "Manage photos", es: "Gestionar fotos" },
+  "Carregando fotos…": { en: "Loading photos…", es: "Cargando fotos…" },
   "Painel": { en: "Dashboard", es: "Panel" },
   "Seleções": { en: "Selections", es: "Selecciones" },
   "Clientes": { en: "Clients", es: "Clientes" },
@@ -531,7 +550,6 @@ const messages: Record<string, Pair> = {
   "O cliente não precisa informar esses dados ao abrir a galeria. O vínculo é apenas para sua organização interna.": { en: "The client does not need to provide this information when opening the gallery. The link is only for your internal organization.", es: "El cliente no necesita proporcionar estos datos al abrir la galería. La vinculación es solo para tu organización interna." },
   "Cliente vinculado:": { en: "Linked client:", es: "Cliente vinculado:" },
   "Fotos": { en: "Photos", es: "Fotos" },
-  "JPG, PNG ou WebP · até 50 MB por foto · até 500 fotos por lote": { en: "JPG, PNG, or WebP · up to 50 MB per photo · up to 500 photos per batch", es: "JPG, PNG o WebP · hasta 50 MB por foto · hasta 500 fotos por lote" },
   "Visualizar galeria": { en: "View gallery", es: "Ver galería" },
   "Continuar para compartilhar": { en: "Continue to sharing", es: "Continuar para compartir" },
   "Algumas fotos deixaram de ser válidas. Revise a seleção antes de enviar.": { en: "Some photos are no longer valid. Review the selection before uploading.", es: "Algunas fotos dejaron de ser válidas. Revisa la selección antes de subirlas." },
@@ -726,8 +744,10 @@ export function translatePreservingWhitespace(locale: Locale, source: string) {
   const trailing = source.match(/\s*$/)?.[0] ?? "";
   const core = source.trim();
   if (!core) return source;
-  const translated = translate(locale, core);
-  return leading + translated + trailing;
+  // Metadata uses non-breaking spaces around middle dots so they cannot be isolated.
+  const hasProtectedSeparators = core.includes("\u00a0·\u00a0");
+  const translated = translate(locale, hasProtectedSeparators ? core.replaceAll("\u00a0·\u00a0", " · ") : core);
+  return leading + (hasProtectedSeparators ? translated.replaceAll(" · ", "\u00a0·\u00a0") : translated) + trailing;
 }
 
 export function hasTranslation(source: string) {

@@ -15,6 +15,8 @@ test("cliente seleciona, comenta e finaliza uma prova", async ({ page }) => {
           titulo: "Ensaio E2E",
           capa: null,
           prova: true,
+          etapa: "prova",
+          entregaPublicadaEm: null,
           limite: 2,
           prazo: null,
           linkAte: null,
@@ -52,33 +54,43 @@ test("cliente seleciona, comenta e finaliza uma prova", async ({ page }) => {
     });
   });
 
+  await page.route("**/api/fotos/preview?**", route => {
+    const name=new URL(route.request().url()).searchParams.get("arquivo");
+    return route.fulfill({contentType:"image/svg+xml",body:decodeURIComponent(foto(name||"Foto").split(",")[1])});
+  });
+  await page.route("**/api/analytics/event", route=>route.fulfill({json:{ok:true}}));
+
   await page.route("**/api/galeria/selecao", async (route) => {
     const body = route.request().postDataJSON() as { fotos: string[]; finalizada: boolean; comentarios: Record<string, string> };
     salvamentos.push(body);
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
   });
 
-  await page.goto("/g/00000000-0000-4000-8000-000000000001");
+  await page.goto("/g/00000000-0000-4000-8000-000000000001", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Ensaio E2E" })).toBeVisible();
   await expect(page.getByText("2 fotos")).toBeVisible();
-  await expect(page.locator(".gc-grid-col")).toHaveCount(4);
+  await expect(page.locator(".gc-grid .gc-card")).toHaveCount(2);
   await expect(page.locator(".gc-grid-img").first()).toHaveAttribute("loading", "eager");
 
   const cards = page.locator(".gc-card");
-  await cards.nth(0).getByRole("button", { name: "Selecionar" }).click();
-  await expect(page.getByText("1 / 2 selecionada")).toBeVisible();
+  await cards.nth(0).getByRole("button", { name: "Selecionar foto 01", exact: true }).click();
+  await expect(page.getByText("1 de 2 incluídas")).toBeVisible();
 
   await cards.nth(0).locator("img").click();
-  await page.getByPlaceholder("Comente nesta foto…").fill("Minha favorita");
-  await page.getByRole("button", { name: "Enviar" }).click();
+  await page.getByRole("button",{name:"Comentar"}).click();
+  await page.getByLabel("Comentário da foto").fill("Minha favorita");
+  await page.getByRole("button", { name: "Concluir comentário" }).click();
+  await expect(page.getByRole("button",{name:"Editar comentário"})).toBeVisible();
+  await page.getByRole("button",{name:"Fechar foto"}).click();
   await expect(page.locator(".gc-lightbox")).toHaveCount(0);
 
-  await cards.nth(1).getByRole("button", { name: "Selecionar" }).click();
-  await expect(page.getByText("2 / 2 selecionadas")).toBeVisible();
+  await cards.nth(1).getByRole("button", { name: "Selecionar foto 02", exact: true }).click();
+  await expect(page.getByText("2 de 2 incluídas")).toBeVisible();
 
-  await page.locator(".gc-bar").getByRole("button", { name: "Finalizar seleção" }).click();
-  const confirmacao = page.locator(".gc-confirm-card");
-  await expect(confirmacao.getByRole("heading", { name: "Finalizar seleção?" })).toBeVisible();
+  await page.getByRole("button", { name: "Revisar seleção" }).click();
+  const confirmacao = page.getByRole("dialog",{name:"Revise sua seleção"});
+  await expect(confirmacao.getByText("Minha favorita")).toBeVisible();
+  await expect(confirmacao.getByRole("heading", { name: "Revise sua seleção" })).toBeVisible();
   await confirmacao.getByRole("button", { name: "Finalizar seleção" }).click();
 
   await expect(page.getByText("Seleção enviada — 2 fotos")).toBeVisible();
@@ -124,7 +136,7 @@ test("galeria com entrega publicada não mostra seleção nem comentários, mesm
 
   await expect(page.getByText("2 fotos")).toBeVisible();
   await expect(page.locator(".gc-grid-img")).toHaveCount(2);
-  await expect(page.locator(".gc-select")).toHaveCount(0);
+  await expect(page.locator(".gc-card [aria-pressed]")).toHaveCount(0);
   await expect(page.locator(".gc-card.sel")).toHaveCount(0);
   await expect(page.locator(".gc-comment")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Finalizar seleção" })).toHaveCount(0);
@@ -134,8 +146,8 @@ test("galeria com entrega publicada não mostra seleção nem comentários, mesm
   await page.locator(".gc-grid-img").first().click();
   await expect(page.locator(".gc-lightbox")).toBeVisible();
   await expect(page.getByRole("button", { name: "Baixar foto original" })).toBeVisible();
-  await expect(page.locator(".gc-com")).toHaveCount(0);
-  await expect(page.getByPlaceholder("Comente nesta foto…")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Comentar"})).toHaveCount(0);
+  await expect(page.getByLabel("Comentário da foto")).toHaveCount(0);
   await expect.poll(() => selectionRequests.length).toBe(0);
 });
 
@@ -151,7 +163,7 @@ test("API de entrega nunca reabre prova nem expõe seleção anterior", () => {
   expect(workspace).toContain('const { prova: provaAtualizada, ...camposCompartilhados } = atualizarPastas');
 });
 
-test("guia de seleção tem dois passos e bolinha perfeitamente circular no celular", async ({ page }) => {
+test("guia de seleção tem dois passos e coração em botão circular no celular", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/galeria/publica**", route => route.fulfill({
     status: 200, contentType: "application/json",
@@ -187,7 +199,7 @@ test("guia de seleção tem dois passos e bolinha perfeitamente circular no celu
   await expect(page.getByRole("button", { name: "Abrir guia de seleção em duas etapas" })).toHaveCount(0);
   await expect(page.locator(".gc-hint")).toHaveCount(0);
 
-  const check = page.locator(".gc-select").first();
+  const check = page.locator(".gc-card [aria-pressed]").first();
   const rect = await check.boundingBox();
   expect(rect).not.toBeNull();
   expect(Math.abs(rect!.width - rect!.height)).toBeLessThan(1);
@@ -195,7 +207,7 @@ test("guia de seleção tem dois passos e bolinha perfeitamente circular no celu
 
   // Navigate through the stable gallery ID: a publicRef rewrite in this mock has no resolver.
   await page.goto("/g/00000000-0000-4000-8000-000000000001");
-  await expect(page.locator(".gc-select").first()).toBeVisible();
+  await expect(page.locator(".gc-card [aria-pressed]").first()).toBeVisible();
   await expect(guide).toHaveCount(0);
 });
 
@@ -468,15 +480,27 @@ test("senha incorreta não libera a galeria e senha correta libera", async ({ pa
   });
 
   await page.goto("/g/00000000-0000-4000-8000-000000000003");
-  await expect(page.getByRole("heading", { name: "Galeria protegida" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Galeria protegida E2E", exact:true })).toBeVisible();
 
-  const senha = page.getByPlaceholder("Senha");
+  await expect(page.getByText("Estúdio Teste",{exact:true})).toBeVisible();
+  const senha = page.getByLabel("Senha",{exact:true});
+  await expect(senha).toHaveAttribute("type","password");
+  await page.getByRole("button",{name:"Mostrar senha"}).click();
+  await expect(senha).toHaveAttribute("type","text");
+  await page.getByRole("button",{name:"Ocultar senha"}).click();
+  await expect(senha).toHaveAttribute("type","password");
+  await expect(page.locator(".ft-access h1")).toHaveCSS("font-family",/Georgia/);
+  await senha.focus();
+  await expect(senha).toHaveCSS("outline-style","none");
+  await expect(page.locator(".ft-password")).toHaveCSS("outline-style","solid");
   await senha.fill("errada");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByText("Senha incorreta. Tente novamente.")).toBeVisible();
+  await expect(page.locator("form").getByRole("alert")).toContainText("Senha incorreta. Tente novamente.");
+  await expect(senha).toHaveAttribute("aria-invalid","true");
 
   await senha.fill("correta123");
   await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(senha).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Galeria protegida E2E" })).toBeVisible();
   await expect(page.getByText("1 foto")).toBeVisible();
 });
@@ -599,7 +623,7 @@ test("download protegido pede PIN e retoma após validação", async ({ page }) 
 test("watermark endpoint rejeita token inválido sem tocar no Storage", async ({ request }) => {
   const response = await request.get("/api/fotos/watermark?token=bad");
   expect(response.status()).toBe(401);
-  await expect(response.json()).resolves.toMatchObject({ error: "Prévia inválida ou expirada." });
+  await expect(response.json()).resolves.toMatchObject({ error: "Prévia inválida." });
 });
 
 
@@ -651,9 +675,9 @@ for (const width of [390, 1440]) {
     await page.route("**/api/analytics/event", route => route.fulfill({ status: 200, body: "{}" }));
     await page.goto(`/p/casamento?pasta=${pastaId}`);
     await expect(page.locator(".gc-album-logo img")).toBeVisible({timeout:15000});
-    await expect(page.locator(".gc-hero img")).toHaveCount(0);
+    await expect(page.locator(".ft-cover img")).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Trocar galeria" })).toHaveValue(pastaId);
-    await expect(page.locator(".pph-bg")).toHaveAttribute("style", /Projeto/);
+    await expect(page.locator(".ft-cover-bg")).toHaveAttribute("style", /Projeto/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: `/tmp/fotura-cover-strip-${width}.png`, fullPage: false });
   });
@@ -755,7 +779,7 @@ test("tutorial do projeto ensina apenas seletor e download em lote", async ({ pa
   await expect(tutorial).toHaveCount(0);
 });
 
-test("masonry mantém todas as colunas ocupadas quando há fotos suficientes", async ({ page }) => {
+test("grade mantém todas as fotos na ordem, sem células vazias, inclusive na última linha", async ({ page }) => {
   await page.route("**/api/galeria/publica**", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({
@@ -771,7 +795,7 @@ test("masonry mantém todas as colunas ocupadas quando há fotos suficientes", a
   await page.route("**/api/fotos/signed**", route => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({
-      fotos: Array.from({ length: 8 }, (_, i) => ({
+      fotos: Array.from({ length: 9 }, (_, i) => ({
         nome: `foto-${i}.jpg`, url: foto(`Foto ${i}`), thumb: foto(`Foto ${i}`),
         largura: i % 3 === 0 ? 800 : 1200, altura: i % 3 === 0 ? 1200 : 800,
       })),
@@ -781,8 +805,11 @@ test("masonry mantém todas as colunas ocupadas quando há fotos suficientes", a
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/g/66666666-6666-4666-8666-666666666666");
-  await expect(page.locator(".gc-grid-col")).toHaveCount(4);
-  for (let i = 0; i < 4; i++) await expect(page.locator(".gc-grid-col").nth(i).locator(".gc-card")).not.toHaveCount(0);
+  const cards=page.locator(".gc-grid .gc-card");
+  await expect(cards).toHaveCount(9);
+  await expect(page.locator(".gc-row")).toHaveCount(3);
+  await expect(page.locator(".gc-row").last().locator(".gc-card")).toHaveCount(1);
+  for(let i=0;i<9;i++) await expect(cards.nth(i).getByRole("button",{name:`Ampliar foto ${String(i+1).padStart(2,"0")}`})).toBeVisible();
 });
 
 

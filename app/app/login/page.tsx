@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -22,10 +23,28 @@ export default function LoginPage() {
   const [senha, setSenha] = useState("");
   const [senhaVisivel, setSenhaVisivel] = useState(false);
   const [modo, setModo] = useState<"login" | "cadastro">("login");
-  const [mensagem, setMensagem] = useState("");
+  const [feedback, atualizarFeedback] = useState({mensagem:"", id:0});
+  const {mensagem}=feedback;
+  function setMensagem(mensagem:string){atualizarFeedback(prev=>({mensagem,id:prev.id+1}))}
   const [carregando, setCarregando] = useState(false);
   const [aceitouTermos, setAceitouTermos] = useState(false);
   const supabase = createClient();
+  const [pendente, setPendente] = useState("");
+  async function reenviar() {
+    if (!pendente || carregando) return;
+    setCarregando(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup", email: pendente,
+        options: { emailRedirectTo: `${ORIGEM_PRODUCAO}${withLocalePath("/login?confirmado=1", locale)}` },
+      });
+      if (error) throw error;
+      setMensagem("Confirmação reenviada. Confira também a pasta de spam.");
+      setPendente("");
+    } catch {
+      setMensagem("Erro: Não foi possível reenviar agora. Aguarde e tente novamente.");
+    } finally { setCarregando(false); }
+  }
 
   useEffect(() => {
     if (searchParams.get("encerrada") === "1") {
@@ -85,7 +104,14 @@ export default function LoginPage() {
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({ email: emailNormalizado, password: senha });
       if (error || !data.user) {
-        setMensagem("Erro: E-mail ou senha inválidos.");
+        if (error?.code === "email_not_confirmed") {
+          setPendente(emailNormalizado);
+          setMensagem("Conta ainda não confirmada. Verifique seu e-mail para ativar a conta.");
+        } else {
+          setPendente("");
+          setMensagem(error?.code === "invalid_credentials" || error?.message === "Invalid login credentials"
+            ? "Erro: E-mail ou senha inválidos." : "Erro: Não foi possível entrar agora. Tente novamente em instantes.");
+        }
       } else {
         const token=data.session?.access_token;
         if(token){
@@ -138,7 +164,7 @@ export default function LoginPage() {
   const authCopy = AUTH_COPY[locale === "en" ? "en" : locale === "es" ? "es" : "pt"];
 
   return (
-    <AuthFrame
+    <AuthFrame editorial
       eyebrow={modo === "login" ? authCopy.loginKicker : authCopy.signupKicker}
       title={modo === "login" ? authCopy.loginTitle : authCopy.signupTitle}
       singleLineTitle={modo === "cadastro"}
@@ -149,7 +175,7 @@ export default function LoginPage() {
             <input
               id="login-email" name="email" className="ft-auth-input ft-auth-email"
               type="email" autoComplete="email" inputMode="email" value={email}
-              onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com"
+              onChange={(event) => {setEmail(event.target.value);setPendente("");setMensagem("")}} placeholder="seu@email.com"
               aria-invalid={mensagemErro && !email.trim() ? true : undefined}
               required
             />
@@ -210,17 +236,14 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {mensagem && (
-            <p role={mensagemErro ? "alert" : "status"} aria-live={mensagemErro ? "assertive" : "polite"} className={mensagemErro ? "ft-auth-message error" : "ft-auth-message"}>
-              {t(mensagem)}
-            </p>
-          )}
+          {pendente && modo === "login" && <button type="button" disabled={carregando} className="ft-auth-link" onClick={reenviar}>Reenviar confirmação</button>}
+          <ActionFeedback key={feedback.id} message={mensagem?t(mensagem):""} tone={mensagemErro?"error":pendente?"warning":"success"}/>
 
           <p className="ft-auth-switch">
             <span>{modo === "login" ? t("Não tem conta?") : t("Já tem conta?")}</span>
             <button
               type="button"
-              onClick={() => { setModo(modo === "login" ? "cadastro" : "login"); setMensagem(""); setSenha(""); setSenhaVisivel(false); }}
+              onClick={() => { setPendente(""); setModo(modo === "login" ? "cadastro" : "login"); setMensagem(""); setSenha(""); setSenhaVisivel(false); }}
             >
               {modo === "login" ? t("Cadastre-se") : t("Fazer login")}
             </button>

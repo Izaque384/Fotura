@@ -41,10 +41,12 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
   test("Projetos têm somente grade, cartão inteiro clicável e nenhuma preferência antiga",()=>{
     expect(projectPage).toContain('className="project-list project-grid"');
     expect(projectPage).toContain('import Link from "next/link"');
-    expect(projectPage).toContain('<Link className="project-card" href={`/dashboard/projetos/${p.id}`}');
+    expect(projectPage).toContain('<Link className="project-open" href={`/dashboard/projetos/${p.id}`}');
     expect(projectPage).toContain('aria-label={`Abrir projeto ${p.nome}`}');
-    expect(projectPage).toContain('p.capaUrl?<img src={p.capaUrl}');
-    expect(projectPage).toContain('loading="lazy" decoding="async"');
+    expect(projectPage).toContain('<ProjectCover project={p} index={index}/>');
+    expect(projectPage).toContain("project.capaUrl,...(project.reservas??[])");
+    expect(projectPage).toContain('loading={index<6?"eager":"lazy"}');
+    expect(projectPage).toContain('decoding="async"');
     expect(projectPage).not.toContain('role="group" aria-label="Visualização dos projetos"');
     expect(projectPage).not.toContain('mudarModo(');
     expect(projectPage).not.toContain('fotura-projetos-modo');
@@ -72,28 +74,32 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
     expect(workspace).toContain('p.prova?"Seleção de fotos":"Entrega direta"');
     expect(workspace).toContain('dados.pastas.map((x,i)=>');
     expect(workspace).toContain('data(x.criado_em)');
-    expect(workspace).toContain('onClick={irParaGalerias}');
+    expect(workspace).toContain('valor==="pastas"');
+    expect(workspace).toContain('"pw-gallery-section")?.scrollIntoView()');
+    expect(workspace).toContain('!galeriaUnica&&<section id="pw-gallery-section"');
+    expect(workspace).toContain('id={galeriaUnica?"pw-gallery-section":undefined}');
+    expect(workspace).toContain('setGerenciadorPasta(galeriaPrincipal.id)');
     expect(workspace).toContain('import "../../project-info-section.css"');
     expect(workspaceCss).toContain(".pw-project-info-layout");
   });
 
   test("home do projeto prioriza galerias e não duplica a lista dentro dos detalhes",()=>{
-    expect(workspace).toContain('aria-label="Resumo em números"');
+    expect(workspace).toContain("<Metrics>");
     expect(workspace).toContain('pw-project-info-title">Detalhes do projeto');
     expect(workspace).not.toContain('pw-project-info-gallery-list');
     expect(workspace.indexOf('id="pw-gallery-section"')).toBeLessThan(workspace.indexOf('className="pw-project-info pw-overview-card"'));
-    expect(workspace).toContain('data(galeriaPrincipal.criado_em)');
+    expect(workspace).toContain('data(p.criado_em)');
     expect(workspace).toContain('data(x.criado_em)');
     expect(workspaceCss).toContain('grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)');
   });
 
-  test("ícones com gradientes continuam usando os números reais",()=>{
-    expect(projectPage).toContain('<InternalMetricIcon name="projects"/>');
-    expect(projectPage).toContain('<InternalMetricIcon name="folders"/>');
-    expect(projectPage).toContain('<InternalMetricIcon name="photos"/>');
-    expect(clientsPage).toContain('<InternalMetricIcon name="clients"/>');
-    expect(salesPage).toContain('<InternalMetricIcon name="revenue"/>');
-    expect(salesPage).toContain('<InternalMetricIcon name="pending"/>');
+  test("métricas compartilhadas continuam usando os números reais",()=>{
+    expect(projectPage).toContain('<Metric value={projetos.length} label="Projetos"/>');
+    expect(projectPage).toContain('<Metric value={comPastas} label="Projetos com galerias"/>');
+    expect(projectPage).toContain('<Metric value={totalPastas} label="Galerias criadas"/>');
+    expect(clientsPage).toContain('<Metric value={clientes.length} label="Clientes cadastrados"/>');
+    expect(salesPage).toContain('<Metric value={dinheiro(receita)} label="Volume bruto pago"/>');
+    expect(salesPage).toContain('<Metric value={pendentes} label="Pagamentos pendentes"/>');
     expect(salesPage).toContain('dinheiro(receita)');
     expect(clientsPage).toContain('clientes.length');
     expect(layout).toContain('import "./internal-visual-system.css"');
@@ -153,17 +159,24 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
     await expect.poll(deslocamento).toBe(0);
   });
 
-  test("quatro cartões do dashboard recebem gradientes cromáticos distintos",async({page})=>{
-    await page.setContent(`<style>${premiumCss}</style>
+  test("painel prioriza capas e recoloca ações abaixo delas no celular",async({page})=>{
+    await page.setContent(documentWithStyles(`
       <main class="dash mf-shift ft-overview-premium">
-        <section class="charts"><div class="card">Evolução</div><div class="card">Distribuição</div></section>
-        <section class="lists"><div class="card">Seleções</div><div class="card">Recentes</div></section>
-      </main>`);
-    const cards=page.locator(".charts>.card, .lists>.card");
-    await expect(cards).toHaveCount(4);
-    const fundos=await cards.evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
-    expect(fundos.every(fundo=>fundo.includes("linear-gradient"))).toBe(true);
-    expect(new Set(fundos).size).toBe(4);
+        <div class="ft-studio"><div class="studio-grid">
+          <div class="studio-projects"><span class="studio-photo"></span><span class="studio-photo"></span></div>
+          <aside class="studio-side">Próximas ações</aside>
+          <section class="overview-section">Panorama</section>
+        </div></div>
+      </main>`,premiumCss));
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({width,height:900});
+      const cover=await page.locator(".studio-photo").first().boundingBox();
+      const side=await page.locator(".studio-side").boundingBox();
+      expect(cover!.width).toBeGreaterThan(120);
+      if(width===1440) expect(side!.x).toBeGreaterThan(cover!.x+cover!.width);
+      else expect(side!.y).toBeGreaterThan(cover!.y+cover!.height);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
   });
 
   test("layout responsivo do novo painel informativo preserva conteúdo",async({page})=>{

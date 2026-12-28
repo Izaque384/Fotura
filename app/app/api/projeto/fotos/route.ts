@@ -1,3 +1,5 @@
+import {variantePublicaDaGaleria, type VariantePublica} from "../../../../lib/public-gallery-media-variant";
+import {ordenarFotos} from "../../../../lib/gallery-photo-order";
 import {NextRequest,NextResponse} from "next/server";
 import {createServiceClient} from "../../../../lib/supabase-server";
 import {requisicaoMesmoOrigin} from "../../../../lib/request-security";
@@ -16,28 +18,35 @@ async function session(req:NextRequest){
 }
 function nomeValido(x:unknown):x is string{return typeof x==="string"&&x.length>0&&x.length<=300&&!/[\\/\u0000-\u001f\u007f]/.test(x)&&x!=="."&&x!==".." }
 async function pastaDoProjeto(db:ReturnType<typeof createServiceClient>,uid:string,projeto:string,pasta:string){
- const {data}=await db.from("galerias").select("id,projeto_id,user_id,etapa,prova,capa,visivel").eq("id",pasta).eq("projeto_id",projeto).eq("user_id",uid).maybeSingle();
+ const {data}=await db.from("galerias").select("id,projeto_id,user_id,etapa,prova,capa,visivel,entrega_publicada_em,ordem_fotos,sequencia_principal,sequencia_entrega").eq("id",pasta).eq("projeto_id",projeto).eq("user_id",uid).maybeSingle();
  return data;
 }
-async function nomesNaPasta(db:ReturnType<typeof createServiceClient>,uid:string,id:string){
- const {data,error}=await listarCatalogoGaleriaHibrido(db,uid,id,"principal");
+async function nomesNaPasta(db:ReturnType<typeof createServiceClient>,uid:string,id:string,variante:VariantePublica="principal"){
+ const {data,error}=await listarCatalogoGaleriaHibrido(db,uid,id,variante);
  if(error||!data)throw error||new Error("Não foi possível listar os arquivos da galeria.");
  return new Set(data.map(x=>x.nome).filter(nomeValido));
 }
 export async function GET(req:NextRequest){
  const user=await session(req);if(!user)return json({error:"Não autorizado."},401);
  const projeto=req.nextUrl.searchParams.get("projeto")??"",pasta=req.nextUrl.searchParams.get("pasta")??"";
- const offset=Math.max(0,Math.min(3000,Number(req.nextUrl.searchParams.get("offset")??"0")||0));
+ const offset=Number(req.nextUrl.searchParams.get("offset")??0);
+ if(!Number.isSafeInteger(offset)||offset<0)return json({error:"Posição inválida."},400);
  if(!uuidValido(projeto)||!uuidValido(pasta))return json({error:"Parâmetros inválidos."},400);
  const db=createServiceClient();const source=await pastaDoProjeto(db,user.id,projeto,pasta);
  if(!source)return json({error:"Galeria não encontrada."},404);
- const {data:catalogo,error}=await listarCatalogoGaleriaHibrido(db,user.id,pasta,"principal");
+ // Uploads append to the principal catalog. Do not sign previews for a count.
+ const uploadCount=req.nextUrl.searchParams.get("totalEnvio")==="1";
+ const variante=uploadCount?"principal":await variantePublicaDaGaleria(db,source).catch(()=>null);
+ if(!variante)return json({error:"Não foi possível verificar a entrega publicada."},503);
+ const {data:catalogo,error}=await listarCatalogoGaleriaHibrido(db,user.id,pasta,variante);
  if(error||!catalogo)return json({error:"Não foi possível listar as fotos."},500);
- const todos=catalogo.map(x=>x.nome).filter(nomeValido).sort((a,b)=>a.localeCompare(b));
- const nomes=todos.slice(offset,offset+120);
- const urls=await signPrivateMediaUrls(db,"fotos",nomes.map(n=>`${user.id}/${pasta}/thumbs/${n}`),3600);
+ if(uploadCount)return json({total:catalogo.length});
+ const todos=ordenarFotos(catalogo.map(x=>({name:x.nome,criadoEm:x.criado_em})),source.ordem_fotos,variante==="principal"?source.sequencia_principal:source.sequencia_entrega);
+ const base= user.id+"/"+pasta+(variante==="entrega"?"/entrega":"");
+ const nomes=todos.slice(offset,offset+120).map(x=>x.name);
+ const urls=await signPrivateMediaUrls(db,"fotos",nomes.map(n=>`${base}/thumbs/${n}`),3600);
  const previews=new Map(Object.entries(urls).map(([key,url])=>[key.split("/").at(-1),url]));
- return json({fotos:nomes.map(nome=>({nome,thumb:previews.get(nome)??null})),hasMore:todos.length>offset+120,proximoOffset:offset+nomes.length,capa:source.capa,etapa:source.etapa});
+ return json({total:todos.length,fotos:nomes.map(nome=>({nome,thumb:previews.get(nome)??null})),hasMore:todos.length>offset+120,proximoOffset:offset+nomes.length,capa:source.capa,etapa:source.etapa});
 }
 export async function POST(req:NextRequest){
  if(!requisicaoMesmoOrigin(req))return json({error:"Origem inválida."},403);
@@ -49,9 +58,16 @@ export async function POST(req:NextRequest){
  if(!origem)return json({error:"Galeria não encontrada."},404);
  if(b.acao==="capa"){
   if(!nomeValido(b.foto))return json({error:"Foto inválida."},400);
-  const existentes=await nomesNaPasta(db,user.id,b.pasta);
+  const variante=await variantePublicaDaGaleria(db,origem).catch(()=>null);
+  if(!variante)return json({error:"Não foi possível verificar a entrega publicada."},503);
+  const existentes=await nomesNaPasta(db,user.id,b.pasta,variante);
   if(!existentes.has(b.foto))return json({error:"A foto não pertence a esta galeria."},404);
   const {error}=await db.from("galerias").update({capa:b.foto}).eq("id",b.pasta).eq("projeto_id",b.projeto).eq("user_id",user.id);
+  if(!error){
+    const sync=await db.from("galeria_projetos").update({capa_galeria_id:b.pasta,capa_arquivo:b.foto})
+      .eq("user_id",user.id).eq("id",b.projeto).in("modelo",["ensaio","entrega"]);
+    if(sync.error)return json({error:"Capa da galeria salva. Não foi possível atualizar a capa do projeto."},500);
+  }
   return error?json({error:"Não foi possível definir a capa."},500):json({ok:true});
  }
  if(b.acao!=="mover")return json({error:"Operação não reconhecida."},400);
@@ -81,7 +97,7 @@ export async function POST(req:NextRequest){
   },409);
  }
  const thumbNames=new Set<string>();
- for(let offset=0;offset<4000;offset+=100){const r=await db.storage.from("fotos").list(`${user.id}/${origem.id}/thumbs`,{limit:100,offset});if(r.error)return json({error:"Não foi possível verificar as miniaturas."},500);for(const x of r.data??[])if(x.id!==null)thumbNames.add(x.name);if((r.data??[]).length<100)break}
+ for(let offset=0;;offset+=100){const r=await db.storage.from("fotos").list(`${user.id}/${origem.id}/thumbs`,{limit:100,offset});if(r.error)return json({error:"Não foi possível verificar as miniaturas."},500);for(const x of r.data??[])if(x.id!==null)thumbNames.add(x.name);if((r.data??[]).length<100)break}
  const movidas:string[]=[];
  for(const nome of b.fotos){
   const de=`${user.id}/${origem.id}/${nome}`,para=`${user.id}/${dest.id}/${nome}`;
@@ -105,4 +121,41 @@ export async function POST(req:NextRequest){
  }
  await db.from("galeria_projetos").update({atualizado_em:new Date().toISOString()}).eq("id",b.projeto).eq("user_id",user.id);
  return json({ok:true,movidas});
+}
+
+// Save identifiers only. Never use a stored sequence to grant access to media.
+export async function PATCH(req:NextRequest){
+ if(!requisicaoMesmoOrigin(req))return json({error:"Origem inválida."},403);
+ const user=await session(req);
+ if(!user)return json({error:"Não autorizado."},401);
+ if(!await consumirRateLimit(req,"project_write",user.id,600,120))return json({error:"Aguarde antes de reordenar."},429);
+ const b=await req.json().catch(()=>null);
+ if(!b||!uuidValido(b.pasta))return json({error:"Galeria inválida."},400);
+ const db=createServiceClient();
+ const {data:g,error}=await db.from("galerias")
+   .select("id,user_id,etapa,prova,entrega_publicada_em,ordem_fotos,sequencia_principal,sequencia_entrega,revisao_sequencia")
+   .eq("id",b.pasta).eq("user_id",user.id).maybeSingle();
+ if(error||!g)return json({error:"Galeria indisponível."},404);
+ const mover=b.acao==="moverFoto";
+ const variante=mover?await variantePublicaDaGaleria(db,g):b.variante;
+ if(variante!=="principal"&&variante!=="entrega")return json({error:"Etapa inválida."},400);
+ const campo=variante==="principal"?"sequencia_principal":"sequencia_entrega";
+ const catalogo=await listarCatalogoGaleriaHibrido(db,user.id,g.id,variante);
+ if(catalogo.error||!catalogo.data)return json({error:"Catálogo indisponível."},503);
+ let nomes=ordenarFotos(catalogo.data.map(f=>({name:f.nome,criadoEm:f.criado_em})),mover?g.ordem_fotos:"upload",g[campo]).map(f=>f.name);
+ if(mover){
+   const de=nomes.indexOf(b.foto),para=nomes.indexOf(b.alvo);
+   if(de<0||para<0)return json({error:"A galeria mudou. Atualize a lista."},409);
+   nomes.splice(para,0,...nomes.splice(de,1));
+ }else{
+   if(b.acao!=="lote"||!Array.isArray(b.fotos)||!b.fotos.length)return json({error:"Lote inválido."},400);
+   const disponiveis=new Set(nomes), lote=new Set<string>(b.fotos);
+   if(!b.fotos.every((f:unknown)=>typeof f==="string"&&disponiveis.has(f)))return json({error:"Lote incompleto."},409);
+   nomes=[...nomes.filter(n=>!lote.has(n)),...lote];
+ }
+ const gravado=await db.from("galerias").update({
+   [campo]:nomes,revisao_sequencia:g.revisao_sequencia+1,...(mover?{ordem_fotos:"upload"}:{})
+ }).eq("id",g.id).eq("user_id",user.id).eq("revisao_sequencia",g.revisao_sequencia).select("id").maybeSingle();
+ if(gravado.error||!gravado.data)return json({error:"Não foi possível salvar a ordem. Atualize a lista."},409);
+ return json({ok:true});
 }

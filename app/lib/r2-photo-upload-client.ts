@@ -41,7 +41,9 @@ export async function r2PilotAvailable(): Promise<boolean> {
   return true;
 }
 
-async function callR2Api(token: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+type Access = string | (()=>Promise<string>);
+async function callR2Api(access: Access, body: Record<string, unknown>, attempt=0): Promise<Record<string, unknown>> {
+  const token=typeof access==="string"?access:await access();
   const response = await fetch("/api/fotos/r2", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
@@ -49,6 +51,12 @@ async function callR2Api(token: string, body: Record<string, unknown>): Promise<
     body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+  // Only retry an explicit refusal before any operation was performed.
+  if(response.status===429 && result.code==="UPLOAD_RATE_LIMIT" && attempt<12){
+    await new Promise(resolve=>setTimeout(resolve,55000+Math.random()*5000));
+    return callR2Api(access,body,attempt+1);
+  }
+  if(response.status===401)throw new Error("Sessão expirada");
   if (!response.ok) throw new Error(
     typeof result.error === "string" ? result.error : "Falha na comunicação com o armazenamento."
   );
@@ -128,7 +136,7 @@ function removeSession(key: string) {
 }
 
 async function uploadMultipart(
-  token: string,
+  token: Access,
   arquivo: File,
   ticket: string,
   status: MultipartStatus,
@@ -178,8 +186,12 @@ async function uploadMultipart(
   onProgress(arquivo.size);
 }
 
+// A lost confirmation reply is not evidence of a failed PUT. Keep the
+// ticket for the same File instance until its registration is acknowledged.
+const awaitingConfirmation = new WeakMap<File,{key:string;ticket:string;nome:string}>();
+
 export async function enviarFotoR2Piloto(options: {
-  token: string;
+  token: Access;
   galeria: string;
   variante: Variant;
   arquivo: File;
@@ -196,6 +208,15 @@ export async function enviarFotoR2Piloto(options: {
 
   const multipart = arquivo.size > PART_BYTES;
   const key = sessionKey(galeria, variante, arquivo);
+  const pending = awaitingConfirmation.get(arquivo);
+  if (pending?.key === key) {
+    const result = await callR2Api(token, { acao:"confirmar",ticket:pending.ticket,largura,altura });
+    if(result.ok!==true || result.nome!==pending.nome)throw new Error("Confirmação de integridade R2 inválida.");
+    awaitingConfirmation.delete(arquivo);
+    removeSession(key);
+    progresso(arquivo.size);
+    return {nome:pending.nome};
+  }
   let persisted = multipart ? readSession(key, arquivo, thumb) : null;
   let prepared: Prepared | null = null;
 
@@ -253,6 +274,7 @@ export async function enviarFotoR2Piloto(options: {
     }
 
     bothUploaded = true;
+    awaitingConfirmation.set(arquivo,{key,ticket,nome});
     const confirmPayload = { acao: "confirmar", ticket, largura, altura };
     let result: Record<string, unknown>;
     try {
@@ -269,6 +291,7 @@ export async function enviarFotoR2Piloto(options: {
       throw new Error("Confirmação de integridade R2 inválida.");
     }
     confirmed = true;
+    awaitingConfirmation.delete(arquivo);
     removeSession(key);
     return { nome };
   } finally {

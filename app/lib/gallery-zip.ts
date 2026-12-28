@@ -1,4 +1,5 @@
 // STORE (no recompression), UTF-8 names and ZIP64 directory support.
+import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 
 export const ZIP_MAX_ENTRY_BYTES = 512 * 1024 * 1024;
@@ -21,7 +22,7 @@ const CRC_TABLE = Uint32Array.from({length:256},(_,i)=>{
   let c=i;for(let j=0;j<8;j++) c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);return c>>>0;
 });
 function updateCrc(crc:number, bytes:Uint8Array) {
-  for(const byte of bytes) crc=(CRC_TABLE[(crc^byte)&255]^(crc>>>8))>>>0;
+  for(let i=0;i<bytes.length;i++) crc=(CRC_TABLE[(crc^bytes[i])&255]^(crc>>>8))>>>0;
   return crc;
 }
 
@@ -101,4 +102,21 @@ export function* galleryZipEnd(count:number,start:number,size:number):Generator<
   const end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);
   end.writeUInt16LE(Math.min(count,ZIP16_LIMIT),8);end.writeUInt16LE(Math.min(count,ZIP16_LIMIT),10);
   end.writeUInt32LE(Math.min(size,ZIP32_LIMIT),12);end.writeUInt32LE(Math.min(start,ZIP32_LIMIT),16);yield end;
+}
+
+// Optional recovery path for slow links. Every part is a complete ZIP of
+// original files. Unknown legacy sizes receive the per-file upload budget.
+export function galleryZipParts(photos:ZipPhoto[]){
+  const parts:Array<{start:number;end:number}>=[];
+  let start=0,bytes=0;
+  for(let i=0;i<photos.length;i++){
+    const size=Number(photos[i].bytes)||50*1024**2;
+    if(i>start && (bytes+size>256*1024**2||i-start>=200)){
+      parts.push({start,end:i});
+      start=i;bytes=0;
+    }
+    bytes+=size;
+  }
+  if(start<photos.length)parts.push({start,end:photos.length});
+  return parts;
 }

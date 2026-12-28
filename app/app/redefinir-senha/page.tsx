@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -264,7 +265,7 @@ export default function RedefinirSenhaPage() {
           <button className="ft-auth-submit" type="submit" disabled={carregando} aria-busy={carregando}>
             {carregando ? t("Salvando...") : t("Redefinir senha")}
           </button>
-          {erro && <p className="ft-auth-message error" role="alert" aria-live="assertive">{t(erro)}</p>}
+          <ActionFeedback message={erro?t(erro):""} tone="error"/>
         </form>
       )}
     </AuthFrame>

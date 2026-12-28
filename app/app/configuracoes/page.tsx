@@ -1,9 +1,15 @@
 "use client";
 
+import { ActionFeedback } from "../components/PanelKit";
+import {PanelLoading} from "../components/PanelKit";
+import { PanelButton, StatusPill } from "../components/PanelKit";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "../../lib/supabase-client";
 import { desinscreverPush, definirPreferenciaPush, inscreverPush, notificacoesPushAtivadas } from "../../lib/push-client";
+import dynamic from "next/dynamic";
+import StudioHeader from "../components/StudioHeader";
 import MenuFotografo from "../MenuFotografo";
 import ConfirmDialog from "../components/ConfirmDialog";
 import LanguageSwitcher from "../components/LanguageSwitcher";
@@ -27,13 +33,19 @@ type EncerramentoEstado = {
 };
 type EncerramentoModo = "solicitar" | "confirmar" | null;
 
+const BillingPanel = dynamic(() => import("../dashboard/assinatura/BillingPanel"), {
+  loading: () => <PanelLoading shape="plans" label="Carregando planos"/>
+});
+
 export default function ConfiguracoesPage() {
   const router = useRouter();
+  const plans = useSearchParams().get("aba") === "planos";
+
   const supabase = useMemo(() => createClient(), []);
   const [carregando, setCarregando] = useState(true);
   const [uid, setUid] = useState("");
   const [email, setEmail] = useState("");
-  const [avatarConta,setAvatarConta]=useState<string|null>(null);
+
   const [permissao, setPermissao] = useState<Permissao>("default");
   const [pushAtivo,setPushAtivo]=useState(false);
   const [alterandoPush, setAlterandoPush] = useState(false);
@@ -58,22 +70,18 @@ export default function ConfiguracoesPage() {
       if (!ativo) return;
       setUid(data.user.id);
       setEmail(data.user.email ?? "");
-      const metadataAvatar=(data.user.user_metadata?.avatar_url||data.user.user_metadata?.picture) as string|undefined;
-      setAvatarConta(metadataAvatar||null);
+
       const p=typeof Notification === "undefined" ? "unsupported" : Notification.permission;
       setPermissao(p);
       setPushAtivo(p==="granted"&&notificacoesPushAtivadas());
       const {data:{session}}=await supabase.auth.getSession();
       if(session?.access_token){
         const headers={Authorization:`Bearer ${session.access_token}`};
-        const [perfilRes,encerramentoRes]=await Promise.allSettled([
-          supabase.from("perfis").select("logo_url").eq("id",data.user.id).maybeSingle(),
+        const [encerramentoRes]=await Promise.allSettled([
+
           fetch("/api/account/closure",{headers,cache:"no-store"}),
         ]);
-        // A foto exibida nas configurações vem do perfil Fotura.
-        if(perfilRes.status==="fulfilled"&&perfilRes.value.data?.logo_url&&ativo) {
-          setAvatarConta(perfilRes.value.data.logo_url as string);
-        }
+
         if(encerramentoRes.status==="fulfilled"&&encerramentoRes.value.ok){
           const encerramento=await encerramentoRes.value.json() as EncerramentoEstado;
           if(ativo)setEncerramentoEstado(encerramento);
@@ -160,9 +168,14 @@ export default function ConfiguracoesPage() {
 
   const statusPush = permissao === "unsupported" ? "Não suportadas neste navegador" : permissao === "denied" ? "Bloqueadas pelo navegador" : pushAtivo ? "Ativas neste navegador" : "Desativadas neste navegador";
 
-  if (carregando) return <div className="cfg-loading">Carregando configurações…<style>{`.cfg-loading{min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,var(--ft-bg-start),var(--ft-bg-end));color:var(--ft-text-muted)}`}</style></div>;
+  useEffect(()=>{
+    const id=window.location.hash.slice(1);
+    if(id==="conta"){router.replace("/perfil#conta");return}
+    if(!carregando && ["preferencias","seguranca"].includes(id)) document.getElementById(id)?.scrollIntoView();
+  },[carregando,router]);
+  if(carregando)return <main className="mf-shift"><MenuFotografo/><section style={{paddingTop:88,maxWidth:1100,margin:"auto"}}><PanelLoading shape={plans?"plans":"profile"} label={plans?"Carregando planos":"Carregando configurações"}/></section></main>;
 
-  return <main className="cfg mf-shift">
+  return <main className="cfg mf-shift" data-studio="settings">
     <MenuFotografo/>
     <style>{`
       .cfg{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text);box-sizing:border-box}
@@ -189,26 +202,11 @@ export default function ConfiguracoesPage() {
     `}</style>
 
     <div className="cfg-body">
-      <header className="cfg-head">
-        <div className="ey">CONFIGURAÇÕES</div>
-        <h1 className="h1">Conta e preferências</h1>
-        <p className="sub">Gerencie sua conta, notificações, integrações e segurança em um só lugar.</p>
-      </header>
+      {!plans && <StudioHeader title="Configurações" description="Gerencie seu acesso, suas notificações e seus dados." />}
+      <div className="studio-settings panel-account">
+        {plans ? <BillingPanel/> : <div>
 
-      <div className="section-label">Conta</div>
-      <section className="account-card">
-        <div className="account-main">
-          <div className="avatar" aria-hidden="true">{avatarConta?<img src={avatarConta} alt=""/>:(email||"F")[0].toUpperCase()}</div>
-          <div className="account-copy">
-            <div className="account-title">Sua conta Fotura</div>
-            <div className="account-email">{email||"E-mail não informado"}</div>
-            <div className="account-note">Nome, logo e identidade visual do estúdio são gerenciados no perfil.</div>
-          </div>
-        </div>
-        <button className="btn" onClick={()=>router.push("/perfil")}>Abrir perfil</button>
-      </section>
-
-      <div className="section-label">Preferências e integrações</div>
+      <h2 id="preferencias" className="section-label">Preferências e integrações</h2>
       <div className="grid">
         <section className="setting-card">
           <div className="setting-top">
@@ -232,16 +230,15 @@ export default function ConfiguracoesPage() {
           <div className="setting-bottom">
             <div className="setting-info">
               <div className="label">Notificações push</div>
-              <div className={"status-pill"+(pushAtivo?" on":permissao==="denied"?" warn":"")}><span className="status-dot"/>{statusPush}</div>
+              <StatusPill status={pushAtivo?"Ativas":permissao==="denied"?"Falhou":"Desativadas"}>{statusPush}</StatusPill>
             </div>
-            <button className={"btn"+(!pushAtivo?" primary":"")} disabled={alterandoPush||permissao==="unsupported"} onClick={()=>void alternarNotificacoes()}>{alterandoPush?"Salvando…":pushAtivo?"Desativar":"Ativar"}</button>
+            <PanelButton primary={!pushAtivo} disabled={alterandoPush||permissao==="unsupported"} onClick={()=>void alternarNotificacoes()}>{alterandoPush?"Salvando…":pushAtivo?"Desativar":"Ativar"}</PanelButton>
           </div>
         </section>
 
-
       </div>
 
-      <div className="section-label">Segurança e conta</div>
+      <h2 id="seguranca" className="section-label">Segurança e conta</h2>
       <div className="grid">
         <section className="setting-card">
           <div className="setting-top">
@@ -261,7 +258,7 @@ export default function ConfiguracoesPage() {
           </div>
           <div className="setting-bottom">
             <div className="setting-info"><div className="label">Histórico de atividades</div><div className="value">Acompanhe alterações e eventos relevantes.</div></div>
-            <button className="btn" onClick={()=>router.push("/dashboard/atividade")}>Ver histórico</button>
+            <PanelButton className="btn" onClick={()=>router.push("/dashboard/atividade")}>Ver histórico</PanelButton>
           </div>
         </section>
 
@@ -274,10 +271,10 @@ export default function ConfiguracoesPage() {
           {encerramentoEstado?.encerramento?.status==="confirmado"&&<div className="data-status"><strong>Encerramento confirmado.</strong> O conteúdo público foi bloqueado e a exclusão definitiva segue o fluxo administrativo de segurança.</div>}
           {encerramentoEstado?.contaAdministrativa&&<div className="data-status"><strong>Conta administrativa.</strong> Para encerrar esta conta, primeiro transfira o controle administrativo para outra conta ou remova o acesso administrativo. Isso evita deixar o Fotura sem um administrador responsável.</div>}
           <div className="data-actions">
-            <button className="btn" disabled={exportandoDados} onClick={()=>void exportarDados()}>{exportandoDados?"Preparando…":"Exportar meus dados"}</button>
+            <PanelButton className="btn" disabled={exportandoDados} onClick={()=>void exportarDados()}>{exportandoDados?"Preparando…":"Exportar meus dados"}</PanelButton>
             {(!encerramentoEstado?.encerramento||["cancelado"].includes(encerramentoEstado.encerramento.status))&&<button className="btn danger" onClick={()=>encerramentoEstado?.contaAdministrativa?setInfoEncerramentoAdmin(true):setEncerramentoModo("solicitar")}>Encerrar conta</button>}
             {encerramentoEstado?.encerramento?.status==="pendente"&&<>
-              <button className="btn" onClick={()=>setConfirmarCancelamento(true)}>Cancelar solicitação</button>
+              <PanelButton className="btn" onClick={()=>setConfirmarCancelamento(true)}>Cancelar solicitação</PanelButton>
               <button className="btn danger-strong" disabled={Date.now()<new Date(encerramentoEstado.encerramento.elegivel_em).getTime()} onClick={()=>{setEmailEncerramento(email);setEncerramentoModo("confirmar")}}>Confirmar encerramento</button>
             </>}
           </div>
@@ -289,13 +286,15 @@ export default function ConfiguracoesPage() {
             <div className="setting-copy"><h2 className="title">Privacidade e documentos</h2><p className="desc">Consulte os documentos que regem o uso do Fotura e o tratamento dos dados da plataforma.</p></div>
           </div>
           <div className="links">
-            <button className="btn" onClick={()=>router.push("/termos")}>Termos de Uso</button>
-            <button className="btn" onClick={()=>router.push("/privacidade")}>Política de Privacidade</button>
+            <PanelButton className="btn" onClick={()=>router.push("/termos")}>Termos de Uso</PanelButton>
+            <PanelButton className="btn" onClick={()=>router.push("/privacidade")}>Política de Privacidade</PanelButton>
           </div>
         </section>
       </div>
 
-      {mensagem&&<div role={erro?"alert":"status"} className={"notice"+(erro?" err":"")}>{mensagem}</div>}
+        </div>}
+      </div>
+      <ActionFeedback message={mensagem} tone={erro?"error":"success"}/>
     </div>
 
     {encerramentoModo&&<div className="closure-modal" onMouseDown={e=>{if(e.target===e.currentTarget&&!processandoEncerramento)setEncerramentoModo(null)}}>
@@ -310,7 +309,7 @@ export default function ConfiguracoesPage() {
           <label className="closure-field"><span>Digite ENCERRAR</span><input value={confirmacaoEncerramento} onChange={e=>setConfirmacaoEncerramento(e.target.value)} autoComplete="off"/></label>
         </>}
         <div className="closure-actions">
-          <button className="btn" disabled={processandoEncerramento} onClick={()=>setEncerramentoModo(null)}>Voltar</button>
+          <PanelButton className="btn" disabled={processandoEncerramento} onClick={()=>setEncerramentoModo(null)}>Voltar</PanelButton>
           <button className="btn danger-strong" disabled={processandoEncerramento||(encerramentoModo==="solicitar"&&motivoEncerramento.trim().length<8)||(encerramentoModo==="confirmar"&&(confirmacaoEncerramento.trim().toUpperCase()!=="ENCERRAR"||emailEncerramento.trim().toLowerCase()!==email.trim().toLowerCase()))} onClick={()=>void acaoEncerramento(encerramentoModo)}>{processandoEncerramento?"Aguarde…":encerramentoModo==="solicitar"?"Solicitar":"Confirmar encerramento"}</button>
         </div>
       </section>

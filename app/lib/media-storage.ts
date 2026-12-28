@@ -13,7 +13,7 @@ type MediaBucket = FoturaMediaBucket;
  *
  * Callers MUST validate gallery/project authorization before signing.
  */
-async function verifiedR2Keys(db: DatabaseClient, bucket: MediaBucket, keys: string[]): Promise<Set<string>> {
+export async function verifiedR2Keys(db: DatabaseClient, bucket: MediaBucket, keys: string[]): Promise<Set<string>> {
   if (!isR2ReadEnabled() || keys.length === 0) return new Set();
   const verified = new Set<string>();
   const lotes=await mapMediaBatches(batchInFilter(keys),async batch=>{

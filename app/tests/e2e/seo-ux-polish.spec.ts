@@ -48,7 +48,9 @@ test.describe("SEO indexability and UX polish", () => {
 
   test("dashboard expiry labels use the shared Brazil calendar rule", () => {
     const dashboard = read("dashboard/page.tsx");
-    expect(dashboard).toContain("diasAteDataCalendario");
+    const queue = read("dashboard/StudioDelivery.tsx");
+    expect(queue).toContain("diasAteDataCalendario(folder.linkAte)");
+    expect(queue).not.toContain("T23:59:59");
     expect(dashboard).not.toContain("T23:59:59");
   });
 

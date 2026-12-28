@@ -1,6 +1,6 @@
 export const FOTURA_TIME_ZONE = "America/Sao_Paulo";
 
-function hojeNoFuso(agora = new Date(), timeZone = FOTURA_TIME_ZONE) {
+export function hojeNoFuso(agora = new Date(), timeZone = FOTURA_TIME_ZONE) {
   const partes = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",

@@ -1,5 +1,6 @@
 "use client";
 
+import {formatSize} from "../../lib/format-size";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "../../lib/supabase-client";
 import { useRouter } from "next/navigation";
@@ -11,12 +12,6 @@ type UsageResponse = {
 };
 
 const GIB = 1024 * 1024 * 1024;
-
-function formatarUso(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(0, bytes / 1024).toFixed(0)} KB`;
-  if (bytes < GIB) return `${(bytes / (1024 * 1024)).toFixed(bytes >= 100 * 1024 * 1024 ? 0 : 1)} MB`;
-  return `${(bytes / GIB).toFixed(bytes >= 10 * GIB ? 1 : 2)} GB`;
-}
 
 export default function StorageUsageIndicator() {
   const router = useRouter();
@@ -53,16 +48,16 @@ export default function StorageUsageIndicator() {
   const alerta = !ilimitado && percentual >= 85;
 
   return (
-    <button type="button" className={`storage-usage${alerta ? " storage-usage--alert" : ""}`} aria-label="Ver plano e armazenamento" onClick={() => router.push("/dashboard/assinatura")}>
+    <button type="button" className={`storage-usage${alerta ? " storage-usage--alert" : ""}`} aria-label="Ver plano e armazenamento" onClick={() => router.push("/configuracoes?aba=planos")}>
       <div className="storage-usage__head">
         <span>ARMAZENAMENTO</span>
       </div>
       <div className="storage-usage__meta">
-        <strong>{formatarUso(usadoBytes)}</strong>
+        <strong>{formatSize(usadoBytes)}</strong>
         <span>{ilimitado ? dados.plano?.nome ?? "Plano legado" : `${percentual}% de ${limiteGb} GB`}</span>
       </div>
       <style>{`
-        .storage-usage{width:184px;box-sizing:border-box;padding:7px 10px;border:1px solid #D7D0E7;border-radius:11px;background:linear-gradient(180deg,#FAF8FD,#F3EFF9);font-family:var(--font-sora),Sora,sans-serif;color:#21253A;flex:none;cursor:pointer;text-align:left}
+        .storage-usage{width:184px;box-sizing:border-box;padding:7px 10px;border:1px solid #D7D0E7;border-radius:11px;background:#fff;font-family:var(--font-sora),Sora,sans-serif;color:#21253A;flex:none;cursor:pointer;text-align:left}
         .storage-usage__head,.storage-usage__meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
         .storage-usage__head{font-size:9px;font-weight:650;line-height:1.2}.storage-usage__head span{color:#73758D}.storage-usage__head strong{font-size:9px;color:#4E556D}
         .storage-usage__track{height:3px;margin:5px 0;overflow:hidden;border-radius:999px;background:#E5DFEE}.storage-usage__track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#1196fc,#5d0dfa);transition:width .35s ease}

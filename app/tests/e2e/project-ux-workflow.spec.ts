@@ -22,7 +22,7 @@ test.describe("Fotura: UX dos projetos",()=>{
  });
  test("a grade fotográfica preserva filtros, fluxo e acesso direto ao workspace",()=>{
   const codigo=read("app/dashboard/projetos/page.tsx");
-  for(const t of ["Aguardando cliente","Seleção concluída","Preparando entrega","Entregues","project-list project-grid","import Link from \"next/link\"","aria-label={`Abrir projeto ${p.nome}`}"])expect(codigo).toContain(t);
+  for(const t of ["Aguardando cliente","Seleção finalizada","Preparando entrega","Entregue","project-list project-grid","import Link from \"next/link\"","aria-label={`Abrir projeto ${p.nome}`}"])expect(codigo).toContain(t);
   expect(codigo).not.toContain('fotura-projetos-modo');
   expect(codigo).not.toContain('Visualização dos projetos');
   expect(codigo).not.toContain('setProjetoDetalhes');
@@ -31,31 +31,36 @@ test.describe("Fotura: UX dos projetos",()=>{
  });
  test("novas pastas herdam o modelo e alterações do projeto são sincronizadas",()=>{
   const api=read("app/api/projeto/workspace/route.ts");
-  for(const key of ["prova: p.prova","download_tamanho: p.download_tamanho","watermark_ativo: p.watermark_ativo","const atualizarPastas = Object.fromEntries","if (compartilhados.error)","if (provasAbertas.error)"])expect(api).toContain(key);
+  for(const key of ["prova: p.prova",'download_tamanho: "original"',"watermark_ativo: p.watermark_ativo","const atualizarPastas = Object.fromEntries","if (compartilhados.error)","if (provasAbertas.error)"])expect(api).toContain(key);
  });
  test("compartilhamento revisa o acesso antes de enviar o link",()=>{
   const codigo=read("app/dashboard/ProjectShareCenter.tsx");
-  for(const t of ["Galerias visíveis para o cliente","DOWNLOADS","VALIDADE","PIN DE DOWNLOAD","Ver como cliente","Copiar link"])expect(codigo).toContain(t);
+  for(const t of ["Copiar link","O link expirou","O download exige o PIN fornecido separadamente."])expect(codigo).toContain(t);
+  expect(codigo).toContain("p.pastas.filter(x=>x.visivel)");
+  expect(codigo).toContain("publicadas.some(x=>x.qtd>0) && !expirado");
+  const projeto=read("app/dashboard/projetos/[id]/page.tsx");
+  expect(projeto).toContain("abrirConfiguracoes()");
+  expect(projeto).toContain("Download de originais");
   expect(codigo).toContain('disabled={!pronto}');
  });
  test("movimentações não alteram seleções e entregas",()=>{
   const rota=read("app/api/projeto/fotos/route.ts");
   const gerenciador=read("app/dashboard/ProjectPhotoManager.tsx");
   for(const t of ['.eq("projeto_id",projeto)',"origem.etapa!==\"prova\"","dest.etapa!==\"prova\"",'from("selecoes")','from("vendas_fotos")','from("galeria_foto_metadata")','b.fotos.length>25'])expect(rota).toContain(t);
-  for(const t of ["Selecionar até 25","Definir como capa","Mover fotos","Carregar mais fotos"])expect(gerenciador).toContain(t);
+  for(const t of ["Selecionar carregadas","selecionadas.slice(start,start+25)","Definir como capa","Mover fotos","Carregar mais fotos"])expect(gerenciador).toContain(t);
  });
  test("contagem do workspace inclui mídia final do R2 e não anuncia galeria entregue como vazia",()=>{
   const api=read("app/api/projeto/workspace/route.ts");
   const pagina=read("app/dashboard/projetos/[id]/page.tsx");
-  const contador=api.split("async function contarFotos(")[1]?.split("async function urlCapa(")[0]??"";
-  expect(contador).toContain("listarCatalogoGaleriaHibrido");
-  expect(contador).not.toContain('supabase.rpc("listar_fotos_galeria_storage"');
-  expect(contador).toContain("if (error || !data) throw");
+  const catalog = read("lib/gallery-media-catalog.ts");
+  expect(api).toContain("resumoCatalogoAtivo(supabase, user.id");
+  expect(catalog).toContain("variantePublicaDaGaleria(db, gallery)");
+  expect(catalog).toContain("listarCatalogoGaleriaHibrido(db, userId, gallery.id, variant)");
+  expect(catalog).not.toContain('supabase.rpc("listar_fotos_galeria_storage"');
+  expect(catalog).toContain("if (error || !data) throw");
   expect(api).toContain("project.workspace.photo_count");
-  const proximoPasso=pagina.split("const proximoPasso =")[1]?.split("function irParaGalerias()")[0]??"";
-  expect(proximoPasso.indexOf("entregues===dados.pastas.length")).toBeGreaterThanOrEqual(0);
-  expect(proximoPasso.indexOf("entregues===dados.pastas.length")).toBeLessThan(proximoPasso.indexOf("totalFotos===0"));
-  expect(pagina).toContain('galeriaPrincipal?.etapa==="entrega"?"Sua galeria foi entregue"');
-  expect(pagina).toContain('galeriaPrincipal.etapa==="entrega"?"· Entrega publicada"');
+  expect(pagina).toContain('dados.pastas.every(x=>x.etapa==="entrega")?"Entregue"');
+  expect(pagina).toContain('value={totalFotos} label={entregues && entregues===dados.pastas.length?"Fotos finais"');
+  expect(pagina).toContain('x.etapa==="entrega"?"Entregue · fotos finais publicadas"');
  });
 });

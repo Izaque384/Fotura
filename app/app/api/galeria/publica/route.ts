@@ -1,8 +1,11 @@
+import { latestPix } from "../../../../lib/pix-order.server";
+import { planoFotura } from "../../../../lib/billing-plans";
+import { estiloHeroEfetivo } from "../../../../lib/gallery-hero";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { publicGalleryRef } from "../../../../lib/gallery-links";
-import { temAcessoGaleria } from "../../../../lib/gallery-access";
+import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
 import { uuidValido } from "../../../../lib/validation";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
@@ -25,7 +28,7 @@ export async function GET(req: NextRequest) {
   const supabase = createServiceClient();
   const { data: g, error: galeriaError } = await supabase
     .from("galerias")
-    .select("id,user_id,slug,titulo,capa,visivel,prova,limite,prazo,link_ate,tem_senha,etapa,entrega_publicada_em,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,projeto_id")
+    .select("id,user_id,slug,titulo,capa,revisao_sequencia,visivel,prova,limite,prazo,link_ate,tem_senha,etapa,entrega_publicada_em,venda_extras_ativa,preco_foto_extra_centavos,download_ativo,download_individual,download_completo,download_tamanho,download_pin_hash,watermark_ativo,watermark_texto,watermark_opacidade,assistente_ativo,projeto_id")
     .eq("id", galeria)
     .maybeSingle();
 
@@ -44,11 +47,11 @@ export async function GET(req: NextRequest) {
   const linkAte = (g.link_ate as string | null) ?? null;
   const linkExpirado = dataCalendarioExpirada(linkAte);
   const protegida = Boolean(g.tem_senha);
-  const desbloqueada = !protegida || temAcessoGaleria(req, galeria);
+  const desbloqueada = !protegida || (await gallerySession(req, supabase, galeria, g.projeto_id));
 
   const [{ data: perfil, error: perfilError }, { data: assinatura }, selecaoRes] = await Promise.all([
     supabase.from("perfis")
-      .select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo,stripe_recebimentos_ativo")
+      .select("nome_estudio,logo_url,cor_hero,hero_galeria_ativo,hero_galeria_estilo")
       .eq("id", g.user_id).maybeSingle(),
     supabase.from("assinaturas").select("plano_codigo,status")
       .eq("user_id", g.user_id).maybeSingle(),
@@ -56,6 +59,8 @@ export async function GET(req: NextRequest) {
       ? supabase.from("selecoes").select("fotos,finalizada,comentarios").eq("galeria", galeria).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
+  const recursos = planoFotura(["active","trialing","past_due"].includes(String(assinatura?.status ?? "active"))
+    ? String(assinatura?.plano_codigo ?? "sem_plano") : "sem_plano").recursos;
 
   if (perfilError) {
     console.error("[public-gallery] failed to load studio profile", {
@@ -71,10 +76,14 @@ export async function GET(req: NextRequest) {
     ["legacy","essencial","profissional","studio"].includes(String(assinatura.plano_codigo))
   );
   const precoExtra = Number(g.preco_foto_extra_centavos ?? 0);
+  const canView=emProva&&desbloqueada&&!linkExpirado;
+  const pix=canView?await latestPix(supabase,galeria):null;
+  const configured=canView&&g.venda_extras_ativa&&planoPago&&perfil?.nome_estudio
+    ? (await supabase.from("pix_perfis").select("fotografo_id").eq("fotografo_id",g.user_id).maybeSingle()).data : null;
   const vendaExtrasAtiva = Boolean(
     g.venda_extras_ativa &&
     precoExtra >= 100 &&
-    perfil?.stripe_recebimentos_ativo &&
+    configured &&
     planoPago
   );
 
@@ -102,6 +111,7 @@ export async function GET(req: NextRequest) {
   return json({
     galeria: {
       titulo: (g.titulo as string) || "Galeria",
+      revisaoSequencia:g.revisao_sequencia,
       capa: (g.capa as string | null) ?? null,
       prova: emProva,
       limite: (g.limite as number) ?? 0,
@@ -110,7 +120,7 @@ export async function GET(req: NextRequest) {
       temSenha: protegida,
       desbloqueada,
       linkExpirado,
-      vendaExtrasAtiva,
+      pix, vendaExtrasAtiva,
       precoFotoExtraCentavos: vendaExtrasAtiva ? precoExtra : null,
       etapa: (g.etapa as string | null) ?? (g.prova ? "prova" : "entrega"),
       entregaPublicadaEm: (g.entrega_publicada_em as string | null) ?? null,
@@ -129,8 +139,8 @@ export async function GET(req: NextRequest) {
       nome: (perfil.nome_estudio as string | null) ?? null,
       logo: (perfil.logo_url as string | null) ?? null,
       cor: (perfil.cor_hero as string | null) ?? null,
-      heroAtivo: Boolean(perfil.hero_galeria_ativo),
-      heroEstilo: ((perfil.hero_galeria_estilo as string | null) ?? "premium") as "minimal" | "premium" | "tech",
+      heroAtivo: Boolean(perfil.hero_galeria_ativo) && recursos.heroEstudio,
+      heroEstilo: estiloHeroEfetivo(String(perfil.hero_galeria_estilo ?? "minimal"), recursos.heroPremiumTech),
     } : { nome: null, logo: null, cor: null, heroAtivo: false, heroEstilo: "premium" },
     selecao,
   });

@@ -29,8 +29,8 @@ test("projetos são contados uma vez mesmo quando têm várias pastas", () => {
   expect(metricas.total).toBe(4);
   expect(metricas.ultimosSeisMeses).toBe(4);
   expect(metricas.meses.map(item => item.qtd)).toEqual([0,0,0,1,1,2]);
-  expect(status(metricas)).toMatchObject({
-    aguardando: 1, selecao: 0, preparando: 1, entregue: 1, andamento: 0, sem_pastas: 1,
+  expect(status(metricas)).toEqual({
+    aguardando: 1, preparando: 1, entregue: 1, sem_pastas: 1,
   });
   expect(metricas.categorias.reduce((total,item)=>total+item.qtd,0)).toBe(metricas.total);
 });
@@ -39,8 +39,8 @@ test("pastas são contadas individualmente, inclusive sem vínculo com projeto",
   const metricas=calcularGraficosDashboard(projetos, pastas, {}, "pastas", agora);
   expect(metricas.total).toBe(5);
   expect(metricas.categorias.some(item=>item.chave==="sem_pastas")).toBe(false);
-  expect(status(metricas)).toMatchObject({
-    aguardando: 1, selecao: 0, preparando: 1, entregue: 2, andamento: 1,
+  expect(status(metricas)).toEqual({
+    aguardando: 1, preparando: 1, entregue: 2, andamento: 1,
   });
   expect(metricas.categorias.reduce((total,item)=>total+item.qtd,0)).toBe(metricas.total);
 });
@@ -70,8 +70,8 @@ test("painel permite alternar projetos e pastas sem mudar a lista recente nem bu
   expect(page).toContain('setVisaoGraficos("pastas")');
   expect(page).toContain("calcularGraficosDashboard(projetosMetricos,galerias,selecoes,visaoGraficos)");
   expect(page).toContain("setProjetosMetricos(projetosBase.map");
-  expect(page).toContain("setProjetosRecentes(projetosBase.slice(0,2).map");
-  expect(page).toContain("const capasProjetos=projetosBase.slice(0,2)");
+  expect(page).toContain("setProjetosRecentes(projetosBase.map");
+  expect(page).toContain("const capasProjetos=projetosBase.slice(0,4)");
   expect(page).not.toContain('.limit(2)]');
 });
 
@@ -81,8 +81,8 @@ test("painel assina capas R2 por rota autenticada e mantém capa do projeto como
   expect(page).toContain('Authorization:`Bearer ${token}`');
   expect(page).toContain("caminhosProjetos");
   expect(page).toContain('"/api/dashboard/covers"');
-  expect(page).toContain("resumoPorId.set(id,cover.name)");
-  expect(page).toContain("mapaUrls.set(`${uid}/${id}/thumbs/${cover.name}`,cover.url)");
+  expect(page).toContain("counts.set(id,cover.count)");
+  expect(page).toContain("capasGalerias.set(id,cover.url)");
   expect(page).not.toContain("caminhosLegados");
   expect(page).not.toContain("supabase.storage");
   expect(page).toContain("projetosBase.find(p=>p.id===g.projeto_id");

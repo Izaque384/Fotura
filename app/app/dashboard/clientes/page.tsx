@@ -1,10 +1,18 @@
 "use client";
 
+import { EmptyState } from "../../components/PanelKit";
+import { ActionFeedback } from "../../components/PanelKit";
+import {PanelLoading} from "../../components/PanelKit";
+import { Metric, Metrics, PanelButton, StatusPill } from "../../components/PanelKit";
+import {motion as M} from "motion/react";
+import {useDirectoryMotion} from "../../StudioMotion";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase-client";
+import StudioSearch from "../../components/StudioSearch";
+import StudioHeader from "../../components/StudioHeader";
 import MenuFotografo from "../../MenuFotografo";
-import InternalMetricIcon from "../../components/InternalMetricIcon";
+
 import FoturaDrawer from "../../components/FoturaDrawer";
 
 type Cliente = {
@@ -186,6 +194,9 @@ export default function ClientesPage() {
       const clientList = (a.data || []) as Cliente[];
       const pastas = (c.data || []) as Galeria[];
       setClientes(clientList);
+      if(new URLSearchParams(window.location.search).get("novo")==="1") abrirNovo();
+      const requested = new URLSearchParams(window.location.search).get("cliente");
+      if(requested && clientList.some(c=>c.id===requested))setSelecionado(requested);
       setProjetos((b.data || []) as Projeto[]);
       setGalerias(pastas);
       setCarregando(false);
@@ -249,6 +260,10 @@ export default function ClientesPage() {
   const comProjetos = clientes.filter((c) => projetosDe(c.id).length > 0 || galeriasDe(c.id).length > 0).length;
   const aguardando = clientes.filter((c) => temPendente(c.id)).length;
 
+  const fx=useDirectoryMotion();
+  const [reverse,sort]=useState(false);
+  const [etapa, setEtapa] = useState("");
+  const etapaDe = useCallback((id:string) => temPendente(id) ? "Em seleção" : temEntregue(id) ? "Com entrega" : projetosDe(id).length || galeriasDe(id).length ? "Em andamento" : "—", [temPendente,temEntregue,projetosDe,galeriasDe]);
   const filtrados = useMemo(() => {
     const q = busca.trim().toLocaleLowerCase("pt-BR");
     return clientes.filter((c) => {
@@ -258,9 +273,9 @@ export default function ClientesPage() {
       const status =
         filtro === "todos" || (filtro === "com" && total > 0) || (filtro === "sem" && !total) ||
         (filtro === "aguardando" && temPendente(c.id)) || (filtro === "entregues" && temEntregue(c.id));
-      return match && status;
+      return match && status && (!etapa || etapaDe(c.id)===etapa);
     });
-  }, [clientes, busca, filtro, galeriasDe, projetosDe, temPendente, temEntregue]);
+  }, [clientes, busca, filtro, etapa, etapaDe, galeriasDe, projetosDe, temPendente, temEntregue]);
 
   const clienteSelecionado = clientes.find((c) => c.id === selecionado) || null;
   const clienteEditando = editor && editor !== "novo" ? clientes.find((c) => c.id === editor) || null : null;
@@ -542,24 +557,17 @@ export default function ClientesPage() {
   }, [projetosDoSelecionado, galeriasDoSelecionado, selecoes]);
 
   return (
-    <main className="dash mf-shift ftc-page">
+    <main className="dash mf-shift ftc-page" data-studio="clients">
       <MenuFotografo />
-      <div className="ftc-shell">
-        <header className="ftc-head">
-          <div className="ftc-kicker">CLIENTES</div>
-          <h1 className="ftc-title">Sua base de clientes</h1>
-          <p className="ftc-description">Pessoas, contatos e trabalhos reunidos em um só lugar.</p>
-        </header>
-        <section className="ftc-stats" aria-label="Resumo dos clientes">
-          <div className="ftc-stat"><InternalMetricIcon name="clients"/><b>{clientes.length}</b><span>Clientes cadastrados</span></div>
-          <div className="ftc-stat"><InternalMetricIcon name="folders"/><b>{comProjetos}</b><span>Com projetos ou galerias</span></div>
-          <div className="ftc-stat"><InternalMetricIcon name="selection"/><b>{aguardando}</b><span>Aguardando seleção</span></div>
-        </section>
+      <M.div {...fx} className="ftc-shell">
+        <StudioHeader title="Clientes" description="Contatos e trabalhos do seu estúdio."><PanelButton primary onClick={abrirNovo}>+ Novo cliente</PanelButton></StudioHeader>
+        <Metrics loading={carregando}>
+          <Metric value={clientes.length} label="Clientes cadastrados"/>
+          <Metric value={comProjetos} label="Com projetos ou galerias"/>
+          <Metric value={aguardando} label="Aguardando seleção"/>
+        </Metrics>
         <div className="ftc-toolbar">
-          <label className="ftc-search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></svg>
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail, telefone ou etiqueta" aria-label="Buscar clientes" />
-          </label>
+          <StudioSearch value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar clientes" title="Buscar por nome, e-mail, telefone ou etiqueta" aria-label="Buscar clientes" />
           <select className="ftc-select" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)} aria-label="Filtrar clientes">
             <option value="todos">Todos os clientes</option>
             <option value="com">Com trabalhos</option>
@@ -567,43 +575,51 @@ export default function ClientesPage() {
             <option value="aguardando">Aguardando seleção</option>
             <option value="entregues">Com entregas</option>
           </select>
-          <button type="button" className="ftc-primary" onClick={abrirNovo}>+ Novo cliente</button>
+          <select className="ftc-select" aria-label="Filtrar por etapa" value={etapa} onChange={e=>setEtapa(e.target.value)}>
+            <option value="">Todas as etapas</option>
+            <option>Em seleção</option><option>Com entrega</option><option>Em andamento</option><option value="—">Sem trabalhos</option>
+          </select><button className="dir-order" onClick={()=>sort(!reverse)}>{reverse?"Nome Z–A":"Nome A–Z"} ↕</button>
         </div>
-        {aviso && <div role={avisoErro ? "alert" : "status"} className={avisoErro ? "ftc-alert" : "ftc-notice"}>{aviso}</div>}
-        {carregando ? <div className="ftc-empty">Carregando seus clientes…</div> :
+        {!carregando && (etapa || busca.trim() || filtro !== "todos") && (
+        <div className="studio-filter-state">
+          <span role="status">{`${filtrados.length} ${filtrados.length === 1 ? "resultado" : "resultados"}`}</span>
+          <button type="button" onClick={() => { setBusca(""); setEtapa(""); setFiltro("todos"); }}>Limpar filtros</button>
+        </div>
+      )}
+      <ActionFeedback message={aviso} tone={avisoErro?"error":"success"}/>
+        {carregando ? <PanelLoading label="Carregando seus clientes…"/> :
           filtrados.length === 0 ?
-            <div className="ftc-empty">
-              <strong>{clientes.length ? "Nenhum cliente corresponde à busca." : "Sua base de clientes começa aqui."}</strong>
-              <p>{clientes.length ? "Experimente outro filtro ou termo de pesquisa." : "Cadastre seu primeiro cliente para organizar contatos, projetos e entregas."}</p>
-              {!clientes.length && <button type="button" className="ftc-primary" onClick={abrirNovo}>+ Cadastrar cliente</button>}
-            </div> :
+            <EmptyState kind="clients" title={clientes.length?"Nenhum cliente encontrado":"Sua base de clientes começa aqui"} description={clientes.length?"Tente outro nome ou filtro.":"Cadastre um cliente para organizar contatos, projetos e entregas."}>
+              {!clientes.length && <PanelButton primary type="button" className="ftc-primary" onClick={abrirNovo}>+ Cadastrar cliente</PanelButton>}
+            </EmptyState> :
             <section className="ftc-list" aria-label="Clientes cadastrados">
-              {filtrados.map((c) => {
+              <div className="dir-columns"><span>Cliente</span><span>Telefone</span><span>Etapa</span><span>Trabalhos</span></div>{(reverse?[...filtrados].reverse():filtrados).map((c) => {
                 const qtdProjetos = projetosDe(c.id).length;
                 const qtdGalerias = galeriasDe(c.id).length;
+                const stage = etapaDe(c.id);
                 return (
-                  <article className="ftc-card" key={c.id}>
+                  <M.article layout={fx.initial?"position":false} className="ftc-card" key={c.id}>
                     <button type="button" className="ftc-card-main" onClick={() => abrirDetalhe(c.id)} aria-label={"Abrir ficha de " + c.nome}>
                       <CampoAvatar cliente={c} url={c.avatar_path ? signedAvatars[c.avatar_path] : undefined} />
                       <div className="ftc-person">
                         <strong>{c.nome}</strong>
-                        <small>{c.email || c.telefone || "Contato não informado"}</small>
+                        <small>{c.email || c.telefone || "—"}</small>
                         {!!c.etiquetas?.length && <div className="ftc-tags">{c.etiquetas.slice(0, 3).map((tag) => <span className="ftc-tag" key={tag}>{tag}</span>)}</div>}
                       </div>
                     </button>
-                    <div className="ftc-card-meta">
-                      <span className="ftc-work">{qtdProjetos} {qtdProjetos === 1 ? "projeto" : "projetos"} · {qtdGalerias} {qtdGalerias === 1 ? "galeria" : "galerias"}</span>
+                    <span className="dir-phone">{c.telefone || "—"}</span><span className="dir-stage">{stage==="—"?"—":<StatusPill>{stage}</StatusPill>}</span><div className="ftc-card-meta">
+                      <span className="ftc-work">{`${qtdProjetos} ${qtdProjetos === 1 ? "projeto" : "projetos"} · ${qtdGalerias} ${qtdGalerias === 1 ? "galeria" : "galerias"}`}</span>
                       <button type="button" className="ftc-close" onClick={() => abrirDetalhe(c.id)} aria-label={"Ver " + c.nome}>›</button>
                     </div>
-                  </article>
+                  </M.article>
                 );
               })}
             </section>}
-      </div>
+      </M.div>
 
       {clienteSelecionado && !editor && (
         <div className="ftc-backdrop" onClick={() => !excluindo && setSelecionado(null)}>
-          <aside className="ftc-drawer" role="dialog" aria-modal="true" aria-label={"Ficha de " + clienteSelecionado.nome} onClick={(e) => e.stopPropagation()}>
+          <M.aside {...fx} className="ftc-drawer" role="dialog" aria-modal="true" aria-label={"Ficha de " + clienteSelecionado.nome} onClick={(e) => e.stopPropagation()}>
             <div className="ftc-panel-top">
               <div><strong>Ficha do cliente</strong><p>Contatos e trabalhos relacionados</p></div>
               <button type="button" className="ftc-close" aria-label="Fechar ficha" onClick={() => setSelecionado(null)}>×</button>
@@ -611,17 +627,17 @@ export default function ClientesPage() {
             <div className="ftc-drawer-body">
               <div className="ftc-detail-person">
                 <CampoAvatar cliente={clienteSelecionado} url={clienteSelecionado.avatar_path ? signedAvatars[clienteSelecionado.avatar_path] : undefined} size="large" />
-                <div><h2>{clienteSelecionado.nome}</h2><p>Cliente desde {dataCurta(clienteSelecionado.criado_em)}</p></div>
+                <div><h2>{clienteSelecionado.nome}</h2><p>{`Cliente desde ${dataCurta(clienteSelecionado.criado_em)}`}</p></div>
               </div>
               <div className="ftc-detail-actions">
-                <button type="button" className="ftc-primary" onClick={() => abrirEditor(clienteSelecionado)}>Editar cliente</button>
-                <button type="button" className="ftc-secondary" onClick={() => { setSelecionado(null); router.push("/dashboard/projetos?novo=1&cliente=" + encodeURIComponent(clienteSelecionado.id)); }}>+ Criar projeto</button>
+                <PanelButton primary type="button" className="ftc-primary" onClick={() => abrirEditor(clienteSelecionado)}>Editar cliente</PanelButton>
+                <PanelButton type="button" className="ftc-secondary" onClick={() => { setSelecionado(null); router.push("/dashboard/projetos?novo=1&cliente=" + encodeURIComponent(clienteSelecionado.id)); }}>+ Criar projeto</PanelButton>
                 <button type="button" className="ftc-secondary ftc-danger" onClick={() => setConfirmarExclusao(true)}>Excluir</button>
               </div>
               {confirmarExclusao && <div className="ftc-delete-confirm">
                 <p>Excluir <strong>{clienteSelecionado.nome}</strong>? Os projetos e as galerias continuarão existindo, mas sem vínculo com este cliente.</p>
                 <div className="ftc-detail-actions">
-                  <button type="button" className="ftc-secondary" onClick={() => setConfirmarExclusao(false)} disabled={excluindo}>Cancelar</button>
+                  <PanelButton type="button" className="ftc-secondary" onClick={() => setConfirmarExclusao(false)} disabled={excluindo}>Cancelar</PanelButton>
                   <button type="button" className="ftc-secondary ftc-danger" onClick={() => void excluir()} disabled={excluindo}>{excluindo ? "Excluindo..." : "Confirmar exclusão"}</button>
                 </div>
               </div>}
@@ -635,7 +651,7 @@ export default function ClientesPage() {
                   <section className="ftc-block">
                     <h3>Contato</h3>
                     <div className="ftc-detail-field"><b>E-mail</b>{clienteSelecionado.email ? <a href={"mailto:" + clienteSelecionado.email}>{clienteSelecionado.email}</a> : "Não informado"}</div>
-                    <div className="ftc-detail-field"><b>Telefone / WhatsApp</b>{clienteSelecionado.telefone ? (urlWhatsApp(clienteSelecionado.telefone) ? <a href={urlWhatsApp(clienteSelecionado.telefone) || undefined} target="_blank" rel="noopener noreferrer">{clienteSelecionado.telefone} · Conversar no WhatsApp</a> : clienteSelecionado.telefone) : "Não informado"}</div>
+                    <div className="ftc-detail-field"><b>Telefone / WhatsApp</b>{clienteSelecionado.telefone ? (urlWhatsApp(clienteSelecionado.telefone) ? <a href={urlWhatsApp(clienteSelecionado.telefone) || undefined} target="_blank" rel="noopener noreferrer">{`${clienteSelecionado.telefone} · Conversar no WhatsApp`}</a> : clienteSelecionado.telefone) : "Não informado"}</div>
                   </section>
                   <section className="ftc-block">
                     <h3>Observações privadas</h3>
@@ -647,7 +663,7 @@ export default function ClientesPage() {
                   </section>
                   <section className="ftc-block">
                     <h3>Trabalhos vinculados</h3>
-                    <div className="ftc-detail-field">{projetosDoSelecionado.length} projetos · {galeriasDoSelecionado.length} galerias de fotos</div>
+                    <div className="ftc-detail-field">{`${projetosDoSelecionado.length} ${projetosDoSelecionado.length===1?"projeto":"projetos"} · ${galeriasDoSelecionado.length} ${galeriasDoSelecionado.length===1?"galeria":"galerias"} de fotos`}</div>
                   </section>
                 </div>
               )}
@@ -658,7 +674,7 @@ export default function ClientesPage() {
                     {!projetosDoSelecionado.length && <p className="ftc-muted">Nenhum projeto vinculado a este cliente.</p>}
                     {projetosDoSelecionado.map((p) => (
                       <button key={p.id} type="button" className="ftc-work-item" onClick={() => abrirProjeto(p.id)}>
-                        <div><strong>{p.nome}</strong><small>Atualizado em {dataCurta(p.atualizado_em)}</small></div><span>›</span>
+                        <div><strong>{p.nome}</strong><small>{`Atualizado em ${dataCurta(p.atualizado_em)}`}</small></div><span>›</span>
                       </button>
                     ))}
                   </section>
@@ -667,7 +683,7 @@ export default function ClientesPage() {
                     {!galeriasDoSelecionado.length && <p className="ftc-muted">Nenhuma galeria vinculada.</p>}
                     {galeriasDoSelecionado.map((g) => (
                       <button key={g.id} type="button" className="ftc-work-item" onClick={() => abrirGaleria(g)}>
-                        <div><strong>{g.titulo}</strong><small>{resumoEtapa(g, selecoes)} · {dataCurta(g.criado_em)}</small></div><span>›</span>
+                        <div><strong>{g.titulo}</strong><small><StatusPill>{resumoEtapa(g, selecoes)}</StatusPill>{" "}<span style={{whiteSpace:"nowrap"}}>{dataCurta(g.criado_em)}</span></small></div><span>›</span>
                       </button>
                     ))}
                   </section>
@@ -680,14 +696,14 @@ export default function ClientesPage() {
                   {historico.map((event, index) => (
                     <div className="ftc-event" key={event.at + event.label + index}>
                       <span className="ftc-event-dot" aria-hidden="true" />
-                      <div><strong>{event.label}</strong><p>{event.detail} · {dataCurta(event.at)}</p></div>
+                      <div><strong>{event.label}</strong><p>{`${event.detail} · ${dataCurta(event.at)}`}</p></div>
                     </div>
                   ))}
                   <p className="ftc-muted">O histórico mostra apenas eventos registrados pelo Fotura.</p>
                 </section>
               )}
             </div>
-          </aside>
+          </M.aside>
         </div>
       )}
 
@@ -699,8 +715,8 @@ export default function ClientesPage() {
             onClose={() => { if (!salvando) setEditor(null); }}
             footer={
               <div className="ftc-form-foot">
-                <button type="button" className="ftc-secondary" disabled={salvando} onClick={() => setEditor(null)}>Cancelar</button>
-                <button type="submit" form="ftc-client-editor-form" className="ftc-primary" disabled={salvando || !form.nome.trim() || !!(duplicado && !permitirDuplicado)}>{salvando ? "Salvando..." : editor === "novo" ? "Cadastrar cliente" : "Salvar alterações"}</button>
+                <PanelButton type="button" className="ftc-secondary" disabled={salvando} onClick={() => setEditor(null)}>Cancelar</PanelButton>
+                <PanelButton primary type="submit" form="ftc-client-editor-form" className="ftc-primary" disabled={salvando || !form.nome.trim() || !!(duplicado && !permitirDuplicado)}>{salvando ? "Salvando..." : editor === "novo" ? "Cadastrar cliente" : "Salvar alterações"}</PanelButton>
               </div>
             }
           >
@@ -714,7 +730,7 @@ export default function ClientesPage() {
                   <p>Foto do cliente (opcional). Só você pode visualizar a imagem no Fotura.</p>
                   <div className="ftc-photo-actions">
                     <label className="ftc-file-label">Escolher foto <input type="file" accept="image/jpeg,image/png,image/webp" disabled={salvando} onChange={(e) => escolherFoto(e.target.files?.[0])} /></label>
-                    {!!clienteEditando && galeriasDe(clienteEditando.id).length > 0 && <button type="button" className="ftc-secondary" disabled={salvando} onClick={() => setGaleriaPicker((open) => !open)}>Escolher da galeria</button>}
+                    {!!clienteEditando && galeriasDe(clienteEditando.id).length > 0 && <PanelButton type="button" className="ftc-secondary" disabled={salvando} onClick={() => setGaleriaPicker((open) => !open)}>Escolher da galeria</PanelButton>}
                     {(imagem || (clienteEditando?.avatar_path && !removerFoto)) && <button type="button" className="ftc-secondary ftc-danger" disabled={salvando} onClick={() => { setImagem(null); setRemoverFoto(true); }}>Remover foto</button>}
                   </div>
                 </div>
@@ -752,7 +768,7 @@ export default function ClientesPage() {
               </div>
               {duplicado && <div className="ftc-warning">
                 Já existe um cadastro semelhante: <b>{duplicado.nome}</b>. Confira antes de criar ou salvar.
-                <div style={{ marginTop: 8 }}><button className="ftc-secondary" type="button" onClick={() => { setEditor(null); abrirDetalhe(duplicado.id); }}>Abrir cadastro existente</button></div>
+                <div style={{ marginTop: 8 }}><PanelButton className="ftc-secondary" type="button" onClick={() => { setEditor(null); abrirDetalhe(duplicado.id); }}>Abrir cadastro existente</PanelButton></div>
                 <label style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 12, cursor: "pointer" }}><input type="checkbox" checked={permitirDuplicado} onChange={(e) => setPermitirDuplicado(e.target.checked)} /> Manter mesmo e-mail ou telefone intencionalmente</label>
               </div>}
               <label className="ftc-field"><span>Etiquetas (opcional)</span><input maxLength={250} value={form.etiquetas} disabled={salvando} onChange={(e) => setForm((current) => ({ ...current, etiquetas: e.target.value }))} placeholder="Casamento, Família, Recorrente" /></label>

@@ -1,3 +1,5 @@
+import {ordenarFotos} from "../../../../lib/gallery-photo-order";
+import {galleryResponse} from "../../../../lib/large-gallery";
 import { projectShareVersion } from "../../../../lib/project-share-version";
 import { versionProjectShareUrl } from "../../../../lib/project-share-url";
 import { NextRequest, NextResponse } from "next/server";
@@ -43,7 +45,7 @@ export async function GET(req: NextRequest) {
 
   const { data: g, error: galleryError } = await auth.supabase
     .from("galerias")
-    .select("id,titulo,etapa,prova,cliente_id,link_ate,entrega_publicada_em,entrega_notificada_em,projeto_id")
+    .select("id,titulo,etapa,prova,cliente_id,link_ate,entrega_publicada_em,entrega_notificada_em,projeto_id,sequencia_entrega,ordem_fotos")
     .eq("id", galeria)
     .eq("user_id", auth.user.id)
     .maybeSingle();
@@ -76,7 +78,7 @@ export async function GET(req: NextRequest) {
   // in this exact gallery. Verified R2 objects and legacy Supabase objects
   // are resolved per key by the server-side private media registry.
   const nomesSelecionados = Array.isArray(selecao?.fotos) ? selecao.fotos as string[] : [];
-  let selecionadas: Array<{ nome: string; url: string }> = [];
+  let names:string[]=[];
   if (nomesSelecionados.length) {
     try {
       const { data: catalogo, error: catalogError } = await listarCatalogoGaleriaHibrido(
@@ -84,28 +86,17 @@ export async function GET(req: NextRequest) {
       );
       if (catalogError) throw catalogError;
       const allow = new Set((catalogo ?? []).map(item => String(item.nome || "")));
-      const nomes = [...new Set(nomesSelecionados.filter(nome =>
+      names = [...new Set(nomesSelecionados.filter(nome =>
         typeof nome === "string" && /^[A-Za-z0-9._-]{1,230}$/.test(nome) &&
         nome !== "." && nome !== ".." && allow.has(nome)
       ))];
-      const paths = nomes.map(nome => auth.user.id + "/" + galeria + "/" + nome);
-      const urls: Record<string, string> = {};
-      for (let i = 0; i < paths.length; i += 200) {
-        Object.assign(urls, await signPrivateMediaUrls(
-          auth.supabase, "fotos", paths.slice(i, i + 200), 3600
-        ));
-      }
-      selecionadas = nomes.map(nome => ({
-        nome, url: urls[auth.user.id + "/" + galeria + "/" + nome] || "",
-      })).filter(item => Boolean(item.url));
     } catch (error) {
       registrarErro("gallery.delivery.selected_sign", req, error, { galeria });
       return NextResponse.json({ error: "Não foi possível assinar a seleção privada." }, { status: 503 });
     }
   }
 
-  return NextResponse.json({
-    selecionadas,
+  return galleryResponse("selecionadas",{
     galeria: {
       id: g.id,
       titulo: (g.titulo as string) || "Galeria",
@@ -120,9 +111,17 @@ export async function GET(req: NextRequest) {
       fotos: (selecao?.fotos as string[]) ?? [],
       finalizada: Boolean(selecao?.finalizada),
     },
-    finais,
+    finais: ordenarFotos(finais.map(name=>({name})),g.ordem_fotos,g.sequencia_entrega).map(f=>f.name),
     projeto: projeto ? { id: String(projeto.id), nome: String(projeto.nome || "Projeto"), publicRef: publicProjectRef(String(projeto.slug || "projeto"), String(projeto.id)), shareVersion: projectShareVersion(projeto) } : null,
-  }, { headers: { "Cache-Control": "no-store, private" } });
+  },names,async page=>{
+    const keys=page.map(nome=>auth.user.id+"/"+galeria+"/"+nome);
+    const urls=await signPrivateMediaUrls(auth.supabase,"fotos",keys,3600);
+    return page.map((nome,i)=>{
+      const url=urls[keys[i]];
+      if(!url)throw new Error("Original indisponível.");
+      return {nome,url};
+    });
+  },req.signal);
 }
 
 type Body = { galeria?: string; acao?: "iniciar" | "publicar" };
@@ -212,6 +211,7 @@ export async function POST(req: NextRequest) {
   const primeiraPublicacao = etapa !== "entrega";
   const { error } = await auth.supabase.from("galerias").update({
     etapa: "entrega",
+    ...(primeiraPublicacao ? {download_ativo:true,download_individual:true,download_completo:true} : {}),
     prova: false,
     storage_limpo: false,
     storage_limpo_em: null,
@@ -222,7 +222,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Não foi possível publicar a entrega." }, { status: 500 });
   }
 
+  let clienteNotificado = Boolean(g.entrega_notificada_em);
+  let emailPermitido = false;
+  let avisoEmail = false;
   if (primeiraPublicacao) {
+    try {
     const { error: analyticsError } = await auth.supabase.from("produto_eventos").insert({
       user_id: auth.user.id,
       evento: "delivery_published",
@@ -232,13 +236,16 @@ export async function POST(req: NextRequest) {
       detalhes: { canal: "painel" },
     });
     if (analyticsError) console.error("[delivery] analytics failed", { code: analyticsError.code, galeria });
+    } catch (error) {
+      registrarErro("gallery.delivery.analytics", req, error, { galeria });
+    }
   }
 
-  let clienteNotificado = Boolean(g.entrega_notificada_em);
+  try {
   // A entrega é permitida em todos os planos; notificações automáticas exigem acesso pago.
   const {data:assinaturaEmail,error:erroPlanoEmail}=await auth.supabase.from("assinaturas").select("plano_codigo,status").eq("user_id",auth.user.id).maybeSingle();
   if(erroPlanoEmail) registrarErro("gallery.delivery.billing",req,erroPlanoEmail,{galeria});
-  const emailPermitido=!erroPlanoEmail && planoEfetivoAssinatura(assinaturaEmail).recursos.envioEmail;
+  emailPermitido=!erroPlanoEmail && planoEfetivoAssinatura(assinaturaEmail).recursos.envioEmail;
   if (emailPermitido && !clienteNotificado && g.cliente_id) {
     try {
       const [{ data: cliente }, { data: perfil }] = await Promise.all([
@@ -267,7 +274,7 @@ export async function POST(req: NextRequest) {
             : estudio + " publicou as fotos finais de <strong>" + titulo + "</strong>.";
         const html = '<!doctype html><html lang="' + (locale === "pt" ? "pt-BR" : locale) + '"><body style="margin:0;background:#f0edf7;font-family:Arial,sans-serif;color:#21253a"><div style="max-width:620px;margin:0 auto;padding:42px 20px"><div style="font-weight:800;letter-spacing:3px;margin-bottom:28px">FOTURA</div><div style="background:#faf8fd;border:1px solid #dcd6ee;border-radius:18px;padding:30px"><p style="margin:0 0 8px;color:#73758d;font-size:14px">' + greeting + ', ' + nome + '.</p><h1 style="font-size:25px;margin:0 0 12px">' + translate(locale,"Sua entrega está pronta") + '</h1><p style="color:#596079;line-height:1.6;margin:0 0 22px">' + description + '</p><a href="' + link + '" style="display:inline-block;background:linear-gradient(90deg,#1196fc,#5d0dfa);color:#fff;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:11px">' + translate(locale,"Ver e baixar fotos") + '</a></div></div></body></html>';
         const response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
+          method: "POST", signal: AbortSignal.timeout(8000),
           headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
           body: JSON.stringify({
             from: process.env.FOTURA_EMAIL_FROM?.trim() || "Fotura <galerias@foturax.com.br>",
@@ -288,5 +295,10 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, etapa: "entrega", quantidade: finais.length, clienteNotificado, emailDisponivelNoPlano: emailPermitido });
+  avisoEmail = !clienteNotificado && (Boolean(erroPlanoEmail) || (emailPermitido && Boolean(g.cliente_id)));
+  } catch (error) {
+    registrarErro("gallery.delivery.afterPublish", req, error, { galeria });
+    avisoEmail = !clienteNotificado && Boolean(g.cliente_id);
+  }
+  return NextResponse.json({ ok: true, etapa: "entrega", avisoEmail, quantidade: finais.length, clienteNotificado, emailDisponivelNoPlano: emailPermitido });
 }
