@@ -490,8 +490,10 @@ test("o upload do vídeo exige autorização e os projetos privados não recebem
   expect(apiPublica).toContain('abertura.fundo === "video" && desbloqueada && !linkExpirado');
   expect(apiPublica).toContain("video: null");
   expect(endpoint).toContain("requisicaoMesmoOrigin(req)");
-  expect(endpoint).toContain("createSignedUploadUrl(path)");
-  expect(endpoint).toContain("registrar_video_abertura_upload_backend");
+  expect(endpoint).not.toContain("createSignedUploadUrl");
+  expect(endpoint).toContain('signPrivateR2ObjectUrl("PUT", path');
+  expect(endpoint).toContain("await r2VideoHead(body.path)");
+  expect(endpoint).toContain("registrar_video_r2_upload_backend");
   expect(endpoint).toContain("VIDEO_ABERTURA_MAX_BYTES");
 });
 

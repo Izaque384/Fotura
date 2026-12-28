@@ -23,7 +23,11 @@ for(const count of [1,3]){
     await page.goto("/dashboard/projetos/"+project,{waitUntil:"domcontentloaded"});
     await expect(page.getByRole("heading",{name:"Ensaio E2E"})).toBeVisible();
     await expect(page.locator(".pw-selection p")).toHaveText(count===1?"1 escolhida · 1 comentário":"3 escolhidas · 3 comentários");
-    await expect(page.locator("#pw-entrega")).toContainText(count===1?"Galeria principal · 1 foto":"Galeria principal · 3 fotos");
+    await expect(page.locator("#pw-entrega .pw-delivery-list article strong")).toHaveText("Galeria principal");
+    await expect(page.locator("#pw-entrega .panel-delivery strong")).toHaveText("0 de 1 galeria");
+    await expect(page.locator("#pw-entrega .pw-delivery-list article")).not.toContainText(/\b\d+\s+fotos?\b/i);
+    await expect(page.locator(".panel-metrics > div").filter({has:page.getByText("Provas",{exact:true})})).toHaveText(`${count} Provas`);
+    await expect(page.locator(".pw-project-info-badge").filter({hasText:/^Galeria única$/})).toHaveCount(1);
     const copy=page.getByRole("button",{name:"Copiar nomes"});
     await copy.scrollIntoViewIfNeeded();
     await copy.click();
@@ -47,7 +51,8 @@ for(const count of [1,3]){
     await expect(mail).toBeVisible();
     expect((await wa.boundingBox())!.y).toBeCloseTo((await mail.boundingBox())!.y,0);
     expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
-    await expect(dialog).toContainText("cliente@example.invalid em 22/12/2026");
+    const time=await page.evaluate(()=>new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit"}).format(new Date("2026-12-22T16:00:00Z")));
+    await expect(dialog.getByRole("status")).toHaveText(`Último convite enviado para cliente@example.invalid em 22 de dez. de 2026, ${time}.`);
   });
 }
 
