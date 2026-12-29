@@ -358,15 +358,13 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
             <div className="lp2-kicker">{t("Galerias para selecionar e entregar fotografias")}</div>
             <h1>{t("Sua fotografia merece uma")}{" "}<span className="lp2-serif lp2-gradient-word">{t("entrega")}</span>{" "}{t("à altura.")}</h1>
             <p>
-              {t("Compartilhe suas fotos com um único link. Seu cliente escolhe as favoritas, deixa comentários e recebe a entrega em uma galeria com a identidade do seu estúdio.")}
+              {t("Com um só link, seu cliente escolhe as favoritas, deixa comentários e recebe as fotos finais em uma galeria com a sua marca.")}
             </p>
             <div className="lp2-hero-actions">
               <a className="lp2-btn lp2-btn-primary" href={destinoPrincipal} onClick={() => rastrearCriacao("hero")}>
                 {logado ? t("Ir para o painel") : t("Criar galeria grátis")} <span>→</span>
               </a>
-              <a className="lp2-btn" href="#fluxo">{t("Ver como funciona")}</a>
             </div>
-            <div className="lp2-micro"><b>●</b> {t("Plano grátis disponível · seu cliente não precisa criar conta").replaceAll(" · ", "\u00a0·\u00a0")}</div>
           </div>
 
 

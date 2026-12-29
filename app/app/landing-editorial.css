@@ -29,7 +29,6 @@
   gap:28px;
   position:relative;
   z-index:20;
-  border-bottom:1px solid rgba(23,25,34,.1);
 }
 .lp2-brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:3px;font-size:14px}
 .lp2-brand svg{width:27px;height:24px}
@@ -109,8 +108,6 @@
 }
 .lp2-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .lp2-hero-actions .lp2-btn{min-height:50px;padding:0 22px}
-.lp2-micro{margin-top:16px;color:#7c7d84;font-size:9px;font-weight:650}
-.lp2-micro b{color:#417a57}
 .lp2-hero-art{
   height:530px;
   position:relative;
@@ -861,7 +858,6 @@
   .lp2-hero{padding:18px 0;gap:16px}
   .lp2-hero-art{height:clamp(180px,26dvh,230px)}
   .lp2-hero-actions{margin-top:18px}
-  .lp2-micro{margin-top:11px}
 }
 @media(max-width:480px){
   .lp2-footer-grid{grid-template-columns:1fr;grid-template-areas:"brand" "product" "account" "statement"}
@@ -934,7 +930,6 @@
   top:0;
   left:50%;
   transform:translateX(-50%);
-  border-bottom:1px solid rgba(255,255,255,.24);
   color:#fff;
 }
 .lp2 .lp2-brand strong{color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.16)}
@@ -1013,11 +1008,6 @@
 .lp2 .lp2-hero-cinematic .lp2-hero-actions .lp2-btn:not(.lp2-btn-primary):hover{
   background:rgba(255,255,255,.20);
 }
-.lp2 .lp2-hero-cinematic .lp2-micro{
-  color:rgba(255,255,255,.78);
-  margin-top:16px;
-}
-.lp2 .lp2-hero-cinematic .lp2-micro b{color:#8af0bc}
 .lp2 .lp2-hero-media{
   position:absolute;
   inset:0;

@@ -73,7 +73,7 @@ const messages: Record<string, Pair> = {
   "50 GB para guardar suas fotos": { en: "50 GB to store your photos", es: "50 GB para guardar tus fotos" },
   "100 GB para guardar suas fotos": { en: "100 GB to store your photos", es: "100 GB para guardar tus fotos" },
   "Galerias para selecionar e entregar fotografias": { en: "Galleries for selecting and delivering photos", es: "Galerías para seleccionar y entregar fotografías" },
-  "Compartilhe suas fotos com um único link. Seu cliente escolhe as favoritas, deixa comentários e recebe a entrega em uma galeria com a identidade do seu estúdio.": { en: "Share your photos with one link. Clients choose their favorites, leave comments, and receive the final delivery in a gallery that reflects your studio's identity.", es: "Comparte tus fotos con un solo enlace. Tus clientes eligen sus favoritas, dejan comentarios y reciben la entrega final en una galería con la identidad de tu estudio." },
+  "Com um só link, seu cliente escolhe as favoritas, deixa comentários e recebe as fotos finais em uma galeria com a sua marca.": { en: "With one link, your client can choose favorites, leave comments, and receive the final photos in a gallery with your branding.", es: "Con un solo enlace, tu cliente elige sus favoritas, deja comentarios y recibe las fotos finales en una galería con tu marca." },
   "Da organização à entrega": { en: "From organizing to delivery", es: "De la organización a la entrega" },
   "Do envio à escolha final.": { en: "From upload to final selection.", es: "De la subida a la selección final." },
   "Tudo em um só lugar.": { en: "Everything in one place.", es: "Todo en un solo lugar." },
