@@ -743,3 +743,20 @@
 @media(prefers-reduced-motion:reduce){
   .lp2 .lp2-hero-video{display:none}
 }
+
+.lp2-numbers{background:var(--paper);color:#121d35;text-align:center;padding:clamp(64px,7vw,108px) 5vw}
+.lp2-numbers h2{margin:0 auto;max-width:22em;font:400 clamp(36px,4.3vw,64px)/1.06 Georgia,serif;letter-spacing:-.05em;text-wrap:balance}
+.lp2-numbers h2 em{white-space:nowrap}
+.lp2-numbers p{margin:20px auto 0;font-size:clamp(14px,1.2vw,17px);line-height:1.6;color:var(--muted);text-wrap:balance}
+.lp2-numbers dl{display:grid;grid-template-columns:repeat(3,1fr);max-width:1120px;margin:clamp(40px,5vw,72px) auto 0}
+.lp2-numbers dl div{display:flex;flex-direction:column-reverse;justify-content:end;gap:12px;padding:0 12px}
+.lp2-numbers dl div+div{border-left:1px solid var(--line)}
+.lp2-numbers dt{font-size:clamp(13px,1.12vw,16px);line-height:1.5}
+.lp2-numbers dd{margin:0;font:400 clamp(52px,6.6vw,96px)/1 Georgia,serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.lp2-number-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:700px){
+  .lp2-numbers dl{grid-template-columns:1fr;gap:32px}
+  .lp2-numbers dl div+div{border:0}
+  .lp2-numbers dl div{gap:6px}
+  .lp2-numbers dd{font-size:60px}
+}

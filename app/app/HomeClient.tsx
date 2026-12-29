@@ -7,6 +7,7 @@ import "./landing-editorial.css";
 import LanguageSwitcher from "./components/LanguageSwitcher";
 import LandingCinematicShowcase from "./components/LandingCinematicShowcase";
 import LandingFeatures from "./components/LandingFeatures";
+import LandingNumbers from "./components/LandingNumbers";
 import LandingHeroVideo from "./components/LandingHeroVideo";
 import { useI18n } from "./components/I18nProvider";
 import { withLocalePath } from "../lib/i18n";
@@ -170,6 +171,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
         <LandingCinematicShowcase locale={locale} />
 
         <LandingFeatures locale={locale} />
+        <LandingNumbers locale={locale} />
 
         <section className="lp2-pricing" id="planos">
           <div className="lp2-shell">
