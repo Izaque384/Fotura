@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRightIcon, ImageIcon } from "./FoturaIcons";
+import { ImageIcon } from "./FoturaIcons";
 import dynamic from "next/dynamic";
 import type { Locale } from "../../lib/i18n";
 import type { AberturaPublica } from "../../lib/cinematic-intro";
@@ -22,8 +22,7 @@ const copy = {
     title: "A experiência começa antes da", emphasis: "primeira foto.",
     description: "Receba seus clientes com uma sequência de fotos ou um vídeo. Dê o seu toque à abertura com a marca do estúdio e uma mensagem para quem viveu a história.",
     photos: "Fotografias", video: "Vídeo", format: "Formato da abertura",
-    enter: "Entrar na galeria", back: "Voltar à abertura", pause: "Pausar", play: "Reproduzir",
-    audio: "Som ambiente", failed: "Vídeo indisponível. Veja as fotografias ou tente novamente.", retry: "Tentar novamente",
+    failed: "Vídeo indisponível. Veja as fotografias ou tente novamente.", retry: "Tentar novamente",
     studio: "ATELIÊ FOTOGRAFIA",
     phrase: "Alguns momentos merecem ser revividos.",
     project: "Marina & Pedro",
@@ -35,8 +34,7 @@ const copy = {
     title: "The experience begins before the", emphasis: "first photo.",
     description: "Welcome clients with a slideshow or a video. Make the opening yours with your studio branding and a personal message for the people in the story.",
     photos: "Photos", video: "Video", format: "Opening format",
-    enter: "Enter gallery", back: "Back to intro", pause: "Pause", play: "Play",
-    audio: "Ambient sound", failed: "Video unavailable. View the photos or try again.", retry: "Try again",
+    failed: "Video unavailable. View the photos or try again.", retry: "Try again",
     studio: "ATELIER PHOTOGRAPHY",
     phrase: "Some moments deserve to be relived.",
     project: "Marina & Pedro",
@@ -48,8 +46,7 @@ const copy = {
     title: "La experiencia comienza antes de la", emphasis: "primera foto.",
     description: "Recibe a tus clientes con una secuencia de fotos o un vídeo. Personaliza la apertura con la marca de tu estudio y un mensaje para quienes vivieron la historia.",
     photos: "Fotografías", video: "Vídeo", format: "Formato de apertura",
-    enter: "Entrar en la galería", back: "Volver a la apertura", pause: "Pausar", play: "Reproducir",
-    audio: "Sonido ambiente", failed: "Vídeo no disponible. Mira las fotos o vuelve a intentarlo.", retry: "Reintentar",
+    failed: "Vídeo no disponible. Mira las fotos o vuelve a intentarlo.", retry: "Reintentar",
     studio: "ATELIER FOTOGRAFÍA",
     phrase: "Hay momentos que merecen revivirse.",
     project: "Marina & Pedro",
@@ -58,45 +55,17 @@ const copy = {
   },
 } as const;
 
-// The studio reel is silent. Generate a soft breeze only on explicit opt-in.
-function breeze() {
-  const ctx = new AudioContext();
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i=0; i<samples.length; i++) samples[i] = Math.random()*2-1;
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  noise.loop = true;
-  const filter = ctx.createBiquadFilter();
-  filter.frequency.value = 680;
-  const gain = ctx.createGain();
-  gain.gain.value = 0.085;
-  const swell = ctx.createOscillator();
-  swell.frequency.value = 0.16;
-  const depth = ctx.createGain();
-  depth.gain.value = 0.035;
-  swell.connect(depth).connect(gain.gain);
-  noise.connect(filter).connect(gain).connect(ctx.destination);
-  noise.start();
-  swell.start();
-  return ctx;
-}
-
 export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
   const texto = copy[locale];
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const sound = useRef<AudioContext | null>(null);
   const [mode,setMode] = useState<"fotos"|"video">("fotos");
   const [active,setActive] = useState(false);
   const [paused,setPaused] = useState(true);
   const [full,setFull] = useState(false);
-  const [gallery,setGallery] = useState(false);
   const [index,setIndex] = useState(0);
-  const [audible,setAudible] = useState(false);
-  const [audioAvailable,setAudioAvailable] = useState(false);
   const [failed,setFailed] = useState(false);
-  const playing = active && !paused && !gallery && !full && !failed;
+  const playing = active && !paused && !full && !failed;
   const film = mode==="video";
 
   useEffect(()=>{
@@ -104,7 +73,6 @@ export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
     const preference=()=>setPaused(motion.matches);
     preference();
     motion.addEventListener("change",preference);
-    setAudioAvailable(typeof AudioContext!=="undefined");
     let visible=false;
     const update=()=>setActive(visible&&!document.hidden);
     const observer=new IntersectionObserver(([entry])=>{
@@ -117,8 +85,6 @@ export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
       observer.disconnect();
       document.removeEventListener("visibilitychange",update);
       motion.removeEventListener("change",preference);
-      void sound.current?.close();
-      sound.current=null;
     };
   },[]);
 
@@ -131,24 +97,16 @@ export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
     }
     if(player){
       let cancelled=false;
-      void player.play().catch(()=>{if(!cancelled)setPaused(true)});
+      void player.play().catch(()=>{if(!cancelled)setFailed(true)});
       return ()=>{cancelled=true;player.pause()};
     }
   },[film,playing]);
-
-  useEffect(()=>{
-    const ctx=sound.current;
-    if(!ctx)return;
-    if(audible && (playing || (full && active))) void ctx.resume().catch(()=>setAudible(false));
-    else void ctx.suspend();
-  },[audible,playing,full,active]);
 
   function select(next:typeof mode){
     setMode(next);
     setIndex(0);
     setFailed(false);
-    setGallery(false);
-    setPaused(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setPaused(false);
   }
 
   const config:AberturaPublica={
@@ -169,10 +127,6 @@ export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
           </button>
         </div>
         <div className="lp2-cinema" ref={frame}>
-          {gallery ? <div className="lp2-samples">
-            {imagensDemonstracao.map((url,i)=><img key={url} src={url} alt={texto.project+" · 0"+(i+1)} onError={e=>{if(!e.currentTarget.src.endsWith(poster))e.currentTarget.src=poster}}/>)}
-            <button type="button" autoFocus onClick={()=>setGallery(false)}>← {texto.back}</button>
-          </div> : <>
             <div key={mode} aria-hidden="true" className="lp2-scene" data-playing={playing}>
               {film ? <video ref={video} src={movie} muted loop playsInline poster="/media/fotura-abertura-poster.jpg" preload="metadata" onError={()=>setFailed(true)}/> :
                 imagensDemonstracao.map((url,i)=><img key={url} alt="" loading="lazy" src={url} data-current={index===i} onError={e=>{if(url!==poster && !e.currentTarget.src.endsWith(poster))e.currentTarget.src=poster}}/>)}
@@ -185,22 +139,9 @@ export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
             </div>
             <div className="lp2-film-caption">
               {failed ? <><p role="status">{texto.failed}</p><button type="button" onClick={()=>{video.current?.load();setFailed(false);setPaused(false)}}>{texto.retry}</button></> :
-                <><p>{texto.phrase}</p><strong>{texto.project}</strong>
-                <button type="button" onClick={()=>setGallery(true)}>{texto.enter}<ArrowRightIcon size={16}/></button></>}
+                <><p>{texto.phrase}</p><strong>{texto.project}</strong></>}
             </div>
-            {!failed && <div className="lp2-film-bottom">
-              <button type="button" aria-label={paused?texto.play:texto.pause} onClick={()=>setPaused(!paused)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">{paused?<path d="M6 4l13 8-13 8Z"/>:<path strokeWidth="4" d="M8 5v14m8-14v14"/>}</svg>
-              </button>
-              {!film && <span className="lp2-film-count">0{index+1} / 03</span>}
-              {audioAvailable && <button type="button" aria-label={texto.audio} aria-pressed={audible} title={texto.audio} onClick={()=>{
-                try{sound.current??=breeze();setAudible(!audible);if(!audible)setPaused(false)}
-                catch{setAudioAvailable(false)}
-              }}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path d={audible?"M16 9q3 3 0 6m3-9q6 6 0 12":"M17 10l5 5m0-5-5 5"}/></svg>
-              </button>}
-            </div>}
-          </>}
+            {!film && <div className="lp2-film-bottom"><span className="lp2-film-count">0{index+1} / 03</span></div>}
         </div>
       </div>
       {full && <ProjectCinematicIntro preview projetoNome={texto.project} projetoDescricao={texto.story}
