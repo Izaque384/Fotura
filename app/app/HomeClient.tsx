@@ -535,6 +535,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
               <a href={destinoLogin}>{logado ? t("Painel") : t("Entrar")}</a>
               <a href={destinoPrincipal} onClick={() => rastrearCriacao("footer")}>{logado ? t("Abrir meu painel") : footerText.create}</a>
               <a href={withLocalePath("/ajuda", locale)}>{footerText.help}</a>
+              <a href="mailto:contato@foturax.com.br">contato@foturax.com.br</a>
             </nav>
 
             <div className="lp2-footer-statement">

@@ -26,9 +26,9 @@ const categorias: Array<{ value: Categoria; label: string }> = [
 
 const faq = [
   { pergunta: "Qual a diferença entre prova e entrega?", resposta: "A prova é usada quando o cliente ainda precisa selecionar fotos. A entrega é a galeria final, preparada para visualização e download das imagens entregues." },
-  { pergunta: "Como compartilho um projeto?", resposta: "Abra o projeto e use o menu de ações para copiar o link ou compartilhar por WhatsApp ou e-mail. O mesmo link dá acesso às galerias publicadas." },
-  { pergunta: "Como funciona a seleção do cliente?", resposta: "Em uma galeria configurada como prova, o cliente marca as fotos desejadas e finaliza a seleção. O resultado aparece na aba Seleção do próprio projeto para você continuar o fluxo." },
-  { pergunta: "Onde altero a capa e o visual do projeto?", resposta: "Abra o projeto e, em Galerias e fotos, use Configurar capa para cada galeria ou Trocar capa no menu do projeto. A identidade geral do estúdio fica no Perfil." },
+  { pergunta: "Como compartilho um projeto?", resposta: "Abra o projeto e use o botão Compartilhar para copiar o link ou enviar por WhatsApp ou e-mail. O mesmo link dá acesso às galerias publicadas." },
+  { pergunta: "Como funciona a seleção do cliente?", resposta: "Em uma galeria configurada como prova, o cliente marca as fotos desejadas e finaliza a seleção. O resultado aparece na seção Seleção do próprio projeto para você continuar o fluxo." },
+  { pergunta: "Onde altero a capa e o visual do projeto?", resposta: "Abra o projeto e toque na capa ou no título de uma galeria para abrir os detalhes dela e trocar a capa. A identidade geral do estúdio fica no Perfil." },
   { pergunta: "Como funciona o armazenamento?", resposta: "O uso de armazenamento segue o limite do seu plano. Você pode acompanhar o consumo e os limites na área Planos." },
   { pergunta: "O que acontece quando o link expira?", resposta: "O projeto deixa de ficar disponível para o cliente, mas o conteúdo não é apagado automaticamente. Você continua no controle das galerias e fotos dentro da sua conta." },
   { pergunta: "Como vendo fotos extras?", pix: true, resposta: "Cadastre sua chave PIX e o preço por foto no Perfil. Ative Fotos extras nas configurações do projeto. Quando o cliente escolher além do limite, confira o recebimento e aprove o pedido em Vendas." },
@@ -78,6 +78,7 @@ export default function AjudaPage() {
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [erro, setErro] = useState(false);
+  const [logado, setLogado] = useState<boolean | null>(null);
 
   const faqFiltrada = useMemo(() => {
     const termo = buscaFaq.trim().toLocaleLowerCase("pt-BR");
@@ -95,10 +96,10 @@ export default function AjudaPage() {
     let ativo = true;
     void (async () => {
       const { data } = await supabase.auth.getSession();
-      if (ativo && !data.session) router.replace("/login");
+      if (ativo) setLogado(Boolean(data.session));
     })();
     return () => { ativo = false; };
-  }, [router, supabase]);
+  }, [supabase]);
 
   function trocarTipo(novo: Tipo) {
     setTipo(novo);
@@ -230,7 +231,7 @@ export default function AjudaPage() {
   }
 
   return <main className="help mf-shift" data-studio="help">
-    <MenuFotografo />
+    {logado && <MenuFotografo />}
     <style>{`
       .help{min-height:100vh;background:linear-gradient(180deg,var(--ft-bg-start) 0%,var(--ft-bg-end) 100%);color:var(--ft-text);padding-top:46px;padding-right:5vw;padding-bottom:80px;box-sizing:border-box;font-family:Sora,sans-serif}
       .help-wrap{max-width:1180px;margin:0 auto}.help-head{margin-bottom:20px}.ey{font-size:var(--ft-font-sm);letter-spacing:2px;color:#6F76A0;text-transform:uppercase}.h1{font-size:28px;margin:7px 0 4px;letter-spacing:-.45px}.sub{max-width:680px;margin:0;color:var(--ft-text-muted);font-size:13px;line-height:1.55}
@@ -244,6 +245,7 @@ export default function AjudaPage() {
       .rating{display:flex;gap:5px}.rate{width:34px;height:32px;display:grid;place-items:center;border:1px solid #D8D1E5;border-radius:var(--ft-radius-control);background:var(--ft-surface-soft);color:#A29DAF;cursor:pointer}.rate svg{width:16px;height:16px}.rate:hover,.rate.on{border-color:#BFAFDC;background:#F0EAF8;color:#725EA7}
       .upload{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px dashed #CFC5DF;border-radius:10px;background:#F8F5FA}.upload-icon{width:32px;height:32px;display:grid;place-items:center;flex:none;border:1px solid #DED6E9;border-radius:var(--ft-radius-control);background:#F0EBF7;color:#766C99}.upload-icon svg{width:16px;height:16px}.upload-copy{min-width:0;flex:1}.upload-title{font-size:var(--ft-font-xs);font-weight:700;color:#555C74;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upload-sub{margin-top:2px;color:#8A8EA0;font-size:var(--ft-font-xs)}.upload-actions{display:flex;gap:5px;flex:none}.upload-btn,.remove-btn{height:29px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface);color:#5E647A;padding:0 8px;font-size:var(--ft-font-xs);font-weight:700;font-family:inherit;cursor:pointer}.remove-btn{color:#A6535E}.file-hidden{display:none}
       .form-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}.context{display:flex;align-items:center;gap:6px;min-width:0;color:#9295A6;font-size:var(--ft-font-xs)}.context-dot{width:6px;height:6px;border-radius:50%;background:#8FA0C9;flex:none}.submit{height:36px;flex:none;border:0;border-radius:var(--ft-radius-control);background:linear-gradient(90deg,var(--ft-brand-blue),var(--ft-brand-purple));color:#fff;padding:0 14px;font-size:var(--ft-font-sm);font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 7px 15px rgba(93,13,250,.12)}.submit:disabled{opacity:.55;cursor:default;box-shadow:none}.notice{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid #CBE4D6;background:#EAF5EF;color:var(--ft-success);font-size:10px;line-height:1.45}.notice.err{border-color:#E7C7CC;background:#FAF0F2;color:#A6535E}
+      .public-contact{display:grid;gap:12px;padding:16px}.public-contact p{margin:0;color:var(--ft-text-muted);font-size:var(--ft-font-sm);line-height:1.6}.public-contact .mail{display:flex;align-items:center;justify-content:center;height:40px;border-radius:var(--ft-radius-control);background:linear-gradient(90deg,var(--ft-brand-blue),var(--ft-brand-purple));color:#fff;font-size:var(--ft-font-sm);font-weight:700;text-decoration:none}.public-contact .alt{display:flex;gap:8px}.public-contact .alt a{flex:1;display:flex;align-items:center;justify-content:center;height:36px;border:1px solid var(--ft-border);border-radius:var(--ft-radius-control);background:var(--ft-surface);color:#5A527B;font-size:var(--ft-font-xs);font-weight:700;text-decoration:none}
       @media(min-width:1050px){.type-sub{display:block}}
       @media(max-width:980px){.layout{grid-template-columns:1fr}.form-card{position:static}.form-card{order:-1}.type-sub{display:block}}
       @media(max-width:640px){.help{padding-top:76px;padding-right:18px;padding-bottom:60px;padding-left:18px}.h1{font-size:24px}.layout{gap:12px}.card-head{padding:15px}.faq-body,.form-body{padding:12px}.type-grid{grid-template-columns:1fr}.type-sub{display:block}.row2{grid-template-columns:1fr}.support-strip{align-items:flex-start;flex-direction:column}.support-btn{width:100%}.form-footer{align-items:stretch;flex-direction:column}.submit{width:100%}.context{order:2}.upload{align-items:flex-start;flex-wrap:wrap}.upload-actions{width:100%}.upload-btn,.remove-btn{flex:1}}
@@ -283,7 +285,24 @@ export default function AjudaPage() {
           </div>
         </section>
 
-        <section ref={formularioRef} className="card form-card">
+        {logado === false ? <section className="card form-card">
+          <div className="card-head">
+            <div className="card-icon"><HelpIcon/></div>
+            <div className="card-copy">
+              <h2 className="card-title">Fale com a equipe</h2>
+              <p className="card-desc">Respostas e contato direto, sem precisar de conta.</p>
+            </div>
+          </div>
+          <div className="public-contact">
+            <p>Não encontrou sua dúvida nas perguntas frequentes? Escreva para a equipe do Fotura pelo e-mail abaixo. Respondemos no mesmo endereço que você usar para enviar.</p>
+            <a className="mail" href="mailto:contato@foturax.com.br">contato@foturax.com.br</a>
+            <p>Já tem conta? Entre para enviar problema, sugestão ou feedback pelo formulário, com anexo e contexto da página.</p>
+            <div className="alt">
+              <a href="/login">Entrar</a>
+              <a href="/login?modo=cadastro">Criar conta</a>
+            </div>
+          </div>
+        </section> : <section ref={formularioRef} className="card form-card">
           <div className="card-head">
             <div className="card-icon">{tipo==="problema"?<BugIcon/>:tipo==="sugestao"?<IdeaIcon/>:<HeartIcon/>}</div>
             <div className="card-copy">
@@ -350,7 +369,7 @@ export default function AjudaPage() {
 
             <ActionFeedback message={aviso} tone={erro?"error":"success"}/>
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   </main>;

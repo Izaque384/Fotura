@@ -29,6 +29,7 @@ const COPY: Record<Locale, LegalCopy> = {
       { title: "10. Rescisão", paragraphs: ["O usuário pode deixar de utilizar o serviço e solicitar o encerramento de sua conta. O Fotura poderá suspender ou encerrar contas em caso de violação destes Termos, observadas as regras aplicáveis."] },
       { title: "11. Alterações", paragraphs: ["Estes Termos podem ser atualizados para refletir mudanças no produto ou requisitos legais. Alterações relevantes poderão ser comunicadas pelos meios disponíveis."] },
       { title: "12. Legislação", paragraphs: ["Estes Termos são regidos pela legislação da República Federativa do Brasil, respeitadas as normas de proteção ao consumidor e demais regras de competência aplicáveis."] },
+      { title: "13. Contato", paragraphs: ["Para dúvidas sobre estes Termos ou sobre o serviço, escreva para contato@foturax.com.br."] },
     ],
   },
   en: {
@@ -52,6 +53,7 @@ const COPY: Record<Locale, LegalCopy> = {
       { title: "10. Termination", paragraphs: ["Users may stop using the service and request account closure. Fotura may suspend or terminate accounts that violate these Terms, subject to applicable rules."] },
       { title: "11. Changes", paragraphs: ["These Terms may be updated to reflect product changes or legal requirements. Material changes may be communicated through available channels."] },
       { title: "12. Governing law", paragraphs: ["These Terms are governed by the laws of the Federative Republic of Brazil, subject to applicable consumer-protection rules and jurisdiction requirements."] },
+      { title: "13. Contact", paragraphs: ["For questions about these Terms or the service, write to contato@foturax.com.br."] },
     ],
   },
   es: {
@@ -75,6 +77,7 @@ const COPY: Record<Locale, LegalCopy> = {
       { title: "10. Terminación", paragraphs: ["El usuario puede dejar de utilizar el servicio y solicitar el cierre de su cuenta. Fotura puede suspender o cerrar cuentas en caso de incumplimiento de estos Términos, conforme a las reglas aplicables."] },
       { title: "11. Cambios", paragraphs: ["Estos Términos pueden actualizarse para reflejar cambios en el producto o requisitos legales. Los cambios relevantes podrán comunicarse a través de los medios disponibles."] },
       { title: "12. Legislación aplicable", paragraphs: ["Estos Términos se rigen por las leyes de la República Federativa de Brasil, respetando las normas aplicables de protección al consumidor y competencia jurisdiccional."] },
+      { title: "13. Contacto", paragraphs: ["Para dudas sobre estos Términos o sobre el servicio, escribe a contato@foturax.com.br."] },
     ],
   },
 };
