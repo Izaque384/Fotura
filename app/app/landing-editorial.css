@@ -389,7 +389,11 @@
 .lp2-genre{transition:filter .3s ease}
 .lp2-genre:hover{filter:saturate(1.06) contrast(1.02)}
 
-.lp2-pricing{padding:84px 0;background:#ece8e0}
+.lp2-pricing{padding:84px 0;background:#151518}
+.lp2-pricing-head h2{color:#f7f4ee}
+.lp2-pricing-head p{color:#c5cddb}
+.lp2-pricing-head .lp2-kicker{color:#b5d6ff}
+.lp2-pricing-head .lp2-kicker:before{background:var(--blue)}
 .lp2-pricing-head{display:grid;grid-template-columns:1fr .7fr;gap:42px;align-items:end;margin-bottom:36px}
 .lp2-prices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .lp2-plan{

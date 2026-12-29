@@ -109,12 +109,6 @@
 .lp-video-preview .lp2 .lp2-demo{
   border-block:1px solid rgba(255,255,255,.10);
 }
-.lp-video-preview .lp2 .lp2-pricing{
-  background:rgba(240,237,244,.85);
-  -webkit-backdrop-filter:blur(15px);
-  backdrop-filter:blur(15px);
-  border-top:1px solid rgba(255,255,255,.52);
-}
 .lp-video-preview .lp2 .lp2-pricing .lp2-plan:not(.hot){
   background:rgba(255,255,255,.82);
   border-color:rgba(255,255,255,.65);
@@ -137,6 +131,7 @@
 .lp-video-preview .lp2 .lp2-final:before{
   background:linear-gradient(180deg,rgba(8,9,15,.40),rgba(7,8,16,.59));
 }
+.lp-video-preview .lp2 .lp2-pricing,
 .lp-video-preview .lp2 .lp2-demo#fluxo,
 .lp-video-preview .lp2 .lp2-footer{
   background:rgba(12,12,19,.9);
@@ -173,8 +168,8 @@
   }
   .lp-video-preview-banner a{font-size:8px}
   .lp-video-preview .lp2 .lp2-opening-section{background:rgba(247,244,242,.92);backdrop-filter:blur(6px)}
-  .lp-video-preview .lp2 .lp2-pricing{background:rgba(242,239,247,.93);backdrop-filter:blur(6px)}
   .lp-video-preview .lp2 .lp2-faq{background:rgba(246,243,249,.94);backdrop-filter:blur(6px)}
+  .lp-video-preview .lp2 .lp2-pricing,
   .lp-video-preview .lp2 .lp2-demo#fluxo,
   .lp-video-preview .lp2 .lp2-footer{background:rgba(12,12,19,.94);backdrop-filter:blur(6px)}
 }
