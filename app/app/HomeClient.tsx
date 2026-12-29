@@ -307,7 +307,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
           </div>
 
           <div className="lp2-footer-bottom">
-            <small>{`© ${new Date().getFullYear()} Fotura. ${footerText.rights}`}<span style={{display:"block"}}>{t("Fotos demonstrativas via Unsplash")}</span></small>
+            <small>{`© ${new Date().getFullYear()} Fotura. ${footerText.rights}`}{" "}{t("Fotos demonstrativas via Unsplash")}</small>
             <div className="lp2-footer-legal">
               <a href={withLocalePath("/termos", locale)}>{t("Termos")}</a>
               <a href={withLocalePath("/privacidade", locale)}>{t("Privacidade")}</a>

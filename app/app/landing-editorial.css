@@ -509,7 +509,7 @@
 .lp2-footer-support{grid-area:support}
 .lp2-footer-brand em{font-style:italic}
 .lp2-footer-bottom{
-  min-height:50px;
+  min-height:40px;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -561,7 +561,7 @@
   .lp2-footer::before{left:18px;width:82px}
   .lp2-footer .lp2-footer-inner{width:calc(100% - 36px);padding:34px 0 16px}
   .lp2-footer-grid{grid-template-columns:1fr 1fr;grid-template-areas:"brand brand" "product account" "support support";gap:20px 16px}
-  .lp2-footer-bottom{align-items:flex-start;flex-direction:column;gap:18px;padding-top:18px}
+  .lp2-footer-bottom{align-items:flex-start;flex-direction:column;gap:14px;padding-top:14px}
   .lp2-footer-legal{gap:18px}
 }
 @media(max-width:720px) and (max-height:740px){
