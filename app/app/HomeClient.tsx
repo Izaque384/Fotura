@@ -15,7 +15,7 @@ import { PLANOS_FOTURA, type PlanoCodigo } from "../lib/billing-plans";
 
 const codigosPlanos=["gratis","essencial","profissional","studio"] as const satisfies readonly PlanoCodigo[];
 const extrasPlano:Record<(typeof codigosPlanos)[number],string[]>={
-  gratis:["Crie projetos, galerias e cadastre clientes sem limite de quantidade","Seleção de fotos, comentários e proteção por senha","Seu logo e suas cores na galeria e na prévia do link no WhatsApp"],
+  gratis:["Crie projetos, galerias e cadastre clientes sem limite de quantidade","Seleção de fotos, comentários e proteção por senha","Marca d’água opcional nas provas","Download dos originais na entrega, por foto ou em ZIP","Seu logo e suas cores na galeria e na prévia do link no WhatsApp"],
   essencial:["Tudo o que está no plano Grátis","Capa de abertura com nome, logo e cores do estúdio","Uma apresentação mais personalizada para seus clientes"],
   profissional:["Tudo do Essencial","Escolha entre três estilos de capa de abertura","Use uma foto do projeto como fundo da capa"],
   studio:["Tudo do Profissional","Mais espaço para guardar e entregar fotografias","Ideal para quem gerencia muitos trabalhos"],
@@ -28,7 +28,7 @@ const planos=codigosPlanos.map(codigo=>{
     destaque:codigo==="profissional",
     uploadMensalGb:plano.limites.uploadMensalGb,
     envioEmail:plano.recursos.envioEmail,
-    itens:[`${plano.limites.armazenamentoGb} GB para guardar suas fotos`,...extrasPlano[codigo],...(codigo==="gratis"?[]:["Venda de fotos extras via PIX direto"])],
+    itens:[`${plano.limites.armazenamentoGb} GB para guardar suas fotos`,...extrasPlano[codigo]],
   };
 });
 
@@ -127,43 +127,44 @@ const galleries = [
 const [makingOf, ceremony, reception] = galleries;
 
 function DemoScreen({ etapa }: { etapa: number }) {
+  const { t } = useI18n();
   if (etapa === 0) {
     return (
       <div className="lp2-demo-screen lp2-real-projects">
         <div className="lp2-real-page-head">
           <div>
-            <small>PROJETOS</small>
-            <strong>Seus trabalhos em um só lugar</strong>
-            <p>Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente.</p>
+            <small>{t("PROJETOS")}</small>
+            <strong>{t("Seus trabalhos em um só lugar")}</strong>
+            <p>{t("Cada projeto reúne suas galerias, seleção, entrega e um único link para o cliente.")}</p>
           </div>
-          <span className="lp2-real-primary compact">+ Novo projeto</span>
+          <span className="lp2-real-primary compact">{t("+ Novo projeto")}</span>
         </div>
 
         <div className="lp2-real-project-stats">
-          <div><b>3</b><span>Projetos</span></div>
-          <div><b>3</b><span>Projetos com fotos</span></div>
-          <div><b>7</b><span>Galerias de fotos</span></div>
+          <div><b>3</b><span>{t("Projetos")}</span></div>
+          <div><b>3</b><span>{t("Projetos com fotos")}</span></div>
+          <div><b>7</b><span>{t("Galerias de fotos")}</span></div>
         </div>
 
         <div className="lp2-real-project-toolbar">
-          <div className="lp2-real-search">⌕ <span>Buscar projeto, cliente ou galeria</span></div>
-          <div className="lp2-real-project-filter">Todos os projetos <span>⌄</span></div>
+          <div className="lp2-real-search">⌕ <span>{t("Buscar projeto, cliente ou galeria")}</span></div>
+          <div className="lp2-real-project-filter">{t("Todos os projetos")} <span>⌄</span></div>
         </div>
 
         <div className="lp2-real-project-list">
           {[
-            {nome:"Casamento Marina & Pedro",cliente:"Marina Alves",pastas:3,foto:0,atualizado:"hoje"},
-            {nome:"Ensaio Família Alves",cliente:"Família Alves",pastas:2,foto:1,atualizado:"há 2 dias"},
-            {nome:"Ensaio Gestante Juliana",cliente:"Juliana Souza",pastas:2,foto:3,atualizado:"há 5 dias"},
+            {nome:"Casamento Marina & Pedro",cliente:"Marina Alves",pastas:3,foto:0,atualizado:t("Atualizado hoje")},
+            {nome:"Ensaio Família Alves",cliente:"Família Alves",pastas:2,foto:1,atualizado:t("Atualizado há 2 dias")},
+            {nome:"Ensaio Gestante Juliana",cliente:"Juliana Souza",pastas:2,foto:3,atualizado:t("Atualizado há 5 dias")},
           ].map((projeto) => (
             <div className="lp2-real-project-row" key={projeto.nome}>
               <div className="lp2-real-project-cover" style={{backgroundImage:'url("' + fotosGaleria[projeto.foto].url + '")'}} />
               <div className="lp2-real-project-info">
-                <strong>{projeto.nome}</strong>
-                <small>{projeto.cliente}<br/>{`Atualizado ${projeto.atualizado}`}</small>
-                <span>{`${projeto.pastas} ${projeto.pastas===1?"galeria":"galerias"}`}</span>
+                <strong>{t(projeto.nome)}</strong>
+                <small>{t(projeto.cliente)}<br/>{projeto.atualizado}</small>
+                <span>{`${projeto.pastas} ${t(projeto.pastas===1?"galeria":"galerias")}`}</span>
               </div>
-              <span className="lp2-real-project-action">Abrir projeto →</span>
+              <span className="lp2-real-project-action">{t("Abrir projeto →")}</span>
             </div>
           ))}
         </div>
@@ -174,43 +175,43 @@ function DemoScreen({ etapa }: { etapa: number }) {
   if (etapa === 1) {
     return (
       <div className="lp2-demo-screen lp2-real-project-folders lp2-real-workspace">
-        <div className="lp2-real-workspace-back">‹ Voltar aos projetos</div>
+        <div className="lp2-real-workspace-back">{t("‹ Voltar aos projetos")}</div>
         <div className="lp2-real-workspace-head">
-          <div><small>ESPAÇO DE TRABALHO</small><strong>Casamento Marina &amp; Pedro</strong></div>
+          <div><small>{t("ESPAÇO DE TRABALHO")}</small><strong>{t("Casamento Marina & Pedro")}</strong></div>
           <div className="lp2-real-workspace-actions">
-            <span className="lp2-real-primary compact">+ Nova galeria</span>
-            <span className="lp2-real-secondary">Compartilhar</span>
-            <span className="lp2-real-secondary more">Mais ···</span>
+            <span className="lp2-real-primary compact">{t("+ Nova galeria")}</span>
+            <span className="lp2-real-secondary">{t("Compartilhar")}</span>
+            <span className="lp2-real-secondary more">{t("Mais ···")}</span>
           </div>
         </div>
-        <div className="lp2-real-workspace-tabs" aria-label="Etapas do projeto">
-          <span className="on">Aguardando cliente</span><span>Seleção finalizada</span><span>Preparando entrega</span><span>Entregue</span>
+        <div className="lp2-real-workspace-tabs" aria-label={t("Etapas do projeto")}>
+          <span className="on">{t("Aguardando cliente")}</span><span>{t("Seleção finalizada")}</span><span>{t("Preparando entrega")}</span><span>{t("Entregue")}</span>
         </div>
         <div className="lp2-real-workspace-overview">
           <div className="lp2-real-workspace-overview-card next">
             <div className="lp2-real-workspace-overview-photo" style={{backgroundImage:'url("' + fotosGaleria[0].url + '")'}}/>
-            <div><small>PRÓXIMO PASSO</small><strong>Compartilhar projeto</strong><span>Copiar link, WhatsApp ou e-mail</span></div>
+            <div><small>{t("PRÓXIMO PASSO")}</small><strong>{t("Compartilhar projeto")}</strong><span>{t("Copiar link, WhatsApp ou e-mail")}</span></div>
           </div>
           <div className="lp2-real-workspace-overview-card link">
-            <small>ACESSO DO CLIENTE</small><strong>Link do projeto</strong>
-            <p>Todas as galerias publicadas no mesmo link.</p>
-            <span className="lp2-real-workspace-copy">foturax.com.br/p/marina-pedro-a17b42ce <b>Copiar</b></span>
+            <small>{t("ACESSO DO CLIENTE")}</small><strong>{t("Link do projeto")}</strong>
+            <p>{t("Todas as galerias publicadas no mesmo link.")}</p>
+            <span className="lp2-real-workspace-copy">foturax.com.br/p/marina-pedro-a17b42ce <b>{t("Copiar")}</b></span>
           </div>
         </div>
         <div className="lp2-real-workspace-metrics">
-          <span><b>3</b> Galerias</span><span><b>{galleries.reduce((sum,g)=>sum+g.fotos,0)}</b> Provas</span><span><b>{galleries.reduce((sum,g)=>sum+g.escolhidas,0)}</b> Fotos selecionadas</span>
+          <span><b>3</b> {t("Galerias")}</span><span><b>{galleries.reduce((sum,g)=>sum+g.fotos,0)}</b> {t("Provas")}</span><span><b>{galleries.reduce((sum,g)=>sum+g.escolhidas,0)}</b> {t("Fotos selecionadas")}</span>
         </div>
         <div className="lp2-real-folders-head">
-          <div><small>GALERIAS DO PROJETO</small><strong>Organize suas galerias</strong><small>Gerencie fotos, visibilidade e ordem de exibição.</small></div>
-          <span className="lp2-real-workspace-published">◉ 3 publicadas</span>
+          <div><small>{t("GALERIAS DO PROJETO")}</small><strong>{t("Organize suas galerias")}</strong><small>{t("Gerencie fotos, visibilidade e ordem de exibição.")}</small></div>
+          <span className="lp2-real-workspace-published">{t("◉ 3 publicadas")}</span>
         </div>
         <div className="lp2-real-folder-list">
           {galleries.map(pasta=>(
             <div className="lp2-real-folder-row lp2-real-workspace-folder" key={pasta.nome}>
               <div className="lp2-real-folder-cover" style={{backgroundImage:'url("' + fotosGaleria[pasta.foto].url + '")'}}/>
-              <div className="lp2-real-folder-info"><strong>{pasta.nome}</strong><small>{`${pasta.fotos} ${pasta.fotos===1?"foto":"fotos"} · Publicada`}</small></div>
-              <span className={"lp2-real-workspace-pill " + pasta.tone}>{pasta.status}</span>
-              <span className="lp2-real-workspace-row-action">{pasta.acao}</span>
+              <div className="lp2-real-folder-info"><strong>{t(pasta.nome)}</strong><small>{`${pasta.fotos} ${t(pasta.fotos===1?"foto":"fotos")} · ${t("Publicada")}`}</small></div>
+              <span className={"lp2-real-workspace-pill " + pasta.tone}>{t(pasta.status)}</span>
+              <span className="lp2-real-workspace-row-action">{t(pasta.acao)}</span>
               <span className="lp2-real-workspace-menu-dots" aria-hidden="true">···</span>
             </div>
           ))}
@@ -224,15 +225,15 @@ function DemoScreen({ etapa }: { etapa: number }) {
       <div className="lp2-demo-screen lp2-real-public lp2-real-public-current">
         <div className="lp2-real-public-hero" style={{ backgroundImage: 'url("' + fotosGaleria[0].url + '")' }}>
           <div className="lp2-real-public-brand">STUDIO AURORA</div>
-          <div><strong>Marina &amp; Pedro</strong></div>
+          <div><strong>Marina & Pedro</strong></div>
         </div>
         <div className="lp2-real-public-head">
           <div className="lp2-real-public-avatar">A</div>
-          <div className="lp2-real-public-title"><strong>Casamento Marina &amp; Pedro</strong><span>STUDIO AURORA</span></div>
-          <span className="lp2-real-public-count">{ceremony.fotos} fotos</span>
-          <span className="lp2-real-public-more" aria-label="Mais opções">···</span>
+          <div className="lp2-real-public-title"><strong>{t("Casamento Marina & Pedro")}</strong><span>STUDIO AURORA</span></div>
+          <span className="lp2-real-public-count">{ceremony.fotos} {t("fotos")}</span>
+          <span className="lp2-real-public-more" aria-label={t("Mais opções")}>···</span>
         </div>
-        <div className="lp2-real-public-gallery-name">Cerimônia <span>{ceremony.fotos} fotos na galeria</span></div>
+        <div className="lp2-real-public-gallery-name">{t("Cerimônia")} <span>{ceremony.fotos} {t("fotos na galeria")}</span></div>
         <div className="lp2-real-public-grid">
           {[2,0,3,1,6,4,5,7].map((foto,index)=>(
             <div key={index} style={{backgroundImage:'url("' + fotosGaleria[foto].url + '")'}}>
@@ -241,42 +242,42 @@ function DemoScreen({ etapa }: { etapa: number }) {
             </div>
           ))}
         </div>
-        <div className="lp2-real-selection-bar"><span>{ceremony.escolhidas} selecionadas</span><b>Finalizar seleção</b></div>
+        <div className="lp2-real-selection-bar"><span>{ceremony.escolhidas} {t("selecionadas")}</span><b>{t("Finalizar seleção")}</b></div>
       </div>
     );
   }
 
   return (
     <div className="lp2-demo-screen lp2-real-selections lp2-real-workspace">
-      <div className="lp2-real-workspace-back">‹ Voltar aos projetos</div>
+      <div className="lp2-real-workspace-back">{t("‹ Voltar aos projetos")}</div>
       <div className="lp2-real-workspace-head">
-        <div><small>ESPAÇO DE TRABALHO</small><strong>Casamento Marina &amp; Pedro</strong></div>
-        <div className="lp2-real-workspace-actions"><span className="lp2-real-primary compact">+ Nova galeria</span><span className="lp2-real-secondary">Compartilhar</span><span className="lp2-real-secondary more">Mais ···</span></div>
+        <div><small>{t("ESPAÇO DE TRABALHO")}</small><strong>{t("Casamento Marina & Pedro")}</strong></div>
+        <div className="lp2-real-workspace-actions"><span className="lp2-real-primary compact">{t("+ Nova galeria")}</span><span className="lp2-real-secondary">{t("Compartilhar")}</span><span className="lp2-real-secondary more">{t("Mais ···")}</span></div>
       </div>
-      <div className="lp2-real-workspace-tabs" aria-label="Etapas do projeto">
-        <span>Aguardando cliente</span><span>Seleção finalizada</span><span>Preparando entrega</span><span className="on">Entregue</span>
+      <div className="lp2-real-workspace-tabs" aria-label={t("Etapas do projeto")}>
+        <span>{t("Aguardando cliente")}</span><span>{t("Seleção finalizada")}</span><span>{t("Preparando entrega")}</span><span className="on">{t("Entregue")}</span>
       </div>
       <div className="lp2-real-delivery-section">
         <div className="lp2-real-delivery-heading">
-          <small>ENTREGA</small>
-          <strong>Acompanhe cada galeria até a publicação</strong>
-          <p>O cliente recebe todas as galerias pelo mesmo link.</p>
+          <small>{t("ENTREGA")}</small>
+          <strong>{t("Acompanhe cada galeria até a publicação")}</strong>
+          <p>{t("O cliente recebe todas as galerias pelo mesmo link.")}</p>
         </div>
         <div className="lp2-real-delivery-list">
           {[
-            {...makingOf,desc:`${makingOf.fotos} provas · aguardando escolhas`,action:"Ver galeria"},
-            {...ceremony,desc:`${ceremony.escolhidas} fotos escolhidas · 1 comentário`,status:"Preparando entrega",tone:"prep",action:"Preparar entrega"},
-            {...reception,desc:`${reception.escolhidas} fotos finais publicadas`,status:"Entregue",action:"Ver entrega"},
+            {...makingOf,desc:`${makingOf.fotos} ${t("provas · aguardando escolhas")}`,action:"Ver galeria"},
+            {...ceremony,desc:`${ceremony.escolhidas} ${t("fotos escolhidas · 1 comentário")}`,status:"Preparando entrega",tone:"prep",action:"Preparar entrega"},
+            {...reception,desc:`${reception.escolhidas} ${t("fotos finais publicadas")}`,status:"Entregue",action:"Ver entrega"},
           ].map(item=>(
             <div className="lp2-real-delivery-row" key={item.nome}>
               <div className="lp2-real-folder-cover" style={{backgroundImage:'url("' + fotosGaleria[item.foto].url + '")'}}/>
-              <div className="lp2-real-folder-info"><strong>{item.nome}</strong><small>{item.desc}</small></div>
-              <span className={"lp2-real-workspace-pill " + item.tone}>{item.status}</span>
-              <span className="lp2-real-workspace-row-action">{item.action}</span>
+              <div className="lp2-real-folder-info"><strong>{t(item.nome)}</strong><small>{item.desc}</small></div>
+              <span className={"lp2-real-workspace-pill " + item.tone}>{t(item.status)}</span>
+              <span className="lp2-real-workspace-row-action">{t(item.action)}</span>
             </div>
           ))}
         </div>
-        <div className="lp2-real-project-share"><b>O projeto acompanha cada etapa</b><span>Consulte Atividade e Vendas pelo menu Mais do projeto.</span></div>
+        <div className="lp2-real-project-share"><b>{t("O projeto acompanha cada etapa")}</b><span>{t("Consulte Atividade e Vendas pelo menu Mais do projeto.")}</span></div>
       </div>
     </div>
   );
@@ -463,6 +464,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
                   </div>
                   <div className="lp2-per">{t("por mês")}</div>
                   <ul>{plano.itens.map((item) => <li key={item}>{t(item)}</li>)}
+                      {locale === "pt" && plano.codigo !== "gratis" && <li>Venda de fotos extras via PIX direto</li>}
                       <li>{locale === "en" ? `Upload up to ${plano.uploadMensalGb?.toLocaleString("en-US")} GB of photos each month` : locale === "es" ? `Envía hasta ${plano.uploadMensalGb?.toLocaleString("es-ES")} GB de fotos al mes` : `Envie até ${plano.uploadMensalGb?.toLocaleString("pt-BR")} GB de fotos por mês`}</li>
                       <li>{plano.envioEmail ? (locale === "en" ? "Gallery invitations and delivery notices by email" : locale === "es" ? "Invitaciones y avisos de entrega por correo" : "Convites e avisos de entrega por e-mail") : (locale === "en" ? "Share by link; emails require a paid plan" : locale === "es" ? "Compartir por enlace; correos requieren un plan de pago" : "Compartilhe por link; e-mails exigem plano pago")}</li></ul>
                   <a
