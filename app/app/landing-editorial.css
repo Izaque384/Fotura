@@ -240,7 +240,7 @@
   line-height:1.72;
   font-weight:550;
 }
-.lp2-demo#fluxo{padding:clamp(62px,7vw,108px) 0;background:#10192b;color:#f7f4ee}
+.lp2-demo#fluxo{padding:clamp(62px,7vw,108px) 0;background:#151518;color:#f7f4ee}
 .lp2-demo .lp2-kicker{color:#b5d6ff}
 .lp2-demo .lp2-kicker:before{background:var(--blue)}
 .lp2-demo .lp2-section-head p{color:#c5cddb;max-width:435px}
