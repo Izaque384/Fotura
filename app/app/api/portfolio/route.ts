@@ -4,6 +4,7 @@ import { requisicaoMesmoOrigin } from "../../../lib/request-security";
 import { readBoundedRequestText } from "../../../lib/limited-request-body";
 import { consumirRateLimit } from "../../../lib/rate-limit";
 import { eligible } from "../../../lib/portfolio.server";
+import { featureAccess } from "../../../lib/feature-access.server";
 import { studioData, validation } from "../../../lib/portfolio";
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) =>
@@ -34,6 +35,7 @@ async function handle(req: NextRequest) {
   if (error) return json({ error: "Não foi possível abrir o perfil." }, 500);
   const configs = data?.configs ?? {};
   const current = studioData(configs.portfolio ?? { name: data?.nome_estudio });
+  const access=await featureAccess(db,user.id);
   if (!write) {
     const works = (await eligible(user.id)).map(({ key, title, ref }) => ({
       key,
@@ -41,6 +43,7 @@ async function handle(req: NextRequest) {
       image: "/p/" + ref + "/share-image",
     }));
     return json({
+      studio: Boolean(access?.portfolio),
       profile: {
         ...current,
         works: current.works.filter((k) => works.some((w) => w.key === k)),
@@ -58,6 +61,10 @@ async function handle(req: NextRequest) {
       ? { ...current, published: false }
       : studioData({ ...body.profile, published: true });
   let projectIds: string[] = [];
+  if (profile.published && !current.published) {
+    if (!access) return json({error:"Não foi possível conferir o plano. Tente novamente."},503);
+    if (!access.portfolio) return json({error:"Publicar o portfólio exige o plano Studio."},403);
+  }
   if (profile.published) {
     if (body.consent !== true)
       return json(

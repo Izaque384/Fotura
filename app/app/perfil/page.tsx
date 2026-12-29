@@ -228,7 +228,7 @@ export default function PerfilPage() {
           <div className="cover-options">
             <label>
               <input type="checkbox" checked={abertura && permissoes.abertura} disabled={!permissoes.abertura || salvando} onChange={e=>setAbertura(e.target.checked)}/>
-              Personalizar a abertura das galerias
+              Personalizar a capa das galerias{planoVerificado && !permissoes.abertura && " (a partir do Essencial)"}
             </label>
             <label>
               <input type="checkbox" aria-describedby="cover-plan" checked={abertura && fotoFundo && permissoes.foto} disabled={!permissoes.foto || salvando} onChange={e=>{setFotoFundo(e.target.checked);if(e.target.checked)setAbertura(true)}}/>

@@ -13,6 +13,7 @@ type Props = {
   cover: string | null;
   event: ProjectEvent;
   photos: string[];
+  design:boolean; crop:boolean;
   photo?: boolean;
   studio?: string;
   variant?: "minimal" | "premium" | "tech" | null;
@@ -25,7 +26,7 @@ export function GalleryDesigner({
   cover,
   event,
   photos,
-  photo = true,
+  design,crop,photo = true,
   studio,
   variant,
   color,
@@ -48,7 +49,7 @@ export function GalleryDesigner({
           {unit}
         </output>
         <input
-          type="range"
+          type="range" disabled={!crop && ["shade","x","y"].includes(key)}
           min={min}
           max={max}
           value={v[key]}
@@ -63,10 +64,11 @@ export function GalleryDesigner({
     <section className={s.design} aria-label="Personalizar galeria">
       <div className={s.head}>
         <h3>Aparência da galeria</h3>
-        <button type="button" onClick={() => change({ ...defaults })}>
+        <button type="button" onClick={() => change({ ...defaults,...(!design?{font:v.font,height:v.height,align:v.align}:{}),...(!crop?{shade:v.shade,x:v.x,y:v.y}:{}) })}>
           Restaurar padrão
         </button>
       </div>
+      {!crop && <p>{!design?"Fonte, alinhamento e altura da capa a partir do Essencial. ":""}Enquadramento e escurecimento a partir do Profissional. <a href="/configuracoes?aba=planos">Ver planos</a></p>}
       {!photo && (
         <p>
           A foto de capa está desativada no perfil ou indisponível no plano
@@ -142,7 +144,7 @@ export function GalleryDesigner({
       <div className={s.controls}>
         <label>
           Alinhamento
-          <select
+          <select disabled={!design}
             value={v.align}
             onChange={(e) => set("align", e.target.value)}
           >
@@ -154,7 +156,7 @@ export function GalleryDesigner({
         </label>
         <label>
           Tipografia
-          <select value={v.font} onChange={(e) => set("font", e.target.value)}>
+          <select disabled={!design} value={v.font} onChange={(e) => set("font", e.target.value)}>
             <option value="editorial">Bodoni Moda</option>
             <option value="classic">Georgia</option>
             <option value="sora">Sora</option>
@@ -162,7 +164,7 @@ export function GalleryDesigner({
         </label>
         <label>
           Altura da capa
-          <select
+          <select disabled={!design}
             value={v.height}
             onChange={(e) => set("height", Number(e.target.value))}
           >

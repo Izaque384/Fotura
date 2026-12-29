@@ -18,10 +18,11 @@ type Props = {
   onChange: (value: ConfigAbertura) => void;
   token: () => Promise<string>;
   onVideoBusy: (busy: boolean) => void;
+  allowIntro:boolean; allowVideo:boolean;
   saving: boolean;
 };
 
-export default function ProjectCinematicSettings({ projeto, nome, descricao, pastas, value, onChange, token, onVideoBusy, saving }: Props) {
+export default function ProjectCinematicSettings({ projeto, nome, descricao, pastas, value, onChange, token, onVideoBusy, saving, allowIntro, allowVideo }: Props) {
   const publicadas = pastas.filter((p) => p.visivel && p.qtd > 0);
   const idsPublicadas = publicadas.map((p) => p.id).join("|");
   const [pasta, setPasta] = useState(publicadas[0]?.id ?? "");
@@ -246,9 +247,10 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
       <h3>Abertura cinematográfica</h3>
       <p className="pw-note">Escolha fotografias ou um único vídeo silencioso como fundo das três cenas. O cliente pode avançar, voltar ou pular a abertura.</p>
 
+      {!allowVideo && <p className="pw-note">{!allowIntro?"Abertura com fotos a partir do Essencial. ":""}Abertura com vídeo no Studio. {value.ativo&&(!allowIntro||value.fundo==="video")?"Se desativar a abertura atual, será necessário o plano correspondente para reativá-la. ":""}<a href="/configuracoes?aba=planos">Ver planos</a></p>}
       <fieldset className="fcs-video-fieldset" disabled={enviandoVideo || saving}>
       <label className="fcs-toggle">
-        <input type="checkbox" checked={value.ativo} onChange={(e) => {
+        <input type="checkbox" disabled={!value.ativo && (!allowIntro || (value.fundo==="video"&&!allowVideo))} checked={value.ativo} onChange={(e) => {
           setAviso("");
           onChange({ ...value, ativo: e.target.checked });
         }} />
@@ -257,9 +259,9 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
 
       <div className="fcs-photo-head"><strong>Fundo da abertura</strong></div>
       <div className="fcs-modes" role="group" aria-label="Tipo de fundo">
-        <label><input type="radio" name="fundo-abertura" checked={value.fundo !== "video"}
+        <label><input type="radio" name="fundo-abertura" disabled={!allowIntro && value.ativo} checked={value.fundo !== "video"}
           onChange={() => onChange({ ...value, fundo: "fotos" })} /> Fotografias</label>
-        <label><input type="radio" name="fundo-abertura" checked={value.fundo === "video"}
+        <label><input type="radio" name="fundo-abertura" disabled={!allowVideo} checked={value.fundo === "video"}
           onChange={() => onChange({ ...value, fundo: "video" })} /> Vídeo cinematográfico</label>
       </div>
       <div className="fcs-video-control">
@@ -267,7 +269,7 @@ export default function ProjectCinematicSettings({ projeto, nome, descricao, pas
         <p className="pw-note">Envie um MP4 de 10 a 30 segundos e até 25 MB. O Fotura prepara automaticamente o Fast Start quando necessário, sem recomprimir o vídeo. Reproduz sem áudio, em tela cheia e com repetição.</p>
         <label className="fcs-video-upload">
           {enviandoVideo ? etapaVideo : value.video ? "Substituir vídeo MP4" : "Selecionar vídeo MP4"}
-          <input type="file" accept="video/mp4,.mp4" disabled={enviandoVideo}
+          <input type="file" accept="video/mp4,.mp4" disabled={!allowVideo || enviandoVideo}
             onChange={(e) => { const file = e.target.files?.[0]; e.currentTarget.value = ""; void enviarVideo(file); }} />
         </label>
         {value.video && <div className="fcs-video-status">

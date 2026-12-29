@@ -763,3 +763,17 @@
   .lp2-numbers dl div{gap:6px}
   .lp2-numbers dd{font-size:60px}
 }
+
+.lp2-pricing .lp2-plan{display:flex;flex-direction:column}
+.lp2-pricing .lp2-plan.hot,.lp2-pricing .lp2-plan:hover{border-color:var(--blue)}
+.lp2-pricing .lp2-popular{color:#b5d6ff}
+.lp2-audience{font-size:10px;line-height:1.5;min-height:3em;margin:12px 0 0}
+.lp2-space{font-size:14px;margin-top:18px}
+.lp2-pricing .lp2-plan .lp2-btn{margin-top:auto}
+.lp2-comparison{color:var(--paper);margin-top:32px;font-size:12px}
+.lp2-comparison summary{text-align:center;padding:12px;cursor:pointer;font-weight:600}
+.lp2-comparison>div{overflow:auto}
+.lp2-comparison table{width:100%;min-width:540px;color:inherit;border-collapse:collapse}
+.lp2-comparison :is(th,td){background:transparent;color:inherit;text-align:center;border-bottom:1px solid #ffffff30;padding:12px 8px}
+.lp2-comparison th:first-child{text-align:left;position:sticky;left:0;background:#18191f;width:35%}
+.lp2-comparison p{line-height:1.6;color:#c5cddb}

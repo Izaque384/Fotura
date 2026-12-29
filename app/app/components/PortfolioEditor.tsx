@@ -26,6 +26,7 @@ export function PortfolioEditor({
 }) {
   const [p, update] = useState(sample?.profile ?? blankStudio);
   const [list, setList] = useState(sample?.works ?? []);
+  const [studio,setStudio]=useState(false);
   const [published, setPublished] = useState("");
   const [ready, setReady] = useState(!!sample),
     [loading, busy] = useState(false),
@@ -60,6 +61,7 @@ export function PortfolioEditor({
       const result = await r.json();
       if (!r.ok) throw new Error(result.error || "Não foi possível salvar.");
       if (action === "load") setList(result.works);
+      if(action==="load")setStudio(result.studio===true);
       update(result.profile);
       setPublished(result.profile.published ? result.profile.slug : "");
       setReady(true);
@@ -135,6 +137,7 @@ export function PortfolioEditor({
         </button>
       ) : (
         <>
+          {!sample && !studio && <p>{published?"Você pode editar esta publicação. Se retirá-la do ar, precisará do plano Studio para republicar.":"A publicação do portfólio está disponível no Studio."} <a href="/configuracoes?aba=planos&plano=studio">Ver planos</a></p>}
           {published && (
             <div className={s.live}>
               <a
@@ -252,7 +255,7 @@ export function PortfolioEditor({
               {!sample && (
                 <PanelButton
                   type="button"
-                  primary className={s.primary}
+                  disabled={!studio && !published} primary className={s.primary}
                   onClick={() => request("publish")}
                 >
                   {loading

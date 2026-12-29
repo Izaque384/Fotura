@@ -488,6 +488,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   const { error } = await supabase.from("galeria_projetos").update(update).eq("id", body.projeto).eq("user_id", user.id);
+  if (error?.code==="42501" && error.message.startsWith("Recurso disponível")) return json({error:error.message},403);
   if (error) return json({ error: "Não foi possível salvar o projeto." }, 500);
   // A exclusão do MP4 antigo só ocorre depois de a nova configuração ter sido salva.
   if (body.abertura !== undefined) {

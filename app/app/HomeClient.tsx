@@ -13,15 +13,10 @@ import { useI18n } from "./components/I18nProvider";
 import { withLocalePath } from "../lib/i18n";
 import { approvedMonthlyPrice, formatPricingAmount, type PricingCurrency } from "../lib/pricing-markets";
 import { subscriptionPath } from "../lib/landing-plan";
-import { PLANOS_FOTURA, type PlanoCodigo } from "../lib/billing-plans";
+import { PLANOS_FOTURA } from "../lib/billing-plans";
 
-const codigosPlanos=["gratis","essencial","profissional","studio"] as const satisfies readonly PlanoCodigo[];
-const extrasPlano:Record<(typeof codigosPlanos)[number],string[]>={
-  gratis:["Crie projetos, galerias e cadastre clientes sem limite de quantidade","Seleção de fotos, comentários e proteção por senha","Marca d’água opcional nas provas","Download dos originais na entrega, por foto ou em ZIP","Seu logo e suas cores na galeria e na prévia do link no WhatsApp"],
-  essencial:["Tudo o que está no plano Grátis","Capa de abertura com nome, logo e cores do estúdio","Uma apresentação mais personalizada para seus clientes"],
-  profissional:["Tudo do Essencial","Escolha entre três estilos de capa de abertura","Use uma foto do projeto como fundo da capa"],
-  studio:["Tudo do Profissional","Mais espaço para guardar e entregar fotografias","Ideal para quem gerencia muitos trabalhos"],
-};
+import { catalog, publicPlans as codigosPlanos } from "../lib/plan-benefits";
+
 const planos=codigosPlanos.map(codigo=>{
   const plano=PLANOS_FOTURA[codigo];
   return{
@@ -29,8 +24,7 @@ const planos=codigosPlanos.map(codigo=>{
     nome:plano.nome,
     destaque:codigo==="profissional",
     uploadMensalGb:plano.limites.uploadMensalGb,
-    envioEmail:plano.recursos.envioEmail,
-    itens:[`${plano.limites.armazenamentoGb} GB para guardar suas fotos`,...extrasPlano[codigo]],
+    storage:plano.limites.armazenamentoGb,
   };
 });
 
@@ -141,6 +135,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
     });
   }
 
+  const {l,features,keys,benefits,highlights,intro}=catalog(locale);
   const footerText = footerCopy[locale];
   const destinoPrincipal = withLocalePath(logado ? "/dashboard" : "/login?modo=cadastro"+(fromGallery?"&utm_source=galeria":""), locale);
   const destinoLogin = withLocalePath(logado ? "/dashboard" : "/login", locale);
@@ -196,7 +191,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
                 <h2>{t("Comece grátis.")}<br />{t("Cresça no seu ritmo.")}</h2>
               </div>
               <p>
-                {t("Organize quantos projetos, galerias e clientes precisar. Escolha seu plano pelo espaço para guardar fotos e pelas opções de personalização.")}
+                {l("Crie projetos, galerias e cadastre clientes sem limite de quantidade. Escolha o espaço e os recursos que combinam com sua rotina.","Unlimited projects, galleries and clients. Choose the storage and tools that fit your work.","Proyectos, galerías y clientes ilimitados. Elige el espacio y las herramientas para tu trabajo.")}
               </p>
             </div>
 
@@ -207,6 +202,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
                     <h3>{t(plano.nome)}</h3>
                     {plano.destaque && <span className="lp2-popular">{t("Mais indicado")}</span>}
                   </div>
+                  <p className="lp2-audience">{intro[plano.codigo]}</p>
                   <div className="lp2-price">
                     {formatPricingAmount(
                       plano.codigo === "gratis" ? 0 : approvedMonthlyPrice(plano.codigo, initialCurrency) ?? 0,
@@ -215,10 +211,8 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
                     )}
                   </div>
                   <div className="lp2-per">{t("por mês")}</div>
-                  <ul>{plano.itens.map((item) => <li key={item}>{t(item)}</li>)}
-                      {locale === "pt" && plano.codigo !== "gratis" && <li>Venda de fotos extras via PIX direto</li>}
-                      <li>{locale === "en" ? `Upload up to ${plano.uploadMensalGb?.toLocaleString("en-US")} GB of photos each month` : locale === "es" ? `Envía hasta ${plano.uploadMensalGb?.toLocaleString("es-ES")} GB de fotos al mes` : `Envie até ${plano.uploadMensalGb?.toLocaleString("pt-BR")} GB de fotos por mês`}</li>
-                      <li>{plano.envioEmail ? (locale === "en" ? "Gallery invitations and delivery notices by email" : locale === "es" ? "Invitaciones y avisos de entrega por correo" : "Convites e avisos de entrega por e-mail") : (locale === "en" ? "Share by link; emails require a paid plan" : locale === "es" ? "Compartir por enlace; correos requieren un plan de pago" : "Compartilhe por link; e-mails exigem plano pago")}</li></ul>
+                  <strong className="lp2-space">{plano.storage} GB {l("de armazenamento","of storage","de almacenamiento")}</strong>
+                  <ul>{highlights(plano.codigo).map(item=><li key={item}>{item}</li>)}</ul>
                   <a
                     className="lp2-btn"
                     href={plano.codigo === "gratis" ? destinoPrincipal : logado
@@ -231,6 +225,20 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
                 </article>
               ))}
             </div>
+            <details className="lp2-comparison">
+              <summary>{l("Comparar todos os recursos","Compare all features","Comparar todas las funciones")}</summary>
+              <div tabIndex={0} role="region" aria-label={t("Planos")}>
+                <table>
+                  <thead><tr><th scope="col">{footerText.resources}</th>{planos.map(p=><th scope="col" key={p.codigo}>{t(p.nome)}</th>)}</tr></thead>
+                  <tbody>
+                    <tr><th scope="row">{l("Armazenamento","Storage","Almacenamiento")}</th>{planos.map(p=><td key={p.codigo}>{p.storage} GB</td>)}</tr>
+                    <tr><th scope="row">{l("Envios mensais","Monthly uploads","Envíos mensuales")}</th>{planos.map(p=><td key={p.codigo}>{p.uploadMensalGb?.toLocaleString(locale)} GB</td>)}</tr>
+                    {keys.map(key=><tr key={key}><th scope="row">{features[key]}</th>{planos.map(p=><td key={p.codigo}>{benefits(p.codigo)[key]?l("Sim","Yes","Sí"):l("Não","No","No")}</td>)}</tr>)}
+                  </tbody>
+                </table>
+              </div>
+              <p>{l("O armazenamento é o espaço ocupado pelos arquivos guardados. A franquia de envios reinicia todo mês e inclui reenvios e arquivos excluídos depois do envio.","Storage counts files you keep. Monthly uploads reset each month and include reuploads and files later deleted.","El almacenamiento cuenta los archivos guardados. Los envíos se renuevan cada mes e incluyen reenvíos y archivos eliminados después.")}</p>
+            </details>
           </div>
         </section>
 
@@ -243,7 +251,7 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
             </div>
             <div className="lp2-faq-list">
               <details><summary>{t("Meu cliente precisa criar uma conta?")}</summary><p>{t("Não. Ele acessa a galeria pelo link enviado por você e, quando necessário, informa apenas a senha da galeria.")}</p></details>
-              <details><summary>{t("Qual é a diferença entre espaço para fotos e envio mensal?")}</summary><p>{t("O espaço para fotos é o total que você pode manter guardado no Fotura. O envio mensal é o volume de novas fotos que pode adicionar a cada mês. Os limites e as regras de uso variam conforme o plano.")}</p></details>
+              <details><summary>{t("Qual é a diferença entre espaço para fotos e envio mensal?")}</summary><p>{l("O espaço é o total que pode manter guardado. A franquia mensal conta fotos e vídeos de abertura enviados no mês, incluindo reenvios. Excluir um arquivo libera espaço, mas não devolve a franquia usada.","Storage is the space in use. Monthly uploads include photos, intro videos and reuploads. Deleting files frees space but does not restore your monthly allowance.","El almacenamiento es el espacio ocupado. Los envíos incluyen fotos, vídeos de apertura y reenvíos. Eliminar archivos libera espacio sin recuperar la cuota mensual.")}</p></details>
               <details><summary>{t("Meu cliente pode escolher as fotos favoritas?")}</summary><p>{t("Sim. Seu cliente pode selecionar as favoritas e comentar em cada foto. Você também pode definir um limite de escolhas.")}</p></details>
               <details><summary>{t("Posso colocar minha marca nas galerias?")}</summary><p>{t("Sim. Você pode personalizar a galeria com a identidade do seu estúdio. As opções de capa variam conforme o plano escolhido.")}</p></details>
               <details><summary>{t("Posso cancelar quando quiser?")}</summary><p>{t("Sim. Você pode cancelar a assinatura quando quiser. O plano continua ativo até o fim do período já contratado.")}</p></details>

@@ -119,7 +119,7 @@ export default function Preview() {
       )}
       {tab === 1 && (
         <div className={s.settings}>
-          <GalleryDesigner
+          <GalleryDesigner design crop
             value={layout}
             title={title}
             change={change}

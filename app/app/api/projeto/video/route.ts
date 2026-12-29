@@ -6,6 +6,7 @@ import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 import { readBoundedRequestBody, readBoundedRequestText, RequestBodyTooLargeError } from "../../../../lib/limited-request-body";
 import { uuidValido } from "../../../../lib/validation";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
+import { featureAccess } from "../../../../lib/feature-access.server";
 import { contextoPlano } from "../../../../lib/billing-usage";
 import { isR2ReadEnabled, signPrivateR2ObjectUrl } from "../../../../lib/r2-storage";
 import { selectedMediaUploadProvider } from "../../../../lib/r2-aux-media";
@@ -103,6 +104,11 @@ export async function POST(req: NextRequest) {
   if (!(await consumirRateLimit(req, "cinematic_video_upload", userId, 600, 24)))
     return json({ error: "Muitas tentativas de envio. Tente novamente em alguns minutos." }, 429);
 
+  if (body.acao === "preparar" || body.acao === "confirmar") {
+    const access = await featureAccess(db,userId);
+    if (!access) return json({error:"Não foi possível verificar seu plano. Tente novamente."},503);
+    if (!access.video) return json({error:"Novos vídeos de abertura exigem o plano Studio."},403);
+  }
   if (body.acao === "preparar") {
     const bytes = Number(body.bytes);
     if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > VIDEO_ABERTURA_MAX_BYTES)

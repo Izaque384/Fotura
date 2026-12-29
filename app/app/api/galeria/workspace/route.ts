@@ -123,6 +123,7 @@ export async function PATCH(req: NextRequest) {
   }
   if (!Object.keys(update).length) return json({ ok: true });
   const { error } = await supabase.from("galerias").update(update).eq("id", body.galeria).eq("user_id", user.id);
+  if (error?.code==="42501" && error.message.startsWith("Recurso disponível")) return json({error:error.message},403);
   if (error) return json({ error: "Não foi possível salvar as configurações." }, 500);
   return json({ ok: true, downloadPinConfigurado: update.download_pin_hash !== null ? (body.downloadPin !== undefined ? Boolean(update.download_pin_hash) : Boolean(g.download_pin_hash)) : false });
 }
@@ -228,6 +229,7 @@ export async function POST(req: NextRequest) {
       assistente_ativo: c.assistenteAtivo !== false,
     };
     const { error } = await supabase.from("galerias").update(update).eq("id", body.galeria).eq("user_id", user.id);
+  if (error?.code==="42501" && error.message.startsWith("Recurso disponível")) return json({error:error.message},403);
     return error ? json({ error: "Não foi possível aplicar o preset." }, 500) : json({ ok: true });
   }
 

@@ -13,6 +13,7 @@ import { PLANOS_FOTURA, type PlanoCodigo } from "../../../lib/billing-plans";
 import { createClient } from "../../../lib/supabase-client";
 import { registrarEventoProduto } from "../../../lib/product-analytics";
 import { approvedMonthlyPrice, formatPricingAmount, normalizePricingCurrency, type PaidPlanCode, type PricingCurrency } from "../../../lib/pricing-markets";
+import { catalog } from "../../../lib/plan-benefits";
 import { CheckIcon } from "../../components/FoturaIcons";
 
 type StatusBilling = {
@@ -272,7 +273,7 @@ export default function BillingPanel() {
         <section className="plans">
           {comerciais.map((codigo) => { const p=PLANOS_FOTURA[codigo]; const ehAtual=atual===codigo && !statusRestrito; const ocupado=Boolean(processando); const destaque=codigo===(selected ?? "profissional"); return <article id={"plan-"+codigo} key={codigo} className={`plan${destaque?" featured":""}${ehAtual?" current-plan":""}`}>
             {ehAtual ? <span className="current-plan-tag">SEU PLANO</span> : destaque ? <span className="recommended">{selected ? "PLANO ESCOLHIDO" : "RECOMENDADO"}</span> : null}
-            <div className="plan-name">{p.nome}</div><div className="plan-desc">{p.descricao}</div>
+            <div className="plan-name">{p.nome}</div><div className="plan-desc">{catalog("pt").intro[codigo]}</div>
             <div className="price-row"><span className="price">{dinheiro(approvedMonthlyPrice(codigo, currency), currency)}</span><span className="month">/mês</span></div>
             <div className="storage-size"><strong>{limite(p.limites.armazenamentoGb," GB")}</strong>{" "}<span>de armazenamento</span></div>
             <ul className="features">
@@ -280,11 +281,7 @@ export default function BillingPanel() {
               <li><CheckIcon size={14}/>Fotos por galeria ilimitadas</li>
               <li><CheckIcon size={14}/>Clientes ilimitados</li>
               <li><CheckIcon size={14}/><span>{`Até ${limite(p.limites.uploadMensalGb," GB")} de envios por mês (uso justo)`}</span></li>
-              <li><CheckIcon size={14}/>Convites e avisos de entrega por e-mail</li>
-              <li><CheckIcon size={14}/>Prova, comentários, senha e entrega final</li>
-              <li><CheckIcon size={14}/>Venda de fotos extras via PIX direto</li>
-              <li><CheckIcon size={14}/>{codigo==="essencial"?"Hero Minimal com logo, nome e cor":"Heroes Minimal, Premium e Tech"}</li>
-              {p.recursos.heroFotoGaleria&&<li><CheckIcon size={14}/>Foto da galeria no fundo do hero</li>}
+              {catalog("pt").highlights(codigo).map(item=><li key={item}><CheckIcon size={14}/>{item}</li>)}
             </ul>
             <PanelButton primary={destaque&&!ehAtual} disabled={ehAtual||ocupado} className={`plan-btn${destaque&&!ehAtual?" primary":""}${ehAtual?" current":""}`} onClick={()=>void escolher(codigo)}>{ehAtual?"Plano atual":processando===codigo?"Abrindo checkout…":"Escolher plano"}</PanelButton>
           </article>; })}
