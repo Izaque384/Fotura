@@ -5,8 +5,16 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({width,height:860});
     await page.route("https://images.unsplash.com/**",r=>r.abort());
     await page.goto("/pt");
+    const footer=page.locator("footer");
+    await expect(footer.locator(".lp2-footer-brand p")).toHaveText(await page.locator("h1").innerText());
+    await expect(footer.locator("em")).toHaveCSS("font-style","italic");
+    for(const [name,href] of [["Abertura cinematográfica","#abertura"],["Recursos","#fluxo"],["Planos","#planos"],["Dúvidas frequentes","#faq"]]){
+      await expect(footer.getByRole("link",{name,exact:true})).toHaveAttribute("href",href);
+      await expect(page.locator(href)).toHaveCount(1);
+    }
+    await expect(footer.getByRole("link",{name:"Central de ajuda"})).toHaveAttribute("href","/pt/ajuda");
     const section=page.locator("#fluxo");
-    if(width>720)await page.locator("header").getByRole("link",{name:"Como funciona"}).click();
+    if(width>720)await page.locator("header").getByRole("link",{name:"Recursos"}).click();
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByRole("heading",{level:2})).toHaveText("Cada detalhe, do seu jeito.");
     await expect(section.getByRole("article")).toHaveCount(6);

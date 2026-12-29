@@ -115,7 +115,7 @@ export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
     fundo:mode, video:null, videoUrl:film?movie:null, versao:"landing-demo-"+mode
   };
   return (
-    <section className="lp2-section lp2-opening-section" aria-labelledby="lp2-opening-title">
+    <section id="abertura" className="lp2-section lp2-opening-section" aria-labelledby="lp2-opening-title">
       <div className="lp2-shell lp2-opening">
         <div className="lp2-kicker">{texto.kicker}</div>
         <h2 id="lp2-opening-title">{texto.title}{" "}<em>{texto.emphasis}</em></h2>

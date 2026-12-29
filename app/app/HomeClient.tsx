@@ -39,37 +39,52 @@ const fotoFinal =
 
 const footerCopy = {
   pt: {
-    tagline: "Cada fotografia merece uma entrega à altura.",
+    opening: "Abertura cinematográfica",
+    shortOpening: "Abertura",
     rights: "Todos os direitos reservados.",
     product: "Produto",
     resources: "Recursos",
     account: "Conta",
-    create: "Criar conta",
+    create: "Criar conta grátis",
+    dashboard: "Meu painel",
+    projects: "Meus projetos",
+    settings: "Configurações",
     help: "Central de ajuda",
-    label: "FEITO PARA FOTÓGRAFOS",
-    statement: "Seu trabalho merece ser apresentado com a mesma dedicação com que foi criado.",
+    support: "Suporte",
+    faq: "Dúvidas frequentes",
+    contact: "Fale conosco",
   },
   en: {
-    tagline: "Every photograph deserves a delivery that lives up to it.",
+    opening: "Cinematic introduction",
+    shortOpening: "Intro",
     rights: "All rights reserved.",
     product: "Product",
     resources: "Features",
     account: "Account",
-    create: "Create account",
+    create: "Create a free account",
+    dashboard: "My dashboard",
+    projects: "My projects",
+    settings: "Settings",
     help: "Help center",
-    label: "MADE FOR PHOTOGRAPHERS",
-    statement: "Your work deserves to be presented with the same care that went into creating it.",
+    support: "Support",
+    faq: "Frequently asked questions",
+    contact: "Contact us",
   },
   es: {
-    tagline: "Cada fotografía merece una entrega a su altura.",
+    opening: "Apertura cinematográfica",
+    shortOpening: "Apertura",
     rights: "Todos los derechos reservados.",
     product: "Producto",
     resources: "Funciones",
     account: "Cuenta",
-    create: "Crear cuenta",
+    create: "Crear cuenta gratis",
+    dashboard: "Mi panel",
+    projects: "Mis proyectos",
+    settings: "Configuración",
     help: "Centro de ayuda",
-    label: "HECHO PARA FOTÓGRAFOS",
-    statement: "Tu trabajo merece presentarse con el mismo cuidado con el que fue creado.",
+    support: "Soporte",
+    faq: "Preguntas frecuentes",
+    contact: "Contáctanos",
   },
 } as const;
 
@@ -135,8 +150,8 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
       <header className="lp2-nav">
         <a className="lp2-brand" href={withLocalePath("/", locale)} aria-label="Fotura"><Logo /><strong>FOTURA</strong></a>
         <nav className="lp2-navlinks">
-          <a href="#experiencia">{t("Galeria")}</a>
-          <a href="#fluxo">{t("Como funciona")}</a>
+          <a href="#abertura">{footerText.shortOpening}</a>
+          <a href="#fluxo">{footerText.resources}</a>
           <a href="#planos">{t("Planos")}</a>
           <a href="#faq">{t("Dúvidas")}</a>
         </nav>
@@ -257,28 +272,38 @@ export default function Home({ initialCurrency, videoAsPageBackground = false, s
               <a className="lp2-brand" href={withLocalePath("/", locale)} aria-label="Fotura">
                 <Logo /><strong>FOTURA</strong>
               </a>
-              <p>{footerText.tagline}</p>
+              <p>{t("Sua fotografia merece uma")}{" "}<em>{t("entrega")}</em>{" "}{t("à altura.")}</p>
             </div>
 
             <nav className="lp2-footer-column lp2-footer-product" aria-label={footerText.product}>
               <h3>{footerText.product}</h3>
-              <a href="#experiencia">{footerText.resources}</a>
+              <a href="#abertura">{footerText.opening}</a>
+              <a href="#fluxo">{footerText.resources}</a>
               <a href="#planos">{t("Planos")}</a>
-              <a href="#fluxo">{t("Como funciona")}</a>
             </nav>
 
             <nav className="lp2-footer-column lp2-footer-account" aria-label={footerText.account}>
               <h3>{footerText.account}</h3>
-              <a href={destinoLogin}>{logado ? t("Painel") : t("Entrar")}</a>
-              <a href={destinoPrincipal} onClick={() => rastrearCriacao("footer")}>{logado ? t("Abrir meu painel") : footerText.create}</a>
-              <a href={withLocalePath("/ajuda", locale)}>{footerText.help}</a>
-              <a href="mailto:contato@foturax.com.br">contato@foturax.com.br</a>
+              {logado ? (
+                <>
+                  <a href={destinoLogin}>{footerText.dashboard}</a>
+                  <a href={withLocalePath("/dashboard/projetos", locale)}>{footerText.projects}</a>
+                  <a href={withLocalePath("/configuracoes", locale)}>{footerText.settings}</a>
+                </>
+              ) : (
+                <>
+                  <a href={destinoLogin}>{t("Entrar")}</a>
+                  <a href={destinoPrincipal} onClick={() => rastrearCriacao("footer")}>{footerText.create}</a>
+                </>
+              )}
             </nav>
 
-            <div className="lp2-footer-statement">
-              <span>{footerText.label}</span>
-              <p>{footerText.statement}</p>
-            </div>
+            <nav className="lp2-footer-column lp2-footer-support" aria-label={footerText.support}>
+              <h3>{footerText.support}</h3>
+              <a href="#faq">{footerText.faq}</a>
+              <a href={withLocalePath("/ajuda", locale)}>{footerText.help}</a>
+              <a href="mailto:contato@foturax.com.br">{footerText.contact}</a>
+            </nav>
           </div>
 
           <div className="lp2-footer-bottom">

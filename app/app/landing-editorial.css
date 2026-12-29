@@ -484,14 +484,14 @@
 .lp2-footer .lp2-footer-inner{
   width:min(1320px,calc(100% - 80px));
   margin:0 auto;
-  padding:58px 0 25px;
+  padding:44px 0 18px;
 }
 .lp2-footer-grid{
   display:grid;
-  grid-template-columns:1.6fr .65fr .65fr 1.2fr;
-  grid-template-areas:"brand product account statement";
-  gap:55px;
-  padding-bottom:42px;
+  grid-template-columns:1.55fr 1fr .8fr 1fr;
+  grid-template-areas:"brand product account support";
+  gap:36px;
+  padding-bottom:30px;
   align-items:start;
 }
 .lp2-footer-grid>*{min-width:0}
@@ -506,9 +506,8 @@
 .lp2-footer-column a{color:rgba(255,255,255,.66);font-size:9px;line-height:1.4;transition:color .2s ease}
 .lp2-footer-column a:hover,.lp2-footer-legal a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .lp2-footer-column a:focus-visible,.lp2-footer-legal a:focus-visible,.lp2-footer-brand .lp2-brand:focus-visible{outline:2px solid #a79df9;outline-offset:5px;border-radius:2px}
-.lp2-footer-statement{grid-area:statement;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.lp2-footer-statement span{display:block;margin:0;color:#beafff;font-size:7px;font-weight:850;letter-spacing:.15em;text-transform:uppercase}
-.lp2-footer-statement p{max-width:280px;margin:0;font-family:Georgia,"Times New Roman",serif;color:rgba(255,255,255,.86);font-size:18px;line-height:1.25;letter-spacing:0;font-weight:500}
+.lp2-footer-support{grid-area:support}
+.lp2-footer-brand em{font-style:italic}
 .lp2-footer-bottom{
   min-height:50px;
   display:flex;
@@ -524,7 +523,7 @@
 .lp2-footer-legal a{color:rgba(255,255,255,.60);font-size:8px;transition:color .2s ease}
 
 @media(max-width:960px){
-  .lp2-footer-grid{grid-template-columns:1.3fr 1fr 1fr;grid-template-areas:"brand product account" "statement statement statement";gap:34px}
+  .lp2-footer-grid{grid-template-columns:1.3fr 1fr .9fr 1fr;grid-template-areas:"brand product account support";gap:18px}
 }
 @media(max-width:1050px){
   .lp2-hero{grid-template-columns:1fr;gap:clamp(20px,3.5vh,36px);padding:clamp(26px,4vh,44px) 0}
@@ -560,8 +559,8 @@
   .lp2-final{min-height:480px}
   .lp2-final h2{font-size:clamp(42px,13.2vw,61px);letter-spacing:-3px}
   .lp2-footer::before{left:18px;width:82px}
-  .lp2-footer .lp2-footer-inner{width:calc(100% - 36px);padding:45px 0 22px}
-  .lp2-footer-grid{grid-template-columns:1fr 1fr;grid-template-areas:"brand brand" "product account" "statement statement";gap:28px 20px}
+  .lp2-footer .lp2-footer-inner{width:calc(100% - 36px);padding:34px 0 16px}
+  .lp2-footer-grid{grid-template-columns:1fr 1fr;grid-template-areas:"brand brand" "product account" "support support";gap:20px 16px}
   .lp2-footer-bottom{align-items:flex-start;flex-direction:column;gap:18px;padding-top:18px}
   .lp2-footer-legal{gap:18px}
 }
@@ -571,7 +570,7 @@
   .lp2-hero-actions{margin-top:18px}
 }
 @media(max-width:480px){
-  .lp2-footer-grid{grid-template-columns:1fr;grid-template-areas:"brand" "product" "account" "statement"}
+  .lp2-footer-grid{grid-template-columns:1fr;grid-template-areas:"brand" "product" "account" "support"}
 }
 @media(prefers-reduced-motion:reduce){
   .lp2 *{scroll-behavior:auto!important}
