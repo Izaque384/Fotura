@@ -1,3 +1,4 @@
+import {preservedCover} from "../../../../lib/preserved-cover.server";
 import {galleryResponse} from "../../../../lib/large-gallery";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { protectedPhotoUrl } from "../../../../lib/gallery-watermark-config";
@@ -116,7 +117,9 @@ export async function GET(req: NextRequest) {
   const usarHeroEstudio = Boolean(perfil?.hero_galeria_ativo) && plano.recursos.heroEstudio;
   const heroEstilo = estiloHeroEfetivo((perfil?.hero_galeria_estilo as string | null) ?? "premium", plano.recursos.heroPremiumTech);
   const heroCor = (perfil?.cor_hero as string | null) ?? "#0b0b1a";
-  const usarFotoHero = usarHeroEstudio && Boolean(perfil?.hero_foto_capa_ativo) && plano.recursos.heroFotoGaleria;
+  const saved = !plano.recursos.heroFotoGaleria && g.projeto_id ? await preservedCover(supabase,g.projeto_id,dono) : null;
+  const capaPreservada = saved?.gallery_id === galeria;
+  const usarFotoHero = capaPreservada || usarHeroEstudio && Boolean(perfil?.hero_foto_capa_ativo) && plano.recursos.heroFotoGaleria;
 
   type FotoListada={name:string;largura?:number;altura?:number;bytes?:number;thumbBytes?:number;mimeType?:string|null;criadoEm?:string|null};
   let lista:FotoListada[]=[];
@@ -163,11 +166,11 @@ export async function GET(req: NextRequest) {
   }
 
   const capaFile = (g.capa as string | null) ?? null;
-  const capaNome = capaFile && lista.some((f) => f.name === capaFile) ? capaFile : lista[0]?.name;
+  const capaNome = saved && capaPreservada ? lista.find(f=>f.name===saved.filename)?.name : capaFile && lista.some((f) => f.name === capaFile) ? capaFile : lista[0]?.name;
   if(protection.active){
     const fotos=lista.map(f=>{const url=protectedPhotoUrl(galeria,f.name);return {nome:f.name,url,thumb:url,largura:f.largura,altura:f.altura,bytes:f.bytes,thumbBytes:f.thumbBytes,mimeType:f.mimeType};});
     const capaUrl=usarFotoHero&&capaNome?protectedPhotoUrl(galeria,capaNome):usarHeroEstudio?heroPresetDataUrl(heroCor,heroEstilo):null;
-    return galleryResponse("fotos",{revisaoSequencia:g.revisao_sequencia,capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true},fotos,async page=>page,req.signal);
+    return galleryResponse("fotos",{capaPreservada,revisaoSequencia:g.revisao_sequencia,capaUrl,etapa,modo,entregaPublicadaEm:g.entrega_publicada_em??null,watermarkProtected:true},fotos,async page=>page,req.signal);
   }
 
   const assinar = async (entrada: string[]) => {
@@ -203,7 +206,7 @@ export async function GET(req: NextRequest) {
     : usarHeroEstudio
       ? heroPresetDataUrl(heroCor, heroEstilo)
       : null;
-  return galleryResponse("fotos",{revisaoSequencia:g.revisao_sequencia,capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false },lista,async(page,start)=>{
+  return galleryResponse("fotos",{capaPreservada,revisaoSequencia:g.revisao_sequencia,capaUrl, etapa, modo, entregaPublicadaEm:g.entrega_publicada_em??null, watermarkProtected: false },lista,async(page,start)=>{
   let caminhos: string[] = [];
   if (modo === "grade") {
     caminhos = page.map((f) => `${base}/thumbs/${f.name}`);

@@ -1,3 +1,4 @@
+import {preservedCover} from "../../../../lib/preserved-cover.server";
 import { accessVersion } from "../../../../lib/access-version.server";
 import {mapMediaBatches} from "../../../../lib/batch-in-filter";
 import {readAppearance} from "../../../../lib/gallery-appearance";
@@ -60,7 +61,10 @@ export async function GET(req: NextRequest) {
   const heroCor = (perfil?.cor_hero as string | null) ?? "#F0EDF7";
   const usarHeroEstudio = Boolean(perfil?.hero_galeria_ativo) && plano.recursos.heroEstudio;
   const heroEstilo = estiloHeroEfetivo((perfil?.hero_galeria_estilo as string | null) ?? "minimal", plano.recursos.heroPremiumTech);
-  const usarFotoCapaPublica = usarHeroEstudio && Boolean(perfil?.hero_foto_capa_ativo) && plano.recursos.heroFotoGaleria;
+  const saved = !plano.recursos.heroFotoGaleria && desbloqueada && !linkExpirado && p.capa_arquivo
+    ? await preservedCover(supabase,resolvido.id,p.user_id) : null;
+  const capaPreservada = Boolean(saved && saved.gallery_id===p.capa_galeria_id && saved.filename===p.capa_arquivo);
+  const usarFotoCapaPublica = capaPreservada || usarHeroEstudio && Boolean(perfil?.hero_foto_capa_ativo) && plano.recursos.heroFotoGaleria;
 
   const pastaProtegida=(id:string)=>{const g=(pastas??[]).find(g=>String(g.id)===id);return Boolean(g&&isProtectedProof({...g,watermark_ativo:p.watermark_ativo}));};
   let capaUrl: string | null = null;
@@ -117,7 +121,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  if(usarFotoCapaPublica && desbloqueada && !linkExpirado && !capaUrl){
+  if(!capaPreservada && usarFotoCapaPublica && desbloqueada && !linkExpirado && !capaUrl){
     capaUrl=(pastas??[]).map(g=>miniaturas.get(String(g.id))).find(Boolean)??heroPresetDataUrl(heroCor,heroEstilo);
   }
   // Nunca assinar ou revelar fotografias antes da senha e da validade do link.
@@ -174,7 +178,7 @@ export async function GET(req: NextRequest) {
       appearance: readAppearance(p.abertura_config),
       evento: desbloqueada && !linkExpirado ? readEvent(p.abertura_config) : null,
       heroEstilo: usarHeroEstudio ? heroEstilo : null,
-      capaUrl,
+      capaUrl, capaPreservada,
       prova: Boolean(p.prova),
       limite: Number(p.limite ?? 0),
       prazo: (p.prazo as string | null) ?? null,

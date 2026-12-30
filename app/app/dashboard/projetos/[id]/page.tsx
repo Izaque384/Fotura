@@ -47,6 +47,7 @@ type Venda={id:string;galeria:string;qtd_extras:number;valor_total_centavos:numb
 type Evento={id:number;evento:string;entidade_id:string;detalhes:Record<string,unknown>|null;criado_em:string;sessao_id:string|null};
 type Preset={id:string;nome:string;config:Record<string,unknown>;criado_em:string;atualizado_em:string};
 type Projeto={convite_email?:string|null;convite_enviado_em?:string|null;
+ capaPreservada?:boolean;
  heroPreview?:{studio:string;variant:"minimal"|"premium"|"tech"|null;color:string;photo:boolean};
  id:string;user_id:string;cliente_id:string|null;nome:string;descricao:string|null;slug:string;modelo:ModeloProjeto|null;capa_galeria_id:string|null;capa_arquivo:string|null;reservaUrl?:string|null;capaUrl:string|null;
  prova:boolean;limite:number;prazo:string|null;link_ate:string|null;tem_senha:boolean;venda_extras_ativa:boolean;preco_foto_extra_centavos:number|null;
@@ -90,6 +91,7 @@ export default function ProjetoWorkspacePage(){
  const[pastaDetalhes,setPastaDetalhes]=useState<string|null>(null);
  const[editandoPasta,setEditandoPasta]=useState<string|null>(null),[nomePastaEdicao,setNomePastaEdicao]=useState(""),[salvandoPasta,setSalvandoPasta]=useState<string|null>(null),[excluirPasta,setExcluirPasta]=useState<Pasta|null>(null),[excluindoPasta,setExcluindoPasta]=useState(false),[reordenandoPastas,setReordenandoPastas]=useState(false),[arrastandoPasta,setArrastandoPasta]=useState<string|null>(null),[pastaArrastavel,setPastaArrastavel]=useState<string|null>(null);
  const[capaIndividual,setCapaIndividual]=useState(false);
+ const[confirmarRemocao,setConfirmarRemocao]=useState(false);
  const[modalCapa,setModalCapa]=useState(false),[pastaCapa,setPastaCapa]=useState(""),[fotosCapa,setFotosCapa]=useState<CapaFoto[]>([]),[carregandoCapa,setCarregandoCapa]=useState(false),[salvandoCapa,setSalvandoCapa]=useState(false);
  const [discard,setDiscard]=useState<"initial"|"warning"|"confirmed">("initial");
  const[modalExcluirProjeto,setModalExcluirProjeto]=useState(false),[confirmacaoProjeto,setConfirmacaoProjeto]=useState(""),[excluindoProjeto,setExcluindoProjeto]=useState(false),[erroExclusaoProjeto,setErroExclusaoProjeto]=useState("");
@@ -358,6 +360,16 @@ export default function ProjetoWorkspacePage(){
   try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:capaIndividual?"POST":"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify(capaIndividual?{acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:foto.nome}:{projeto:id,capaPastaId:pastaCapa,capaArquivo:foto.nome})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Não foi possível salvar a capa.");setModalCapa(false);notify(capaIndividual?"Capa da galeria atualizada.":"Capa do projeto atualizada.");await carregar()}catch(e){notify(e instanceof Error?e.message:"Não foi possível salvar a capa.","error")}finally{setSalvandoCapa(false)}
  }
 
+ async function removerCapaPreservada(){
+  if(salvandoCapa||!confirmarRemocao)return;
+  setSalvandoCapa(true);
+  try{
+   const access=await token();
+   const r=await fetch("/api/projeto/workspace",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+access},body:JSON.stringify({projeto:id,removerCapa:true})});
+   if(!r.ok)throw Error("Não foi possível remover a capa. Tente novamente.");
+   setConfirmarRemocao(false);await carregar();notify("Capa removida.");
+  }catch(e){notify(e instanceof Error?e.message:"Não foi possível remover a capa.","error")}finally{setSalvandoCapa(false)}
+ }
  async function removerCapaPasta(){
   if(salvandoCapa)return;setSalvandoCapa(true);
   try{const access=await token();const r=await fetch("/api/projeto/workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${access}`},body:JSON.stringify({acao:"atualizar_pasta",projetoId:id,pastaId:pastaCapa,capaArquivo:null})});const d=await r.json();if(!r.ok)throw new Error(d.error);setModalCapa(false);notify("A galeria voltou a usar a capa do projeto.");await carregar()}catch(e){notify(e instanceof Error?e.message:"Não foi possível remover a capa.","error")}finally{setSalvandoCapa(false)}
@@ -538,7 +550,7 @@ export default function ProjetoWorkspacePage(){
 <label className="pw-field">Descrição<textarea value={descricao} onChange={e=>setDescricao(e.target.value)} placeholder="Opcional"/></label></div><div className="pw-config-card pw-config-identity"><h3>Evento</h3><label className="pw-field">Tipo do evento (opcional)<input type="text" name="project-event-category" autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" maxLength={80} placeholder="Ex. Casamento" value={evento.tipo} onChange={e=>setEvento({...evento,tipo:e.target.value})}/></label>
 <label className="pw-field">Data do evento (opcional)<input type="date" min="0001-01-01" max="9999-12-31" value={evento.data} onChange={e=>setEvento({...evento,data:e.target.value})}/></label>
 <p className="pw-note">A capa mostra apenas os dados preenchidos, acima do nome do projeto.</p>
-</div><div className="pw-config-card pw-config-identity"><h3>Cliente</h3><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label></div><div className="pw-config-card pw-config-identity"><h3>Capa</h3><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt="" onError={e=>{if(p.reservaUrl&&e.currentTarget.src!==p.reservaUrl)e.currentTarget.src=p.reservaUrl}}/>:<span>Sem capa</span>}</div><button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button></div><p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
+</div><div className="pw-config-card pw-config-identity"><h3>Cliente</h3><label className="pw-field">Cliente<select value={clienteId} onChange={e=>setClienteId(e.target.value)}><option value="">Sem cliente vinculado</option>{dados.clientes.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}</select></label></div><div className="pw-config-card pw-config-identity"><h3>Capa</h3><div className="pw-cover-config"><div>{p.capaUrl?<img src={p.capaUrl} alt="" onError={e=>{if(p.reservaUrl&&e.currentTarget.src!==p.reservaUrl)e.currentTarget.src=p.reservaUrl}}/>:<span>Sem capa</span>}</div>{p.capaPreservada?<section>{confirmarRemocao?<><p role="alert">Remover a capa? Para voltar a usar uma foto de fundo, será necessário o Profissional ou Studio. A foto continuará na galeria.</p><button type="button" disabled={salvandoCapa} onClick={()=>setConfirmarRemocao(false)}>Cancelar</button><button type="button" disabled={salvandoCapa} onClick={()=>void removerCapaPreservada()}>Confirmar remoção</button></>:<button type="button" onClick={()=>setConfirmarRemocao(true)}>Remover capa preservada</button>}</section>:<button onClick={()=>void abrirCapa()} disabled={!dados.pastas.length}>Escolher capa do projeto</button>}</div>{p.capaPreservada&&<p className="pw-note">Esta foto continua na capa. Para substituí-la, assine o Profissional ou Studio. <a href="/configuracoes?aba=planos&plano=profissional">Ver planos</a></p>}<p className="pw-note">A imagem aparece nas galerias que ainda não têm uma capa própria e é usada por padrão no compartilhamento.</p>
     <GalleryDesigner design={accessPlan.design} crop={accessPlan.cover} {...p.heroPreview} value={appearance} change={setAppearance} title={nome} event={evento} cover={p.capaUrl} photos={dados.pastas.map(g=>g.capaUrl||"")}/>
     <hr style={{margin:"20px 0",opacity:.2}}/><h3>Prévia de compartilhamento</h3>
     <ProjectSocialCropEditor value={socialCrop} onChange={setSocialCrop} imageUrl={socialCrop.foto?ogUrl:p.capaUrl} title={nome} description={descricao} choose={()=>void abrirCapa(undefined,false,true)} canChoose={dados.pastas.some(x=>x.visivel)} disabled={salvando} blocked={((p.tem_senha||Boolean(senha.trim()))&&!ogCapaAutorizada)||watermarkAtivo||Boolean(linkAte)}/>

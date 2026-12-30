@@ -26,7 +26,7 @@ export type Meta={
 export type ProjectClientContext={
   appearance?:import("../../../lib/gallery-appearance").Appearance;
   evento?:import("../../../lib/project-event").ProjectEvent|null;heroEstilo?:import("../../../lib/gallery-hero").GalleryHeroStyle|null;
-  id:string;nome:string;descricao:string|null;capaUrl:string|null;studioName:string|null;
+  id:string;nome:string;descricao:string|null;capaUrl:string|null;capaPreservada?:boolean;studioName:string|null;
   heroColor:string;publicUrl:string;pastas:Array<{id:string;titulo:string}>;
   pastaAtivaId:string;singleGallery?:boolean;onFolderChange:(id:string)=>void;
 };
@@ -34,7 +34,7 @@ export type ProjectClientContext={
 export type GallerySignedPayload={
   revisaoSequencia?:number;
   fotos:Foto[];
-  capaUrl:string|null;
+  capaUrl:string|null;capaPreservada?:boolean;
   etapa?:string;
   modo?:string;
   watermarkProtected?:boolean;

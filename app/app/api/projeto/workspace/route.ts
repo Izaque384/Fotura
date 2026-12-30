@@ -1,3 +1,4 @@
+import {preservedCover} from "../../../../lib/preserved-cover.server";
 import { reserveInvite } from "../../../../lib/project-invite-limit";
 import { projectInvite } from "../../../../lib/project-invite";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
@@ -210,6 +211,8 @@ export async function GET(req: NextRequest) {
 
   const perfil = perfilR.data;
   const recursos = planoFotura(assinaturaAtiva ? planoCodigo : "sem_plano").recursos;
+  const saved = !recursos.heroFotoGaleria && p.capa_arquivo ? await preservedCover(supabase,p.id,user.id) : null;
+  const capaPreservada = Boolean(saved && saved.gallery_id===p.capa_galeria_id && saved.filename===p.capa_arquivo);
   const heroAtivo = perfil?.hero_galeria_ativo && recursos.heroEstudio;
   return json({
     projeto: {
@@ -219,11 +222,12 @@ export async function GET(req: NextRequest) {
         download_individual:pastas.every(g=>g.download_individual),
         download_completo:pastas.every(g=>g.download_completo)
       }:{}),
+      capaPreservada,
       heroPreview: {
         studio: perfil?.nome_estudio || "",
         variant: heroAtivo ? estiloHeroEfetivo(perfil?.hero_galeria_estilo ?? "minimal", recursos.heroPremiumTech) : null,
         color: perfil?.cor_hero || "#F0EDF7",
-        photo: Boolean(heroAtivo && perfil?.hero_foto_capa_ativo && recursos.heroFotoGaleria),
+        photo: capaPreservada || Boolean(heroAtivo && perfil?.hero_foto_capa_ativo && recursos.heroFotoGaleria),
       },
       download_tamanho: "original",
       download_pin_configurado: Boolean(p.download_pin_hash),
