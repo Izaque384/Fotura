@@ -63,13 +63,15 @@ for(const [locale,watermark,originals,labels] of [
     await page.route("https://images.unsplash.com/**", route => route.abort());
     await page.goto("/" + locale);
     const prices = page.locator(".lp2-prices");
-    await expect(prices.locator("li").filter({ hasText: "PIX" })).toHaveCount(locale === "pt" ? 3 : 0);
+    await expect(prices.locator("li").filter({ hasText: "PIX" })).toHaveCount(locale === "pt" ? 1 : 0);
+    if(locale==="pt")await expect(prices.locator("ul").nth(1)).toContainText("PIX");
     const free = prices.locator("ul").first();
     await expect(free).not.toContainText(watermark);
     await expect(prices.locator("ul").nth(1)).toContainText(watermark);
     const compare=page.locator(".lp2-comparison");
     await compare.locator("summary").click();
     await expect(compare.locator("tbody tr").nth(1).locator("td")).toHaveText([locale==="en"?"1.1 GB":"1,1 GB","11 GB","55 GB","110 GB"]);
+    await expect(compare.getByRole("row").filter({hasText:"PIX"}).locator("td")).toHaveText(locale==="pt"?["Não","Sim","Sim","Sim"]:locale==="es"?["No","Sí","Sí","Sí"]:["No","Yes","Yes","Yes"]);
     await expect(compare.locator("tbody tr").last().locator("td")).toHaveText(locale==="pt"?["Não","Não","Não","Sim"]:["No","No","No",locale==="es"?"Sí":"Yes"]);
     await expect(free).toContainText(originals);
     await expect(free).toContainText("ZIP");

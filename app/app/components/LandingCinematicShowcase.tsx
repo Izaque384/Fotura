@@ -126,6 +126,11 @@ export default function LandingCinematicShowcase({locale}:{locale:Locale}) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/></svg>{texto.video}
           </button>
         </div>
+        <small className="lp2-opening-plan">{{
+          pt:"Fotos a partir do Essencial · Vídeo exclusivo do Studio",
+          en:"Photos from Essential · Video only on Studio",
+          es:"Fotos desde Esencial · Vídeo exclusivo de Studio",
+        }[locale]}</small>
         <div className="lp2-cinema" ref={frame}>
             <div key={mode} aria-hidden="true" className="lp2-scene" data-playing={playing}>
               {film ? <video ref={video} src={movie} muted loop playsInline poster="/media/fotura-abertura-poster.jpg" preload="metadata" onError={()=>setFailed(true)}/> :

@@ -49,7 +49,7 @@ export function catalog(locale:Locale) {
   const keys=Object.keys(features) as (keyof typeof features)[];
   function highlights(code:PublicPlan) {
     const prev=publicPlans[publicPlans.indexOf(code)-1];
-    const items=keys.filter(k=>!["unlimited","grid","compare","push"].includes(k) && (k!=="pix" || locale==="pt") && benefits(code)[k] && (!prev || !benefits(prev)[k] || (k==="pix" && locale==="pt")))
+    const items=keys.filter(k=>!["unlimited","grid","compare","push"].includes(k) && (k!=="pix" || locale==="pt") && benefits(code)[k] && (!prev || !benefits(prev)[k]))
       .map(k=>features[k]);
     if(prev)items.unshift(l("Tudo do plano ","Everything in ","Todo lo de ")+({
       gratis:l("Grátis","Free","Gratis"),essencial:l("Essencial","Essential","Esencial"),

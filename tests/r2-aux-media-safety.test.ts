@@ -82,7 +82,8 @@ test("avatar updates are owner-validated and use atomic R2 registration", () => 
   assert.match(sql, /delete from public\.fotura_r2_upload_reservations/);
   assert.match(page, /\/api\/clientes\/avatar/);
   assert.match(page, /provider.provider === "r2"/);
-  assert.match(page, /provider.provider === "supabase"/);
+  assert.doesNotMatch(page, /provider\.provider\s*===?\s*["']supabase["']|\.upload(?:ToSignedUrl)?\s*\(/);
+  assert.match(page, /provider\.provider === "r2"[\s\S]*?\} else \{\s*(?:\/\/[^\n]*\s*)?throw new Error\("Destino de armazenamento inválido/);
   assert.match(page, /method: "PUT"/);
   assert.match(page, /acao: "confirmar"/);
 });
@@ -116,7 +117,8 @@ test("studio logos use a stable public route, never a public R2 bucket", () => {
   assert.match(publicRoute, /Content-Type/);
   assert.match(profile, /fetch\("\/api\/marca"/);
   assert.match(profile, /destination.provider === "r2"/);
-  assert.match(profile, /destination.provider === "supabase"/);
+  assert.doesNotMatch(profile, /destination\.provider\s*===?\s*["']supabase["']|\.upload(?:ToSignedUrl)?\s*\(/);
+  assert.match(profile, /destination\.provider === "r2"[\s\S]*?\} else \{\s*(?:\/\/[^\n]*\s*)?throw new Error\("Destino de armazenamento inválido/);
   assert.match(profile, /method: "PUT"/);
   assert.match(profile, /acao: "confirmar"/);
   assert.match(og, /downloadPrivateMediaBlob/);
@@ -160,7 +162,9 @@ test("R2 storage is immutable despite legacy feature flags", () => {
   assert.doesNotMatch(aux, /return "supabase"/);
   assert.ok(photo.includes('selectedMediaUploadProvider() === "r2"'));
   assert.ok(video.includes('selectedMediaUploadProvider() === "r2"'));
-  assert.ok(video.includes('const r2Requested = () => true'));
+  assert.doesNotMatch(video, /FOTURA_R2_FINAL_CUTOVER|FOTURA_R2_UPLOAD_ENABLED|provider:\s*["']supabase["']|\.upload(?:ToSignedUrl)?\s*\(/);
+  assert.match(video, /if \(!r2Ready\(\)\) return json/);
+  assert.match(video, /provider: "r2", url: signPrivateR2ObjectUrl\("PUT"/);
   assert.match(client, /data\.provider !== "r2"/);
   assert.match(client, /throw new Error/);
 });
