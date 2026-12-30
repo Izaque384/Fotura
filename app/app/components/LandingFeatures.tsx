@@ -58,12 +58,17 @@ function Photo({src}:{src:string}){
   }}/>;
 }
 
-function Label({text}:{text:readonly [string,string]}){
-  return <div className="lf-label"><h3>{text[0]}</h3><p>{text[1]}</p></div>;
+function Label({text,plan}:{plan:string;text:readonly [string,string]}){
+  return <div className="lf-label"><small>{plan}</small><h3>{text[0]}</h3><p>{text[1]}</p></div>;
 }
 
 export default function LandingFeatures({locale}:{locale:Locale}){
   const t=copy[locale];
+  const [basic,paid,cover,brand]={
+    pt:["Todos os planos","A partir do Essencial","Essencial · Foto de fundo no Profissional ou superior","Cores em todos os planos · Fonte a partir do Essencial"],
+    en:["All plans","From Essential","Essential · Background photo from Professional","Colors on all plans · Fonts from Essential"],
+    es:["Todos los planes","Desde Esencial","Esencial · Foto de fondo desde Profesional","Colores en todos los planes · Fuente desde Esencial"],
+  }[locale];
   const [mark,setMark]=useState(true);
   const [favorites,setFavorites]=useState([true,false,true]);
   const [color,setColor]=useState(0);
@@ -84,7 +89,7 @@ export default function LandingFeatures({locale}:{locale:Locale}){
               <strong>Marina &amp; Pedro</strong><span>{t.open} <ArrowRightIcon size={14}/></span>
             </div>
           </div>
-          <Label text={t.cover}/>
+          <Label plan={cover} text={t.cover}/>
         </article>
         <article>
           <div className="lf-art lf-water">
@@ -96,7 +101,7 @@ export default function LandingFeatures({locale}:{locale:Locale}){
               {t.toggle}<i aria-hidden="true"/>
             </button>
           </div>
-          <Label text={t.mark}/>
+          <Label plan={paid} text={t.mark}/>
         </article>
         <article>
           <div className="lf-art lf-sale">
@@ -107,7 +112,7 @@ export default function LandingFeatures({locale}:{locale:Locale}){
               </div>
             </div>
           </div>
-          <Label text={t.sales}/>
+          <Label plan={paid} text={t.sales}/>
         </article>
         <article>
           <div className="lf-art lf-picks">
@@ -118,7 +123,7 @@ export default function LandingFeatures({locale}:{locale:Locale}){
             </button>)}</div>
             <div><span>“{t.comment}”</span><b aria-live="polite">{t.favorites} · {favorites.filter(Boolean).length}</b></div>
           </div>
-          <Label text={t.picks}/>
+          <Label plan={basic} text={t.picks}/>
         </article>
         <article>
           <div className="lf-art lf-brand" data-color={color} data-font={font}>
@@ -132,14 +137,14 @@ export default function LandingFeatures({locale}:{locale:Locale}){
                   data-font={i} onClick={()=>setFont(i)}>Aa</button>)}</div>
             </div>
           </div>
-          <Label text={t.brand}/>
+          <Label plan={brand} text={t.brand}/>
         </article>
         <article>
           <div className="lf-art lf-download">
             <Photo src={pictures[0]}/>
             <div>{[t.one,t.all].map((label,i)=><span key={label}><DownloadIcon size={17}/>{label}<b>{i?"ZIP":"JPG"}</b></span>)}</div>
           </div>
-          <Label text={t.delivery}/>
+          <Label plan={basic} text={t.delivery}/>
         </article>
       </div>
     </div>

@@ -777,3 +777,7 @@
 .lp2-comparison :is(th,td){background:transparent;color:inherit;text-align:center;border-bottom:1px solid #ffffff30;padding:12px 8px}
 .lp2-comparison th:first-child{text-align:left;position:sticky;left:0;background:#18191f;width:35%}
 .lp2-comparison p{line-height:1.6;color:#c5cddb}
+
+.lf-label>small,.lp2-opening-plan{display:block;font-size:11px;line-height:1.45;font-weight:600;text-wrap:balance}
+.lf-label>small{color:#b5d6ff;margin-bottom:6px}
+.lp2-opening-plan{color:var(--muted);margin-bottom:16px}

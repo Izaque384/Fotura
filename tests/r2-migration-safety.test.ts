@@ -19,7 +19,9 @@ test("R2 is permanent for new uploads, failing closed rather than falling back",
   assert.doesNotMatch(photo, /provider:.*"supabase"/);
   assert.match(client, /data\.provider !== "r2"/);
   assert.match(client, /return true/);
-  assert.match(video, /r2Requested\(\) && !r2Ready\(\)/);
+  assert.match(video, /if \(!r2Ready\(\)\) return json\(\{[^}]+\}, 503\);/);
+  assert.ok(video.indexOf("if (!r2Ready())") < video.indexOf('signPrivateR2ObjectUrl("PUT"'));
+  assert.doesNotMatch(video, /provider:\s*["']supabase["']|\.createSignedUploadUrl\(/);
   assert.match(storage, /return true;/);
 });
 
