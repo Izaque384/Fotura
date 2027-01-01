@@ -179,10 +179,10 @@ test("miniaturas novas e previews retina respeitam a privacidade das galerias", 
   expect(thumb).toContain("qualidade=.86");
   expect(galeria).toContain('src={fonteGrade(f,slug,qualidadeMobile,i)}');
   expect(preview).toContain("variantePublicaDaGaleria(db,galeria)");
-  expect(preview).toContain('downloadPrivateMediaBlob(db,"fotos",base+"/thumbs/"+arquivo)');
+  expect(preview).toContain('source(db,"fotos",base+"/thumbs/"+arquivo)');
   expect(preview).toContain("gallerySession(req, db, galeriaId, galeria.projeto_id)");
   expect(preview).toContain("dataCalendarioExpirada(galeria.link_ate");
-  expect(preview).toContain('downloadPrivateMediaBlob(db,"fotos",path)');
+  expect(preview).toContain('source(db,"fotos",base+"/"+arquivo)');
   expect(preview).toContain("withoutEnlargement:true");
 });
 

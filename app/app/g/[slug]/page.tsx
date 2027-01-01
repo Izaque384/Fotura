@@ -115,7 +115,7 @@ export function GaleriaClienteView({routeRefOverride,projectContext,sample}:Gale
  const lightboxSources=[...new Set([readyUrl,candidateUrl].filter((url):url is string=>Boolean(url)))];
  function falhaLightbox(){
    setLightboxUrl(null);
-   if(originalPermitido&&lightboxFallback!==sourceKey){setLightboxFallback(sourceKey);setLightboxCarregando(true);return}
+   if(originalPermitido&&!usarPreview&&lightboxFallback!==sourceKey){setLightboxFallback(sourceKey);setLightboxCarregando(true);return}
    setLightboxErro(true);setLightboxCarregando(false);
  }
  useEffect(()=>{
@@ -455,7 +455,8 @@ function imagemFalhou(e:React.SyntheticEvent<HTMLImageElement>,foto:Foto){const 
  <button aria-pressed={!filtrando} onClick={()=>setEscolhidas(false)}>{`Todas · ${fotos.length}`}</button>
  <button aria-pressed={!!filtrando} onClick={()=>setEscolhidas(true)}>{`Escolhidas · ${selecionadas.length}`}</button>
  </div></div>}
- <div className="gc-grid" style={{"--photo-cols":columns,"--photo-gap":(layout?.gap??1)+"px"} as React.CSSProperties}>{linhas.map((linha,row)=><div className="gc-row" style={{width:(100*linha.length/columns)+"%"}} key={row}>{linha.map(({f,i})=>{const sel=emProva&&selecionadasSet.has(f.nome),pronta=Boolean(fotosProntas[f.nome]);return <article style={{flex:(f.largura&&f.altura?f.largura/f.altura:1)+" 1 0",minWidth:0}} className={"gc-card"+(sel?" sel":"")+(pronta?" loaded":"")} key={f.nome}><img ref={i===0?primeiraImagemSelecao:undefined} className={"gc-grid-img"+(pronta?" ready":"")} src={fonteGrade(f,slug,qualidadeMobile,i)} width={f.largura} height={f.altura} draggable={false} onLoad={e=>{e.currentTarget.style.removeProperty("opacity");imagensFalharam.current.delete(f.nome);const largura=e.currentTarget.naturalWidth,altura=e.currentTarget.naturalHeight;if(!f.largura||!f.altura)setFotos(atual=>atual.map(item=>item.nome===f.nome&&(!item.largura||!item.altura)?{...item,largura,altura}:item));setFotosProntas(atual=>atual[f.nome]?atual:{...atual,[f.nome]:true})}} onError={e=>{const img=e.currentTarget;const direta=f.thumb||f.url;const fallback=urlPreviewGaleria(slug,f.nome,"grade");const atual=img.getAttribute("src")||"";if(!img.dataset.fallbackTried){img.dataset.fallbackTried="1";const alvo=atual.startsWith(fallback)?direta:fallback;if(alvo&&alvo!==atual){img.src=alvo;return}}imagemFalhou(e,f)}} onClick={e=>abrirFoto(i,e.currentTarget)} onMouseEnter={()=>{
+ <div className="gc-grid" style={{"--photo-cols":columns,"--photo-gap":(layout?.gap??1)+"px"} as React.CSSProperties}>{linhas.map((linha,row)=><div className="gc-row" style={{width:(100*linha.length/columns)+"%"}} key={row}>{linha.map(({f,i})=>{const sel=emProva&&selecionadasSet.has(f.nome),pronta=Boolean(fotosProntas[f.nome]);return <article style={{flex:(f.largura&&f.altura?f.largura/f.altura:1)+" 1 0",minWidth:0}} className={"gc-card"+(sel?" sel":"")+(pronta?" loaded":"")} key={f.nome}><img ref={i===0?primeiraImagemSelecao:undefined} className={"gc-grid-img"+(pronta?" ready":"")} src={fonteGrade(f,slug,qualidadeMobile,i)} width={f.largura} height={f.altura} draggable={false} onLoad={e=>{e.currentTarget.style.removeProperty("opacity");(e.currentTarget.nextElementSibling as HTMLButtonElement).hidden=true;imagensFalharam.current.delete(f.nome);const largura=e.currentTarget.naturalWidth,altura=e.currentTarget.naturalHeight;if(!f.largura||!f.altura)setFotos(atual=>atual.map(item=>item.nome===f.nome&&(!item.largura||!item.altura)?{...item,largura,altura}:item));setFotosProntas(atual=>atual[f.nome]?atual:{...atual,[f.nome]:true})}} onError={e=>{const img=e.currentTarget;const fallback=urlPreviewGaleria(slug,f.nome,"grade");const atual=img.getAttribute("src")||"";if(!atual.startsWith("/api/fotos/preview?")&&!img.dataset.fallbackTried){img.dataset.fallbackTried="1";img.src=fallback;return}
+     imagemFalhou(e,f);(img.nextElementSibling as HTMLButtonElement).hidden=false}} onClick={e=>abrirFoto(i,e.currentTarget)} onMouseEnter={()=>{
      if(qualidadeMobile||!podeAquecerOriginais()||!conexaoParaPreload())return;
      if(hoverOriginalTimer.current!==null)window.clearTimeout(hoverOriginalTimer.current);
      // Só especular o original se o cursor permanecer sobre a foto e a rede permitir.
@@ -466,6 +467,11 @@ function imagemFalhou(e:React.SyntheticEvent<HTMLImageElement>,foto:Foto){const 
    }} onMouseLeave={()=>{
      if(hoverOriginalTimer.current!==null){window.clearTimeout(hoverOriginalTimer.current);hoverOriginalTimer.current=null}
    }} loading={i<4?"eager":"lazy"} fetchPriority={i<2?"high":undefined} decoding="async" alt={"Foto "+numberOf(i)} tabIndex={0} role="button" aria-label={"Ampliar foto "+numberOf(i)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();abrirFoto(i,e.currentTarget)}}}/>
+ <button type="button" hidden className="gc-preview-retry" onClick={e=>{
+   const img=e.currentTarget.previousElementSibling as HTMLImageElement;
+   e.currentTarget.hidden=true;imagensFalharam.current.delete(f.nome);
+   img.src=urlPreviewGaleria(slug,f.nome,"grade")+"&retry="+Date.now();
+ }}>Prévia indisponível. Tentar novamente</button>
  {emProva&&<div className={ui.page}><button ref={i===0?primeiraBolinhaSelecao:undefined} className={ui.heart} disabled={bloqueado} aria-pressed={sel} onClick={()=>alternar(f.nome)} aria-label={(sel?"Retirar foto ":"Selecionar foto ")+numberOf(i)}><Heart active={sel}/></button>
  {comentarios[f.nome]?.trim()&&<span aria-label="Com comentário" className={ui.badge}>✎</span>}</div>}</article>})}</div>)}</div>{(indices?.length??fotos.length)>limiteVisiveis&&<div ref={sentinelaFotos} className="gc-more-photos-sentinel" aria-hidden="true"/>}</main>}
  {emProva&&pix?.status==="aguardando_pix"&&pix.pix_codigo&&<PixDialog key={pix.id} order={pix} studio={perfil.nome||"o fotógrafo"} action={pixAction}/>}
@@ -509,6 +515,7 @@ html body .gc-page .gc-grid-col{gap:var(--photo-gap)!important}
 .gc-card>img{content-visibility:visible!important}
 .gc-grid-img{opacity:0;transition:none}
 .gc-grid-img.ready{opacity:1}
+.gc-card .gc-preview-retry:not([hidden]){position:absolute;inset:0;z-index:3;display:block;width:100%;height:100%;padding:4px;background:var(--ft-surface-muted);color:var(--ft-text);border:0;cursor:pointer;font-size:clamp(10px,2vw,14px);overflow:auto}
 .gc-card:not(.loaded){aspect-ratio:4/3;background:var(--ft-surface-muted)!important;animation:none}
 .gc-card.loaded{aspect-ratio:auto}
 @keyframes gc-skeleton{0%{background-position:100% 0}100%{background-position:-120% 0}}
