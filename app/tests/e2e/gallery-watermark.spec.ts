@@ -34,11 +34,15 @@ test("marca de texto e logotipo são incorporados nos pixels sem alterar o origi
 });
 test("provas protegidas não recebem URLs diretas e o preview confere acesso",()=>{
  const signed=fs.readFileSync("app/api/fotos/signed/route.ts","utf8");
- const preview=fs.readFileSync("app/api/fotos/preview/route.ts","utf8");
+ const preview=fs.readFileSync("app/api/fotos/preview/route.ts","utf8").replace(/\s/g,"");
  const project=fs.readFileSync("app/api/projeto/publico/route.ts","utf8");
  expect(signed).toContain("!protection.active");
  expect(signed.indexOf("if(protection.active)")).toBeLessThan(signed.indexOf("const assinaturaInicial"));
- expect(preview.indexOf("temAcessoGaleria(req,galeriaId)")).toBeLessThan(preview.indexOf("renderWatermarkedPhoto(db"));
+ const session=preview.indexOf("gallerySession(req,db,galeriaId,galeria.projeto_id)");
+ expect(session).toBeGreaterThan(0);
+ expect(session).toBeLessThan(preview.indexOf("compositeWatermark(bytes"));
+ expect(preview).toContain("if(current.key!==first.key)returnerro(409)");
+ expect(preview).toContain("signPrivateR2ReadUrl(current.key,ttl)");
  expect(project).toContain("pastaProtegida");
 });
 

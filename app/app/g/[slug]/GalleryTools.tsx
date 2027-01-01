@@ -149,14 +149,20 @@ export function Compare({
                       zoom +
                       ")",
                   }}
-                  onError={(e) => {
-                    if (!e.currentTarget.dataset.retry) {
-                      e.currentTarget.dataset.retry = "1";
-                      e.currentTarget.src = f.thumb || f.url;
-                    }
+                  onError={e=>{
+                    e.currentTarget.style.visibility="hidden";
+                    (e.currentTarget.nextElementSibling as HTMLButtonElement).hidden=false;
                   }}
+                  onLoad={e=>{e.currentTarget.style.visibility="visible"}}
                   key={f.nome}
                 />
+                <button key={"retry-"+f.nome} type="button" hidden
+                  style={{position:"absolute",inset:0,margin:"auto",height:"fit-content"}}
+                  onClick={e=>{
+                    e.stopPropagation();
+                    e.currentTarget.hidden=true;
+                    (e.currentTarget.previousElementSibling as HTMLImageElement).src=src(f);
+                  }}>Prévia indisponível. Tentar novamente</button>
               </div>
               <div className={s.controls}>
                 {photos.length > 2 && (
