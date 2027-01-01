@@ -63,7 +63,8 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
     expect(workspace).toContain('onClick={abrirConfiguracoes}');
     expect(workspace).toContain("function abrirConfiguracoes()");
     expect(workspace).toContain("salvarConfiguracoes()");
-    expect(workspace).toContain('p.descricao?.trim()');
+    expect(workspace).not.toContain('className="pw-info-description"');
+    expect(workspace).toContain('Descrição<textarea value={descricao}');
     expect(workspace).toContain('dados.cliente?.nome');
     expect(workspace).toContain('dados.cliente?.email');
     expect(workspace).toContain('dados.cliente?.telefone');
@@ -187,7 +188,7 @@ test.describe("Fotura interno — projetos foto-first, sem lista nem drawer", ()
         <button class="pw-info-edit">Editar informações</button></div>
         <div class="pw-project-info-badges"><span class="pw-project-info-badge">Entregue</span></div>
         <div class="pw-project-info-layout"><div class="pw-project-info-main">
-          <div class="pw-info-description"><span class="pw-info-label">DESCRIÇÃO</span><p>Ensaio fotográfico</p></div>
+          <dl class="pw-info-fields"><div class="pw-info-field"><dt>Cliente</dt><dd>Marina</dd></div></dl>
         </div><div class="pw-project-info-galleries"><div class="pw-project-info-galleries-title">GALERIAS DO PROJETO</div></div></div>
       </section>
     </main>`,workspaceCss));

@@ -495,10 +495,6 @@ export default function ProjetoWorkspacePage(){
       </div>
       <div className="pw-project-info-layout">
         <div className="pw-project-info-main">
-          <div className="pw-info-description">
-            <span className="pw-info-label">DESCRIÇÃO</span>
-            <p>{p.descricao?.trim()||"Nenhuma descrição cadastrada para este projeto."}</p>
-          </div>
           <dl className="pw-info-fields">
             <div className="pw-info-field">
               <dt>Cliente</dt>

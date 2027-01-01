@@ -55,16 +55,6 @@ html body .pw-page.mf-shift .pw-project-info-layout{
 html body .pw-page.mf-shift .pw-project-info-main{
   min-width:0;padding-right:8px;
 }
-html body .pw-page.mf-shift .pw-info-description{
-  border-radius:15px;padding:17px 18px;
-  background:rgba(247,244,251,.68);
-  border:1px solid #ece7f2;
-  margin-bottom:18px;
-}
-html body .pw-page.mf-shift .pw-info-description p{
-  margin:10px 0 0;font-size:12px;line-height:1.75;color:#5f5a6b;
-  overflow-wrap:anywhere;white-space:pre-wrap;
-}
 html body .pw-page.mf-shift .pw-info-fields{
   display:grid;gap:0;margin:0;
 }
@@ -180,19 +170,12 @@ html body .pw-page.mf-shift .pw-project-info-heading{
 html body .pw-page.mf-shift .pw-project-info-heading h2{margin:5px 0 0;font-size:19px}
 html body .pw-page.mf-shift .pw-project-info-badges{padding:13px 0 16px}
 html body .pw-page.mf-shift .pw-project-info-layout{display:block}
-html body .pw-page.mf-shift .pw-project-info-main{
-  display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
-  align-items:stretch;gap:20px;padding:0;
-}
-html body .pw-page.mf-shift .pw-info-description{margin:0;min-height:100%;box-sizing:border-box}
+html body .pw-page.mf-shift .pw-project-info-main{padding:0}
 html body .pw-page.mf-shift .pw-info-field{padding:10px 2px}
 html body .pw-page .pw-delete-error{
   margin:0 0 13px;padding:11px 13px;
   border:1px solid #edc9d0;border-radius:10px;
   background:#fff2f4;color:#9b3048;font-size:12px;line-height:1.5;
-}
-@media(max-width:850px){
-  html body .pw-page.mf-shift .pw-project-info-main{grid-template-columns:1fr;gap:13px}
 }
 @media(max-width:640px){
   html body .pw-page.mf-shift .pw-project-info{padding:19px 17px!important}
