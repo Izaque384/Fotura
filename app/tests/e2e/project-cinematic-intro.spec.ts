@@ -115,6 +115,8 @@ test("abertura reaparece no link em cada visita, e permite voltar, avançar e pu
   await page.mouse.click(direita, y);
   await expect(tela).toHaveCount(0);
   await expect(page.getByText("Escolha uma galeria")).toBeVisible();
+  await expect(page.locator(".pc-home").getByText(exemplo.projeto.descricao)).toHaveCount(0);
+  await expect(page.locator(".pc-home-strip-identity p")).toHaveCount(0);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(tela).toBeVisible();
   await expect(tela.getByRole("heading", { name: exemplo.projeto.abertura.frase })).toBeVisible();
