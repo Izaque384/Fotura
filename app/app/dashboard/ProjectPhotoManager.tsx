@@ -16,6 +16,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  const excluindo=useRef(false);
  const dialog = useStudioDialog<HTMLElement>(true);
  const supabase=useMemo(()=>createClient(),[]);
+ const [entrega,setEntrega]=useState<{variante:string;publicadaEm:string|null}|null>(null);
  const [total,setTotal]=useState<number|null>(null);
  const [pasta,setPasta]=useState(pastaInicial),[destino,setDestino]=useState(""),[fotos,setFotos]=useState<Foto[]>([]),[selecionadas,setSelecionadas]=useState<string[]>([]);
  const [carregando,setCarregando]=useState(true),[busy,setBusy]=useState(false),[aviso,setAviso]=useState(""),[erro,setErro]=useState(false),[proximo,setProximo]=useState<number|null>(null),[capa,setCapa]=useState<string|null>(null);
@@ -28,10 +29,11 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
   const controller=new AbortController();
   loadRequest.current=controller;
   setCarregando(true);
-  if(offset===0){setTotal(null);setFotos([]);setSelecionadas([]);setProximo(null);setCapa(null)}
+  if(offset===0){setEntrega(null);setTotal(null);setFotos([]);setSelecionadas([]);setProximo(null);setCapa(null)}
   try{const access=await token();if(!access)throw Error("Sessão expirada.");const u=new URLSearchParams({projeto:projetoId,pasta:id,offset:String(offset)});
    const r=await fetch("/api/projeto/fotos?"+u,{headers:{Authorization:`Bearer ${access}`},cache:"no-store",signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(data.error??"Não foi possível carregar.");
    if(controller.signal.aborted)return;
+   if(offset===0)setEntrega(data.etapa==="entrega"?{variante:data.variante,publicadaEm:data.publicadaEm}:null);
    setTotal(data.total);
    setFotos(a=>offset===0?data.fotos:[...a,...data.fotos]);setProximo(data.hasMore?data.proximoOffset:null);setCapa(data.capa??null);
    return true;
@@ -84,7 +86,10 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  }
  const quantidade=selecionadas.length;
  const resumo=quantidade===1?"1 foto":quantidade+" fotos";
- const podeExcluir=origem?.etapa==="prova"&&!busy&&!carregando&&quantidade>0;
+ const publicada=Boolean(entrega);
+ const podeExcluir=!busy&&!carregando&&(publicada
+   ? quantidade===1&&(total??0)>1
+   : origem?.etapa==="prova"&&quantidade>0);
  async function excluir(){
    if(!confirmando||!podeExcluir||excluindo.current)return;
    excluindo.current=true;
@@ -97,7 +102,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
        if(!access){mensagem="Sessão expirada. Entre novamente.";throw Error()}
        const lote=selecionadas.slice(start,start+10);
        const r=await fetch("/api/projeto/fotos",{method:"DELETE",headers:{"Content-Type":"application/json",Authorization:"Bearer "+access},
-         body:JSON.stringify({projeto:projetoId,pasta,fotos:lote,confirmar:true})});
+         body:JSON.stringify({projeto:projetoId,pasta,fotos:lote,confirmar:true,entrega:entrega?{...entrega,foto:lote[0]}:undefined})});
        const data=await r.json();
        const excluidas=lote.filter(nome=>Array.isArray(data.excluidas)&&data.excluidas.includes(nome));
        if(excluidas.length){
@@ -118,7 +123,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
  }
  return <div className="ft-photo-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)encerrar()}}>
   <section inert={confirmando} ref={dialog} className="ft-photo-manager" role="dialog" aria-modal="true" aria-label="Gerenciar fotos do projeto">
-   <header><div><h2>Gerenciar fotos</h2>{!galeriaUnica&&<p>Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente.</p>}</div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
+   <header><div><h2>Gerenciar fotos</h2>{!galeriaUnica&&!publicada&&<p>Selecione fotos para definir a capa ou movê-las entre galerias antes da seleção do cliente.</p>}</div><button type="button" onClick={encerrar} disabled={busy} aria-label="Fechar"><CloseIcon size={18}/></button></header>
    <div className="ft-photo-actions"><PanelButton className="ft-add-photos" disabled={busy||!origem}
      onClick={()=>router.push(`/upload?galeria=${pasta}&projeto=${projetoId}`)}>
      <PlusIcon size={15}/> Adicionar fotos
@@ -129,7 +134,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
    {!galeriaUnica&&<div className="ft-photo-controls"><label>Galeria de origem<select value={pasta} disabled={busy} onChange={e=>{setPasta(e.target.value);setDestino("");setAviso("");setErro(false)}}>{pastas.map(x=><option key={x.id} value={x.id}>{`${x.titulo} · ${x.qtd} ${x.qtd===1?"foto":"fotos"}`}</option>)}</select></label><label>Destino (para mover)<select value={destino} disabled={busy||origem?.etapa!=="prova"} onChange={e=>setDestino(e.target.value)}><option value="">Escolher outra galeria</option>{destinos.map(x=><option key={x.id} value={x.id}>{x.titulo}</option>)}</select></label></div>}
    <div className="ft-photo-toolbar"><span role="status">{carregando ? "Carregando fotos…" : total==null ? "Total indisponível" :
      `${selecionadas.length} de ${total} ${selecionadas.length===1?"selecionada":"selecionadas"}${proximo!==null?" · "+fotos.length+(fotos.length===1?" carregada":" carregadas"):""}`}</span><button type="button" onClick={()=>setSelecionadas(fotos.map(f=>f.nome))} disabled={busy||!fotos.length}>Selecionar carregadas</button><button type="button" onClick={()=>setSelecionadas([])} disabled={busy||!selecionadas.length}>Limpar seleção</button></div>
-   {origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação e a exclusão estão bloqueadas para preservar os arquivos do cliente.</p>}
+   {publicada?<p className="ft-photo-warning">{total===1?"A última foto da entrega não pode ser excluída.":"Entrega publicada. Selecione uma foto por vez para excluir."}</p>:origem?.etapa!=="prova"&&<p className="ft-photo-warning">Esta galeria já está em preparação ou entrega. A movimentação e a exclusão estão bloqueadas para preservar os arquivos do cliente.</p>}
    <ActionFeedback message={aviso} tone={erro?"error":"success"}/>
    <div className="ft-photo-grid" aria-busy={carregando}>
     {carregando&&!fotos.length&&Array.from({length:Math.min(120,origem?.qtd??0)},(_,i)=>(
@@ -152,7 +157,7 @@ export default function ProjectPhotoManager({projetoId,pastas,pastaInicial,fecha
   </section>
   <ConfirmDialog open={confirmando} danger loading={busy}
     title={"Excluir "+resumo+"?"}
-    description={`Você vai excluir ${resumo} da galeria “${origem?.titulo}”, incluindo os arquivos originais e as miniaturas. A galeria será mantida.${capa&&selecionadasSet.has(capa)?" A capa atual também será removida.":""} Esta ação não pode ser desfeita.`}
+    description={publicada?`Excluir “${selecionadas[0]}” da galeria “${origem?.titulo}”? O cliente perderá o acesso a essa foto. O original entregue e a miniatura serão apagados permanentemente. Cópias já baixadas continuam com o cliente.${capa&&selecionadasSet.has(capa)?" A capa atual também será removida.":""}`:`Você vai excluir ${resumo} da galeria “${origem?.titulo}”, incluindo os arquivos originais e as miniaturas. A galeria será mantida.${capa&&selecionadasSet.has(capa)?" A capa atual também será removida.":""} Esta ação não pode ser desfeita.`}
     confirmLabel={quantidade===1?"Excluir foto":"Excluir fotos"} onConfirm={()=>void excluir()} onCancel={()=>setConfirmando(false)}/>
   <style>{`
 .ft-photo-overlay{position:fixed;inset:0;z-index:145;padding:20px;display:grid;place-items:center;background:#151321aa;backdrop-filter:blur(5px)}

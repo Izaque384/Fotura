@@ -47,7 +47,7 @@ export async function GET(req:NextRequest){
  const nomes=todos.slice(offset,offset+120).map(x=>x.name);
  const urls=await signPrivateMediaUrls(db,"fotos",nomes.map(n=>`${base}/thumbs/${n}`),3600);
  const previews=new Map(Object.entries(urls).map(([key,url])=>[key.split("/").at(-1),url]));
- return json({total:todos.length,fotos:nomes.map(nome=>({nome,thumb:previews.get(nome)??null})),hasMore:todos.length>offset+120,proximoOffset:offset+nomes.length,capa:source.capa,etapa:source.etapa});
+ return json({total:todos.length,fotos:nomes.map(nome=>({nome,thumb:previews.get(nome)??null})),hasMore:todos.length>offset+120,proximoOffset:offset+nomes.length,capa:source.capa,etapa:source.etapa,variante,publicadaEm:source.entrega_publicada_em});
 }
 export async function POST(req:NextRequest){
  if(!requisicaoMesmoOrigin(req))return json({error:"Origem inválida."},403);
@@ -173,7 +173,22 @@ export async function DELETE(req:NextRequest){
  const db=createServiceClient();
  const source=await pastaDoProjeto(db,user.id,body.projeto,body.pasta);
  if(!source)return json({error:"Galeria não encontrada neste projeto."},404);
+ let delivery;
+ if(source.etapa==="entrega" || body.entrega!==undefined){
+   if(source.etapa!=="entrega" || body.fotos.length!==1 || body.entrega?.foto!==body.fotos[0] ||
+      body.entrega.publicadaEm!==source.entrega_publicada_em)
+     return json({error:"Confirme uma única foto da entrega atual."},409);
+   const variant=await variantePublicaDaGaleria(db,source).catch(()=>null);
+   if(!variant || variant!==body.entrega.variante)
+     return json({error:"A entrega mudou. Atualize a galeria."},409);
+   const catalog=await nomesNaPasta(db,user.id,source.id,variant).catch(()=>null);
+   if(!catalog)return json({error:"Não foi possível verificar as fotos entregues."},503);
+   if(!catalog.has(body.fotos[0]) || catalog.size<2)
+     return json({error:"Confira a foto escolhida. A entrega precisa manter pelo menos uma foto."},409);
+   delivery={variant,publishedAt:source.entrega_publicada_em};
+ }
  const result=await deleteProofs(db,{
+   delivery,
    owner:user.id,project:source.projeto_id,gallery:source.id,names:body.fotos
  },async path=>{
    const key=r2PhysicalKey("fotos",path);

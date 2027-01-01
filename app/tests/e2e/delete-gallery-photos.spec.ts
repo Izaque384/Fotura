@@ -3,16 +3,16 @@ import {mockProjectList} from "./project-list-fixture";
 import {deleteProofs, validPhotoBatch} from "../../lib/delete-gallery-photos";
 
 const scope={owner:"studio",project:"project",gallery:"album",names:["a.jpg","b.jpg"]};
-function storage(blocked="",stage="prova"){
+function storage(blocked="",stage="prova",variant="principal"){
   const changes:string[]=[];
   const db={
     from(table:string){
       const query={
         data:table==="fotura_media_objects"?["a.jpg","b.jpg"].flatMap(name=>
-          ["","thumbs/"].map(dir=>({object_key:"studio/album/"+dir+name}))):table===blocked?[{}]:[],
+          ["","thumbs/"].map(dir=>({object_key:"studio/album/"+(variant==="entrega"?"entrega/":"")+dir+name}))):table===blocked?[{}]:[],
         error:null,
         select(){return query},eq(){return query},in(){return query},limit(){return query},
-        maybeSingle(){return {data:{etapa:stage},error:null}},
+        maybeSingle(){return {data:{etapa:stage,prova:variant==="entrega",entrega_publicada_em:stage==="entrega"?"2026-12-01":null},error:null}},
         update(){changes.push(table);return query},delete(){changes.push(table);return query}
       };
       return query;
@@ -93,4 +93,20 @@ test("gerenciador confirma, cancela e exclui só as fotos marcadas sem remover a
   await expect(page.getByText("Nenhuma foto nesta galeria.")).toBeVisible();
   expect(batches[1]).toEqual(["b.jpg"]);
   await expect(page.getByRole("button",{name:"Adicionar fotos",exact:true})).toBeVisible();
+});
+
+test("entrega exige confirmação individual e preserva a prova de mesmo nome",async()=>{
+  for(const variant of ["principal","entrega"] as const){
+    const {db,changes}=storage("vendas_fotos","entrega",variant);
+    const delivery={variant,publishedAt:"2026-12-01"};
+    const remove=async(key:string)=>{changes.push(key)};
+    const single={...scope,names:["a.jpg"],delivery};
+    expect((await deleteProofs(db,{...scope,delivery},remove)).status).toBe(400);
+    expect((await deleteProofs(db,{...single,delivery:{...delivery,publishedAt:null}},remove)).status).toBe(409);
+    expect((await deleteProofs(db,{...single,delivery:{...delivery,variant:variant==="principal"?"entrega":"principal"}},remove)).status).toBe(409);
+    expect(changes).toEqual([]);
+    expect((await deleteProofs(db,single,remove)).body.excluidas).toEqual(["a.jpg"]);
+    const base=variant==="entrega"?"studio/album/entrega/":"studio/album/";
+    expect(changes).toEqual([base+"thumbs/a.jpg",base+"a.jpg","galerias","galeria_projetos","galeria_foto_metadata","fotura_media_objects"]);
+  }
 });
