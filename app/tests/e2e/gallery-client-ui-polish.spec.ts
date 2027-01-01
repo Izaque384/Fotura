@@ -172,7 +172,7 @@ test("lightbox preserva dimensões na espera, no erro e após carregar a fotogra
 });
 
 test("miniaturas novas e previews retina respeitam a privacidade das galerias", () => {
-  const preview=fs.readFileSync("app/api/fotos/preview/route.ts","utf8");
+  const preview=fs.readFileSync("app/api/fotos/preview/route.ts","utf8").replace(/\s/g,"");
   const galeria=fs.readFileSync("app/g/[slug]/page.tsx","utf8");
   const thumb=fs.readFileSync("lib/client-image.ts","utf8");
   expect(thumb).toContain("maxLado=1200");
@@ -180,7 +180,7 @@ test("miniaturas novas e previews retina respeitam a privacidade das galerias", 
   expect(galeria).toContain('src={fonteGrade(f,slug,qualidadeMobile,i)}');
   expect(preview).toContain("variantePublicaDaGaleria(db,galeria)");
   expect(preview).toContain('source(db,"fotos",base+"/thumbs/"+arquivo)');
-  expect(preview).toContain("gallerySession(req, db, galeriaId, galeria.projeto_id)");
+  expect(preview).toContain("gallerySession(req,db,galeriaId,galeria.projeto_id)");
   expect(preview).toContain("dataCalendarioExpirada(galeria.link_ate");
   expect(preview).toContain('source(db,"fotos",base+"/"+arquivo)');
   expect(preview).toContain("withoutEnlargement:true");
