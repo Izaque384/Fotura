@@ -53,10 +53,10 @@ for (const width of [390, 1440]) {
   });
 }
 
-for(const [locale,watermark,originals,labels] of [
-  ["pt","Marca d’água","Download dos originais",["Capa personalizada","Marca-d’água","Venda de fotos extras","Seleção de favoritas","Identidade visual","Alta resolução"]],
-  ["en","Optional watermark","Download originals",["Custom cover","Watermark","Extra photos","Favorites","Studio branding","High resolution"]],
-  ["es","Marca de agua","Descarga de originales",["Portada personalizada","Marca de agua","Fotos extra","Selección de favoritas","Identidad visual","Alta resolución"]],
+for(const [locale,watermark,logoMark,originals,labels] of [
+  ["pt","Marca d’água simples","Marca d’água com logo do estúdio","Download dos originais",["Capa personalizada","Marca-d’água","Venda de fotos extras","Seleção de favoritas","Identidade visual","Alta resolução"]],
+  ["en","Simple watermark","Studio logo watermark","Download originals",["Custom cover","Watermark","Extra photos","Favorites","Studio branding","High resolution"]],
+  ["es","Marca de agua sencilla","Marca de agua con logo del estudio","Descarga de originales",["Portada personalizada","Marca de agua","Fotos extra","Selección de favoritas","Identidad visual","Alta resolución"]],
 ] as const){
   test(`landing /${locale}: demonstração e recursos por idioma`,async({page})=>{
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -66,10 +66,14 @@ for(const [locale,watermark,originals,labels] of [
     await expect(prices.locator("li").filter({ hasText: "PIX" })).toHaveCount(locale === "pt" ? 1 : 0);
     if(locale==="pt")await expect(prices.locator("ul").nth(1)).toContainText("PIX");
     const free = prices.locator("ul").first();
-    await expect(free).not.toContainText(watermark);
-    await expect(prices.locator("ul").nth(1)).toContainText(watermark);
+    await expect(free).toContainText(watermark);
+    await expect(free).not.toContainText(logoMark);
+    await expect(prices.locator("ul").nth(1)).toContainText(logoMark);
     const compare=page.locator(".lp2-comparison");
     await compare.locator("summary").click();
+    const yes=locale==="pt"?"Sim":locale==="es"?"Sí":"Yes";
+    await expect(compare.getByRole("row").filter({hasText:watermark}).locator("td")).toHaveText([yes,yes,yes,yes]);
+    await expect(compare.getByRole("row").filter({hasText:logoMark}).locator("td")).toHaveText([locale==="pt"?"Não":"No",yes,yes,yes]);
     await expect(compare.locator("tbody tr").nth(1).locator("td")).toHaveText([locale==="en"?"1.1 GB":"1,1 GB","11 GB","55 GB","110 GB"]);
     await expect(compare.getByRole("row").filter({hasText:"PIX"}).locator("td")).toHaveText(locale==="pt"?["Não","Sim","Sim","Sim"]:locale==="es"?["No","Sí","Sí","Sí"]:["No","Yes","Yes","Yes"]);
     await expect(compare.locator("tbody tr").last().locator("td")).toHaveText(locale==="pt"?["Não","Não","Não","Sim"]:["No","No","No",locale==="es"?"Sí":"Yes"]);

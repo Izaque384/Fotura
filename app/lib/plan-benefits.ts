@@ -7,7 +7,7 @@ export const planAccess = (code: PlanoCodigo) => {
   const plan = PLANOS_FOTURA[code];
   const studio = code === "studio" || code === "legacy";
   return {
-    mark: plan.recursos.heroEstudio, intro: plan.recursos.heroEstudio,
+    mark: true, logoMark: plan.recursos.heroEstudio, intro: plan.recursos.heroEstudio,
     design: plan.recursos.heroEstudio, cover: plan.recursos.heroFotoGaleria,
     video: studio, portfolio: studio, email: plan.recursos.envioEmail,
     pix: ["essencial","profissional","studio","legacy"].includes(code)
@@ -26,7 +26,8 @@ export function catalog(locale:Locale) {
     secure:l("Senha e validade do link","Password and link expiry","Contraseña y vencimiento del enlace"),
     logo:l("Logo e cores do estúdio","Studio logo and colors","Logo y colores del estudio"),
     download:l("Download dos originais por foto ou ZIP","Download originals individually or by ZIP","Descarga de originales por foto o ZIP"),
-    mark:l("Marca d’água nas provas","Optional watermark on proofs","Marca de agua en las pruebas"),
+    mark:l("Marca d’água simples","Simple watermark","Marca de agua sencilla"),
+    logoMark:l("Marca d’água com logo do estúdio","Studio logo watermark","Marca de agua con logo del estudio"),
     intro:l("Abertura cinematográfica com fotos","Cinematic photo intro","Apertura cinematográfica con fotos"),
     design:l("Capa com fonte, altura e alinhamento personalizados","Cover font, height and alignment","Fuente, altura y alineación de portada"),
     email:l("Convites e avisos de entrega por e-mail","Invitations and delivery emails","Invitaciones y avisos de entrega por correo"),
