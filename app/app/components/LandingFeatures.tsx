@@ -101,7 +101,7 @@ export default function LandingFeatures({locale}:{locale:Locale}){
               {t.toggle}<i aria-hidden="true"/>
             </button>
           </div>
-          <Label plan={paid} text={t.mark}/>
+          <Label plan={{pt:"Texto em todos os planos · Logo a partir do Essencial",en:"Text on all plans · Logo from Essential",es:"Texto en todos los planes · Logo desde Esencial"}[locale]} text={t.mark}/>
         </article>
         <article>
           <div className="lf-art lf-sale">
