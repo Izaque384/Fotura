@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
   },req.signal);
 }
 
-type Body = { galeria?: string; acao?: "iniciar" | "publicar" };
+type Body = { galeria?: string; acao?: "iniciar" | "publicar" | "reabrir"; revisao?: string | null };
 
 export async function POST(req: NextRequest) {
   if (!requisicaoMesmoOrigin(req)) {
@@ -140,8 +140,8 @@ export async function POST(req: NextRequest) {
   try { body = await req.json(); }
   catch { return NextResponse.json({ error: "Requisição inválida." }, { status: 400 }); }
 
-  const galeria = body.galeria?.trim();
-  if (!uuidValido(galeria) || (body.acao !== "iniciar" && body.acao !== "publicar")) {
+  const galeria = typeof body?.galeria === "string" ? body.galeria.trim() : "";
+  if (!uuidValido(galeria) || (body.acao !== "iniciar" && body.acao !== "publicar" && body.acao !== "reabrir")) {
     return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
   }
 
@@ -151,6 +151,24 @@ export async function POST(req: NextRequest) {
       { error: "Muitas alterações em pouco tempo. Aguarde alguns minutos." },
       { status: 429, headers: { "Retry-After": "600" } }
     );
+  }
+
+  if (body.acao === "reabrir") {
+    if (body.revisao !== null && (typeof body.revisao !== "string" || !Number.isFinite(Date.parse(body.revisao)))) {
+      return NextResponse.json({error:"Revisão inválida."},{status:400});
+    }
+    const {data,error} = await auth.supabase.rpc("fotura_reabrir_selecao", {
+      p_gallery: galeria, p_owner: auth.user.id, p_revision: body.revisao,
+    });
+    if (error) {
+      registrarErro("gallery.reopen", req, error, {galeria});
+      return NextResponse.json({error:"Não foi possível reabrir a seleção. Atualize o projeto e tente novamente."},{status:500});
+    }
+    if (data === "ok") return NextResponse.json({ok:true, etapa:"prova"});
+    const message = data === "pix" ? "A seleção tem um PIX pago, em conferência ou com código válido. Não é possível reabri-la."
+      : data === "published" ? "A entrega já foi publicada. A seleção não pode ser reaberta."
+      : "A seleção mudou ou está indisponível. Atualize o projeto.";
+    return NextResponse.json({error:message},{status:409});
   }
 
   const { data: g, error: galleryError } = await auth.supabase
@@ -185,7 +203,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Esta galeria ainda não está pronta para preparar a entrega." }, { status: 409 });
     }
     if (etapa === "preparando_entrega") return NextResponse.json({ ok: true, etapa });
-    const { error } = await auth.supabase.from("galerias").update({ etapa: "preparando_entrega", prova: true }).eq("id", galeria).eq("user_id", auth.user.id);
+    const { data: started, error } = await auth.supabase.from("galerias").update({ etapa: "preparando_entrega", prova: true })
+      .eq("id", galeria).eq("user_id", auth.user.id).eq("etapa", g.etapa).is("entrega_publicada_em",null).select("id").maybeSingle();
+    if (!error && !started) return NextResponse.json({error:"A etapa mudou. Atualize a galeria."},{status:409});
     if (error) {
       registrarErro("gallery.delivery.start_update", req, error, { galeria });
       return NextResponse.json({ error: "Não foi possível iniciar a preparação da entrega." }, { status: 500 });
@@ -211,14 +231,18 @@ export async function POST(req: NextRequest) {
 
   const agora = new Date().toISOString();
   const primeiraPublicacao = etapa !== "entrega";
-  const { error } = await auth.supabase.from("galerias").update({
+  // A concurrent reopen must invalidate a publication prepared from stale data.
+  const publish = auth.supabase.from("galerias").update({
     etapa: "entrega",
     ...publicationDownloads(g.entrega_publicada_em, etapa),
     prova: false,
     storage_limpo: false,
     storage_limpo_em: null,
     entrega_publicada_em: g.entrega_publicada_em ?? agora,
-  }).eq("id", galeria).eq("user_id", auth.user.id);
+  }).eq("id", galeria).eq("user_id", auth.user.id).eq("etapa", g.etapa);
+  if (primeiraPublicacao) publish.is("entrega_publicada_em",null);
+  const {data: published,error} = await publish.select("id").maybeSingle();
+  if (!error && !published) return NextResponse.json({error:"A etapa mudou. Atualize a galeria antes de publicar."},{status:409});
   if (error) {
     registrarErro("gallery.delivery.publish_update", req, error, { galeria });
     return NextResponse.json({ error: "Não foi possível publicar a entrega." }, { status: 500 });
