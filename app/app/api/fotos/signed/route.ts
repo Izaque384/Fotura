@@ -1,3 +1,4 @@
+import { isProof, galleryStage } from "../../../../lib/delivery-state";
 import {preservedCover} from "../../../../lib/preserved-cover.server";
 import {galleryResponse} from "../../../../lib/large-gallery";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
@@ -59,7 +60,7 @@ export async function GET(req: NextRequest) {
   if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return json({ error: "Acesso à galeria necessário." }, 401);
 
   const dono = g.user_id as string;
-  const etapa = (g.etapa as string | null) || (g.prova ? "prova" : "entrega");
+  const etapa = galleryStage(g);
   let variante: "principal" | "entrega";
   try { variante = await variantePublicaDaGaleria(supabase, { ...g, id: galeria }); }
   catch (error) {
@@ -69,7 +70,7 @@ export async function GET(req: NextRequest) {
   const base = variante === "entrega" ? `${dono}/${galeria}/entrega` : `${dono}/${galeria}`;
   let protection;
   try { protection = await galleryWatermark(supabase,g); } catch { return json({error:"Não foi possível verificar a proteção da galeria."},503); }
-  const originalHabilitado = !protection.active && (etapa === "entrega" || !g.prova || Boolean(g.entrega_publicada_em)) && Boolean(g.download_ativo);
+  const originalHabilitado = !protection.active && !isProof(g) && Boolean(g.download_ativo);
 
   // Uma URL assinada da imagem original também permite salvá-la: manter PIN e
   // permissão de entrega no lightbox, não apenas no endpoint de download.

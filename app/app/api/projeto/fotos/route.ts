@@ -1,3 +1,4 @@
+import { galleryStage } from "../../../../lib/delivery-state";
 import {variantePublicaDaGaleria, type VariantePublica} from "../../../../lib/public-gallery-media-variant";
 import {ordenarFotos} from "../../../../lib/gallery-photo-order";
 import {NextRequest,NextResponse} from "next/server";
@@ -20,7 +21,7 @@ async function session(req:NextRequest){
 function nomeValido(x:unknown):x is string{return typeof x==="string"&&x.length>0&&x.length<=300&&!/[\\/\u0000-\u001f\u007f]/.test(x)&&x!=="."&&x!==".." }
 async function pastaDoProjeto(db:ReturnType<typeof createServiceClient>,uid:string,projeto:string,pasta:string){
  const {data}=await db.from("galerias").select("id,projeto_id,user_id,etapa,prova,capa,visivel,entrega_publicada_em,ordem_fotos,sequencia_principal,sequencia_entrega").eq("id",pasta).eq("projeto_id",projeto).eq("user_id",uid).maybeSingle();
- return data;
+ return data ? {...data, etapa: galleryStage(data)} : data;
 }
 async function nomesNaPasta(db:ReturnType<typeof createServiceClient>,uid:string,id:string,variante:VariantePublica="principal"){
  const {data,error}=await listarCatalogoGaleriaHibrido(db,uid,id,variante);

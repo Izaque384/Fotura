@@ -1,3 +1,4 @@
+import { isProof } from "./delivery-state";
 // Versioned compact representation compatible with the existing 80-character
 // watermark_texto constraint. Legacy plain labels remain readable.
 export type WatermarkStyle = { tipo: "texto"|"logo"; posicao: "repetida"|"centro"|"inferior"; tamanho: "pequeno"|"medio"|"grande"; texto: string };
@@ -16,7 +17,7 @@ export function watermarkOpacity(value: unknown): number {
  const n=Number(value??22);return Number.isFinite(n)?Math.min(70,Math.max(5,Math.round(n))):22;
 }
 export function isProtectedProof(g:{prova?:unknown;etapa?:unknown;entrega_publicada_em?:unknown;watermark_ativo?:unknown}):boolean {
- return Boolean(g.prova)&&g.etapa!=="entrega"&&!g.entrega_publicada_em&&Boolean(g.watermark_ativo);
+ return isProof(g)&&Boolean(g.watermark_ativo);
 }
 export function protectedPhotoUrl(id:string,nome:string,modo:"grade"|"lightbox"="grade") {
  return "/api/fotos/preview?"+new URLSearchParams({galeria:id,arquivo:nome,modo}).toString();

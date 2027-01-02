@@ -1,3 +1,4 @@
+import { galleryStage } from "../../../../lib/delivery-state";
 import {preservedCover} from "../../../../lib/preserved-cover.server";
 import { accessVersion } from "../../../../lib/access-version.server";
 import {mapMediaBatches} from "../../../../lib/batch-in-filter";
@@ -208,7 +209,7 @@ export async function GET(req: NextRequest) {
       id: String(g.id),
       titulo: String(g.titulo || "Galeria"),
       ordem: Number(g.ordem ?? 0),
-      etapa: String(g.etapa || (g.prova ? "prova" : "entrega")),
+      etapa: galleryStage(g),
       thumbnailUrl: miniaturas.get(String(g.id)) ?? null,
     })) : [],
   });

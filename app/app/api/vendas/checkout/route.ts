@@ -1,3 +1,4 @@
+import { isProof } from "../../../../lib/delivery-state";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
     .select("projeto_id,id,user_id,titulo,etapa,entrega_publicada_em,visivel,prova,limite,prazo,link_ate,tem_senha,cliente_id,venda_extras_ativa,preco_foto_extra_centavos")
     .eq("id", galeria).maybeSingle();
   if (!g||g.visivel===false) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
-  if (!g.prova||g.etapa==="entrega"||g.entrega_publicada_em) return NextResponse.json({ error: "Esta galeria não está em modo prova." }, { status: 403 });
+  if (!isProof(g)) return NextResponse.json({ error: "Esta galeria não está em modo prova." }, { status: 403 });
 
   const linkAte = g.link_ate as string | null;
   if (dataCalendarioExpirada(linkAte)) return NextResponse.json({ error: "Link expirado." }, { status: 403 });

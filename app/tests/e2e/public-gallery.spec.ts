@@ -155,10 +155,10 @@ test("API de entrega nunca reabre prova nem expõe seleção anterior", () => {
   const api = fs.readFileSync("app/api/galeria/publica/route.ts", "utf8");
   const writes = fs.readFileSync("app/api/galeria/selecao/route.ts", "utf8");
   const workspace = fs.readFileSync("app/api/projeto/workspace/route.ts", "utf8");
-  expect(api).toContain('g.etapa !== "entrega" && !g.entrega_publicada_em');
+  expect(api).toContain('const emProva = isProof(g)');
   expect(api).toContain("prova: emProva");
   expect(api).toContain("emProva && desbloqueada && !linkExpirado");
-  expect(writes).toContain('g.etapa === "entrega" || g.entrega_publicada_em');
+  expect(writes).toContain('if (!isProof(g))');
   expect(workspace).toContain('.neq("etapa","entrega").is("entrega_publicada_em",null)');
   expect(workspace).toContain('const { prova: provaAtualizada, ...camposCompartilhados } = atualizarPastas');
 });

@@ -324,10 +324,10 @@ test.describe("arquitetura centrada em projetos", () => {
 
     // Originais apenas para entregas e apenas com download permitido; PIN
     // continua exigido para assinar uma foto individual.
-    expect(signedPhotos).toContain('const originalHabilitado = !protection.active && (etapa === "entrega" || !g.prova || Boolean(g.entrega_publicada_em)) && Boolean(g.download_ativo)');
+    expect(signedPhotos).toContain('const originalHabilitado = !protection.active && !isProof(g) && Boolean(g.download_ativo)');
     expect(signedPhotos).toContain("g.download_pin_hash && !temAcessoDownload(req, galeria)");
     expect(signedPhotos).toContain("Originais não estão habilitados para esta galeria.");
-    expect(publicGallery).toContain('const emProva=meta.prova&&meta.etapa!=="entrega"&&!meta.entregaPublicadaEm');
+    expect(publicGallery).toContain('const emProva=isProof(meta)');
     expect(publicGallery).toContain("setLightboxUrl(null)");
     expect(publicGallery).toContain("setLightboxUrl(url)");
     expect(publicGallery).not.toContain("agendarPreloadOriginal");

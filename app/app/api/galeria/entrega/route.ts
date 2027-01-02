@@ -1,3 +1,4 @@
+import { isProof, galleryStage } from "../../../../lib/delivery-state";
 import { publicationDownloads } from "../../../../lib/published-downloads";
 import {ordenarFotos} from "../../../../lib/gallery-photo-order";
 import {galleryResponse} from "../../../../lib/large-gallery";
@@ -101,8 +102,8 @@ export async function GET(req: NextRequest) {
     galeria: {
       id: g.id,
       titulo: (g.titulo as string) || "Galeria",
-      etapa: (g.etapa as string | null) || (g.prova ? "prova" : "entrega"),
-      prova: Boolean(g.prova),
+      etapa: galleryStage(g),
+      prova: isProof(g),
       clienteId: (g.cliente_id as string | null) ?? null,
       linkAte: (g.link_ate as string | null) ?? null,
       entregaPublicadaEm: (g.entrega_publicada_em as string | null) ?? null,
@@ -164,7 +165,7 @@ export async function POST(req: NextRequest) {
   }
   if (!g) return NextResponse.json({ error: "Galeria não encontrada." }, { status: 404 });
 
-  const etapa = (g.etapa as string | null) || (g.prova ? "prova" : "entrega");
+  const etapa = galleryStage(g);
 
   if (body.acao === "iniciar") {
     if (etapa === "entrega") return NextResponse.json({ ok: true, etapa: "entrega" });
