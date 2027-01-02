@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
       temSenha: protegida,
       desbloqueada,
       linkExpirado,
-      pix, vendaExtrasAtiva,
+      pix, vendaExtrasAtiva, extrasIndisponiveis: Boolean(canView && g.venda_extras_ativa && !vendaExtrasAtiva),
       precoFotoExtraCentavos: vendaExtrasAtiva ? precoExtra : null,
       etapa: galleryStage(g),
       entregaPublicadaEm: (g.entrega_publicada_em as string | null) ?? null,

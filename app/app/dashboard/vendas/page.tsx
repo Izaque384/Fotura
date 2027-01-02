@@ -160,7 +160,7 @@ export default function VendasPage(){
       }
       const paid=decision==="aprovar";
       setVendas(list=>list.map(item=>item.id!==v.id?item:{...item,status:paid?"pago":"recusado",pago_em:paid?new Date().toISOString():null}));
-      setSuccess(paid?"PIX aprovado. Seleção confirmada com as extras. Inclua essas fotos na publicação das finais.":"Pedido recusado. O cliente já pode rever a seleção na galeria.");
+      setSuccess((paid?"PIX aprovado. Seleção confirmada com as extras. Inclua essas fotos na publicação das finais.":"Pedido recusado. O cliente já pode rever a seleção na galeria.") + (result.clienteAvisado === false ? " Não foi possível confirmar o envio do e-mail. Avise o cliente diretamente." : ""));
     }catch{
       setNotice("Não foi possível verificar o resultado. Confira sua conexão e atualize a lista antes de tentar novamente.");
     }finally{

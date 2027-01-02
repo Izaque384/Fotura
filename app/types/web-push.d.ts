@@ -9,7 +9,7 @@ declare module "web-push" {
     headers: Record<string, string>;
   }
   function setVapidDetails(subject: string, publicKey: string, privateKey: string): void;
-  function sendNotification(subscription: PushSubscription, payload: string): Promise<SendResult>;
+  function sendNotification(subscription: PushSubscription, payload: string, options?: {timeout: number; vapidDetails: {subject: string; publicKey: string; privateKey: string}}): Promise<SendResult>;
   function generateVAPIDKeys(): { publicKey: string; privateKey: string };
   export { setVapidDetails, sendNotification, generateVAPIDKeys, PushSubscription, SendResult };
   export default { setVapidDetails, sendNotification, generateVAPIDKeys };

@@ -16,7 +16,7 @@ export type Meta={
   pix?:{id:string;status:string;valor_total_centavos:number;qtd_extras:number;pix_codigo:string;expira_em:string}|null;
   revisaoSequencia?:number;
   titulo:string;capa:string|null;prova:boolean;limite:number;prazo:string|null;linkAte:string|null;
-  temSenha:boolean;desbloqueada:boolean;linkExpirado:boolean;vendaExtrasAtiva:boolean;
+  temSenha:boolean;desbloqueada:boolean;linkExpirado:boolean;vendaExtrasAtiva:boolean;extrasIndisponiveis?:boolean;
   precoFotoExtraCentavos:number|null;etapa:string;entregaPublicadaEm:string|null;
   downloadAtivo:boolean;downloadIndividual:boolean;downloadCompleto:boolean;
   downloadTamanho:"original"|"web";downloadPinNecessario:boolean;watermarkAtivo:boolean;
