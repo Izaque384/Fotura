@@ -1,3 +1,4 @@
+import { isProof, galleryStage } from "../../../../lib/delivery-state";
 import { publishedWrites } from "../../../../lib/published-downloads";
 import {preservedCover} from "../../../../lib/preserved-cover.server";
 import { reserveInvite } from "../../../../lib/project-invite-limit";
@@ -257,6 +258,7 @@ export async function GET(req: NextRequest) {
     clientes: clientesR.data ?? [],
     pastas: (pastas ?? []).map((g, i) => ({
       ...g,
+      etapa: galleryStage(g), prova: isProof(g),
       envioInterrompido: interrupted.has(String(g.id)),
       qtd: contagens[i]?.qtd ?? 0,
       publicRef: refs[i],

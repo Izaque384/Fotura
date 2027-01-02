@@ -1,3 +1,4 @@
+import { isDelivered } from "./delivery-state";
 import "server-only";
 import { createHash } from "node:crypto";
 import { createServiceClient } from "./supabase-server";
@@ -54,7 +55,7 @@ export async function eligible(owner: string, ids?: string[]) {
       folder.projeto_id !== p.id ||
       folder.tem_senha ||
       dataCalendarioExpirada(folder.link_ate) ||
-      folder.etapa !== "entrega"
+      !isDelivered(folder)
     )
       return [];
     const revision = projectShareVersion(p);

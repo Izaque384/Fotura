@@ -1,3 +1,4 @@
+import { isProof } from "../../../../lib/delivery-state";
 import {selectionBody,RequestBodyTooLargeError} from "../../../../lib/selection-body";
 import { NextRequest, NextResponse } from "next/server";
 import webpush from "web-push";
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
   const linkAte = (g.link_ate as string | null) ?? null;
   if (dataCalendarioExpirada(linkAte)) return NextResponse.json({ error: "Link expirado." }, { status: 403 });
   if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
-  if (!g.prova || g.etapa === "entrega" || g.entrega_publicada_em) return NextResponse.json({ error: "Esta galeria não está em modo prova." }, { status: 403 });
+  if (!isProof(g)) return NextResponse.json({ error: "Esta galeria não está em modo prova." }, { status: 403 });
   const prazo = (g.prazo as string | null) ?? null;
   if (dataCalendarioExpirada(prazo)) return NextResponse.json({ error: "Prazo da seleção encerrado." }, { status: 403 });
   const limite = (g.limite as number) ?? 0;

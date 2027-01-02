@@ -1,3 +1,4 @@
+import { isDelivered } from "./delivery-state";
 import type { createServiceClient } from "./supabase-server";
 
 export type VariantePublica = "principal" | "entrega";
@@ -23,7 +24,7 @@ export async function variantePublicaDaGaleria(
   supabase: ReturnType<typeof createServiceClient>,
   galeria: GaleriaPublicavel
 ): Promise<VariantePublica> {
-  if (galeria.etapa !== "entrega") return "principal";
+  if (!isDelivered(galeria)) return "principal";
   if (galeria.prova) return "entrega";
 
   // An un-published direct-delivery gallery still uses its normal originals.

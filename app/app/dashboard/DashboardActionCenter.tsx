@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryStage } from "../../lib/delivery-state";
 import { PAGE_SIZE, SummaryPager } from "./SummaryPager";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -54,7 +55,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate,wa
         const [{ data: galerias }, { data: projetos }, { data: vendas }, { data: perfil }, usageRes] = await Promise.all([
           supabase
             .from("galerias")
-            .select("id,titulo,etapa,link_ate")
+            .select("id,titulo,etapa,link_ate,entrega_publicada_em")
             .eq("user_id", userId),
           supabase
             .from("galeria_projetos")
@@ -78,7 +79,7 @@ export default function DashboardActionCenter({notifications=false,onNavigate,wa
         ]);
         if (!ativo) return;
 
-        const lista = (galerias ?? []) as GaleriaResumo[];
+        const lista = (galerias ?? []).map(g => ({...g, etapa: galleryStage(g)})) as GaleriaResumo[];
         const ids = lista.map((g) => g.id);
         let finalizadasPorSelecao = new Set<string>();
         if (ids.length) {

@@ -1,3 +1,4 @@
+import { isProof } from "../../../../lib/delivery-state";
 import { galleryWatermark } from "../../../../lib/gallery-watermark-policy.server";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
@@ -39,8 +40,7 @@ export async function GET(req: NextRequest) {
   try {if((await galleryWatermark(supabase,g)).active)return NextResponse.json({error:"Downloads ficam disponíveis após a entrega."},{status:403});}catch{return NextResponse.json({error:"Não foi possível verificar a proteção."},{status:503});}
   if (dataCalendarioExpirada((g.link_ate as string | null) ?? null)) return NextResponse.json({ error: "Link expirado." }, { status: 403 });
   if (g.tem_senha && !(await gallerySession(req, supabase, galeria, g.projeto_id))) return NextResponse.json({ error: "Acesso à galeria necessário." }, { status: 401 });
-  const etapa = String(g.etapa || (g.prova ? "prova" : "entrega"));
-  if (g.prova && etapa !== "entrega") return NextResponse.json({ error: "Downloads ficam disponíveis após a entrega." }, { status: 403 });
+  if (isProof(g)) return NextResponse.json({ error: "Downloads ficam disponíveis após a entrega." }, { status: 403 });
   if (!g.download_ativo || (tipo === "todos" ? !g.download_completo : !g.download_individual)) return NextResponse.json({ error: "Este download não está habilitado." }, { status: 403 });
   if (g.download_pin_hash && !temAcessoDownload(req, galeria)) return NextResponse.json({ error: "PIN necessário.", pinNecessario: true }, { status: 401 });
 

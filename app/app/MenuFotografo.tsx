@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryStage } from "../lib/delivery-state";
 import { isFreePlan } from "./components/ExtrasPlanNotice";
 
 import { ActiveLine,useDirectoryMotion } from "./StudioMotion";
@@ -184,7 +185,7 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
     async function atualizarNaoLidas() {
       const [{ data: perfil }, { data: galerias }, { data: vendas }] = await Promise.all([
         supabase.from("perfis").select("notif_visto_em").eq("id", uid).maybeSingle(),
-        supabase.from("galerias").select("id,etapa,link_ate").eq("user_id", uid),
+        supabase.from("galerias").select("id,etapa,link_ate,entrega_publicada_em").eq("user_id", uid),
         supabase.from("vendas_fotos").select("criado_em").eq("fotografo_id", uid).eq("status", "pendente"),
       ]);
       if (!ativo) return;
@@ -208,7 +209,7 @@ export default function MenuFotografo({ onFreePlan }: { onFreePlan?: (free: bool
         const expira = new Date(`${g.link_ate}T23:59:59`).getTime();
         return expira > agora && expira <= limite;
       }).length;
-      const preparando = lista.filter((g) => g.etapa === "preparando_entrega").length;
+      const preparando = lista.filter((g) => galleryStage(g) === "preparando_entrega").length;
       const pixNovos = (vendas ?? []).filter((v) => nova(v.criado_em as string | null)).length;
       // Entrega em preparação e galeria expirando não têm data própria de
       // "surgiu agora": contam como novidade só até a primeira leitura.

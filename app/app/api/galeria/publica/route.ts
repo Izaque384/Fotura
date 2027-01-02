@@ -1,3 +1,4 @@
+import { isProof, galleryStage } from "../../../../lib/delivery-state";
 import { latestPix } from "../../../../lib/pix-order.server";
 import { planoFotura } from "../../../../lib/billing-plans";
 import { estiloHeroEfetivo } from "../../../../lib/gallery-hero";
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
 
   // Publicada a entrega, a etapa final prevalece mesmo se configurações
   // do projeto tiverem regravado a flag legada de prova.
-  const emProva = Boolean(g.prova) && g.etapa !== "entrega" && !g.entrega_publicada_em;
+  const emProva = isProof(g);
   const linkAte = (g.link_ate as string | null) ?? null;
   const linkExpirado = dataCalendarioExpirada(linkAte);
   const protegida = Boolean(g.tem_senha);
@@ -122,7 +123,7 @@ export async function GET(req: NextRequest) {
       linkExpirado,
       pix, vendaExtrasAtiva,
       precoFotoExtraCentavos: vendaExtrasAtiva ? precoExtra : null,
-      etapa: (g.etapa as string | null) ?? (g.prova ? "prova" : "entrega"),
+      etapa: galleryStage(g),
       entregaPublicadaEm: (g.entrega_publicada_em as string | null) ?? null,
       downloadAtivo: Boolean(g.download_ativo),
       downloadIndividual: Boolean(g.download_individual),

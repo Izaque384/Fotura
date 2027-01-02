@@ -38,7 +38,7 @@ function dbStub(finals: string[], selected: boolean | null = null, catalogError 
 
 test("prova ainda não entregue continua lendo mídia da prova", async () => {
   const { db, calls } = dbStub(["final.jpg"], true);
-  expect(await variantePublicaDaGaleria(db, makeGallery({ etapa: "preparando_entrega" }))).toBe("principal");
+  expect(await variantePublicaDaGaleria(db, makeGallery({ etapa: "preparando_entrega", prova: true, entrega_publicada_em: null }))).toBe("principal");
   expect(calls).toHaveLength(0);
 });
 

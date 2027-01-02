@@ -1,3 +1,4 @@
+import { isProof } from "./delivery-state";
 import "server-only";
 import { createHash } from "node:crypto";
 import { projectShareVersion } from "./project-share-version";
@@ -65,7 +66,7 @@ export async function loadProjectSocialPreview(ref: string): Promise<ProjectSoci
           .eq("projeto_id", String(project.id))
           .eq("visivel", true)
           .maybeSingle();
-        if (galeria && !(project.watermark_ativo && galeria.prova && galeria.etapa !== "entrega" && !galeria.entrega_publicada_em)) {
+        if (galeria && !(project.watermark_ativo && isProof(galeria))) {
           capaPath = await caminhoCapaAtual(
             supabase, String(project.user_id), String(project.capa_galeria_id), arquivo
           );

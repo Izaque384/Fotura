@@ -1,5 +1,6 @@
 "use client";
 
+import { isDelivered } from "../../../lib/delivery-state";
 import { EmptyState } from "../../components/PanelKit";
 import { ActionFeedback } from "../../components/PanelKit";
 import {PanelLoading} from "../../components/PanelKit";
@@ -109,7 +110,7 @@ function CampoAvatar({ cliente, url, size }: { cliente: Cliente; url?: string; s
   );
 }
 function resumoEtapa(g: Galeria, selecoes: Record<string, Selecao>) {
-  if (g.etapa === "entrega" || !!g.entrega_publicada_em) return "Entregue";
+  if (isDelivered(g)) return "Entregue";
   if (g.etapa === "preparando_entrega") return "Preparando entrega";
   const selecao = selecoes[g.id];
   if (g.etapa === "selecao_finalizada" || selecao?.finalizada) return "Seleção finalizada";

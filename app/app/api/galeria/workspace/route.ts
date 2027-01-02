@@ -1,3 +1,4 @@
+import { isProof, galleryStage } from "../../../../lib/delivery-state";
 import { watermarkUpdate, watermarkOpacity } from "../../../../lib/gallery-watermark-config";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
   return json({
     galeria: {
       ...g,
+      etapa: galleryStage(g), prova: isProof(g),
       download_tamanho: "original",
       download_pin_configurado: Boolean(g.download_pin_hash),
       download_pin_hash: undefined,

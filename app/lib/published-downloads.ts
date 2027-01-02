@@ -1,3 +1,4 @@
+import { isDelivered } from "./delivery-state";
 // Only direct edits to the corresponding switches may change published folders.
 // Project defaults (including older clients' full snapshots) are not user intent.
 type Options = {
@@ -27,7 +28,7 @@ export function publishedWrites(body: Options): Write[] {
 }
 
 export function publicationDownloads(publishedAt: string | null, stage: string) {
-  return !publishedAt && stage !== "entrega"
+  return !isDelivered({ etapa: stage, entrega_publicada_em: publishedAt })
     ? {download_ativo:true, download_individual:true, download_completo:true}
     : {};
 }

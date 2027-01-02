@@ -1,4 +1,5 @@
 "use client";
+import { galleryStage } from "../../../lib/delivery-state";
 import { EmptyState } from "../../components/PanelKit";
 import { ActionFeedback } from "../../components/PanelKit";
 import { usePendingPix, pendingSalesPath } from "../usePendingPix";
@@ -76,13 +77,13 @@ export default function ProjetosPage(){
   const{data:auth}=await supabase.auth.getUser();if(!auth.user){router.replace("/login");return}setUid(auth.user.id);
   const[p,g,c]=await Promise.all([
    supabase.from("galeria_projetos").select("id,nome,descricao,cliente_id,slug,capa_galeria_id,capa_arquivo,modelo,prova,criado_em,atualizado_em").eq("user_id",auth.user.id).order("atualizado_em",{ascending:false}),
-   supabase.from("galerias").select("id,titulo,projeto_id,cliente_id,etapa,criado_em").eq("user_id",auth.user.id).order("criado_em",{ascending:false}),
+   supabase.from("galerias").select("id,titulo,projeto_id,cliente_id,etapa,criado_em,entrega_publicada_em").eq("user_id",auth.user.id).order("criado_em",{ascending:false}),
    supabase.from("clientes").select("id,nome,avatar_path").eq("user_id",auth.user.id).order("nome"),
   ]);
   if(p.error||g.error||c.error){setAvisoErro(true);setAviso("Não foi possível carregar seus projetos agora.");setCarregando(false);return}
   const lista=(p.data??[]) as Projeto[];
   setProjetos(lista);
-  setPastas((g.data??[]) as Pasta[]);const listaClientes=(c.data??[]) as Cliente[];setClientes(listaClientes);const query=new URLSearchParams(window.location.search);const preselected=query.get("cliente");if(query.get("novo")==="1"&&preselected&&listaClientes.some(x=>x.id===preselected))setClienteId(preselected);setCarregando(false);
+  setPastas((g.data??[]).map(p=>({...p,etapa:galleryStage(p)})) as Pasta[]);const listaClientes=(c.data??[]) as Cliente[];setClientes(listaClientes);const query=new URLSearchParams(window.location.search);const preselected=query.get("cliente");if(query.get("novo")==="1"&&preselected&&listaClientes.some(x=>x.id===preselected))setClienteId(preselected);setCarregando(false);
   const capas=lista.filter(x=>x.capa_galeria_id&&x.capa_arquivo);
   const thumbs=capas.map(x=>`${auth.user!.id}/${x.capa_galeria_id}/thumbs/${x.capa_arquivo}`);
   const mapa=new Map<string,string>();
