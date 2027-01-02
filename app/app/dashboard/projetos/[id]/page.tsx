@@ -1,5 +1,6 @@
 "use client";
 import { notify } from "../../../components/PanelKit";
+import { isProof } from "../../../../lib/delivery-state";
 import { extrasWarning } from "../../../../lib/extras-availability";
 import { formatPricingAmount } from "../../../../lib/pricing-markets";
 
@@ -65,6 +66,7 @@ const EVENTOS:Record<string,string>={
  public_gallery_view:"Cliente abriu uma galeria",
  selection_started:"Cliente iniciou uma seleção",
  gallery_comment_added:"Cliente deixou um comentário",
+ selection_reopened:"Seleção reaberta",
  selection_finalized:"Seleção finalizada",
  gallery_download_single:"Foto baixada",
  gallery_download_all:"Download de uma galeria",
@@ -113,6 +115,25 @@ export default function ProjetoWorkspacePage(){
  const[ogUrl,setOgUrl]=useState<string|null>(null);
  const[capaSocial,setCapaSocial]=useState(false);
 
+ const [reabrir,setReabrir]=useState<Pasta|null>(null);
+ const [reabrindo,setReabrindo]=useState(false);
+ async function confirmarReabertura(){
+   if(!reabrir?.selecao || reabrindo)return;
+   setReabrindo(true);
+   try{
+     const access=await token();
+     if(!access){router.replace("/login");return}
+     const r=await fetch("/api/galeria/entrega",{
+       method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},
+       body:JSON.stringify({acao:"reabrir",galeria:reabrir.id,revisao:reabrir.selecao.atualizado_em})
+     });
+     const result=await r.json();
+     if(!r.ok || !result.ok){notify(result.error||"Não foi possível reabrir a seleção.","error");return}
+     notify("Seleção reaberta. As escolhas e os comentários foram mantidos.");
+     await carregar();
+   }catch{notify("Atualize o projeto para conferir o estado da seleção.","error")}
+   finally{setReabrindo(false);setReabrir(null)}
+ }
  async function token(){const{data}=await supabase.auth.getSession();return data.session?.access_token||""}
  function aplicarForm(p:Projeto,padrao=dados?.comercial.precoPadrao){
   downloadEdits.current={individual:false,zip:false};
@@ -530,7 +551,9 @@ export default function ProjetoWorkspacePage(){
     </section>
   </>}
 
-  {aba==="resumo"&&p.prova&&<section id="pw-selecao" className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton primary onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{x.selecao?resumoEscolhas(x.selecao):"O cliente ainda não começou a selecionar."}</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Seleção finalizada":"Aguardando cliente"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton></div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
+  {aba==="resumo"&&p.prova&&<section id="pw-selecao" className="pw-section"><div className="pw-section-head"><div><span>SELEÇÃO</span><h2>Todas as escolhas em um só lugar</h2><p>Veja as fotos escolhidas e os comentários de cada galeria. O cliente pode selecionar diretamente no link compartilhado.</p></div><div className="pw-head-buttons"><PanelButton primary onClick={()=>void copiarSelecao()} disabled={!totalSelecionadas}>Copiar nomes</PanelButton><PanelButton onClick={exportarSelecao} disabled={!totalSelecionadas}>Exportar CSV</PanelButton></div></div>{dados.pastas.map(x=><article className="pw-selection" key={x.id}><div><strong>{galeriaUnica?"Galeria principal":x.titulo}</strong><p>{x.selecao?resumoEscolhas(x.selecao):"O cliente ainda não começou a selecionar."}</p></div><div className="pw-selection-actions"><StatusPill>{x.selecao?.finalizada?"Seleção finalizada":"Aguardando cliente"}</StatusPill><PanelButton onClick={()=>setSelecaoModal(x.id)} disabled={!x.selecao}>Ver seleção</PanelButton>
+   {x.selecao?.finalizada&&isProof(x)&&<PanelButton onClick={()=>setReabrir(x)}>Reabrir seleção</PanelButton>}
+ </div></article>)}{!dados.pastas.length&&<div className="pw-empty">Nenhuma galeria neste projeto.</div>}</section>}
 
   {aba==="resumo"&&p.prova&&<section id="pw-entrega" className="pw-section"><div className="pw-section-head"><div><span>ENTREGA</span><h2>{galeriaUnica?"Acompanhe a entrega das fotos":"Acompanhe cada galeria até a publicação"}</h2><p>{galeriaUnica?"As fotos ficam em uma única galeria, no mesmo link do projeto.":"O cliente recebe todas as galerias pelo mesmo link."}</p></div></div>{dados.pastas.length?<><div className="panel-delivery">
     <div><strong>{`${entregues} de ${dados.pastas.length} ${dados.pastas.length===1?"galeria":"galerias"}`}</strong>
@@ -638,6 +661,9 @@ export default function ProjetoWorkspacePage(){
    Entendo que as fotos ainda em envio serão descartadas.
  </label>}<div className="pw-modal-actions"><button type="button" onClick={()=>{setModalExcluirProjeto(false);setConfirmacaoProjeto("")}} disabled={excluindoProjeto}>Cancelar</button><button type="button" className="pw-delete-project" onClick={()=>void confirmarExclusaoProjeto()} disabled={excluindoProjeto||discard==="warning"||confirmacaoProjeto.trim()!==p.nome}>{excluindoProjeto?"Excluindo…":discard!=="initial"?"Descartar envios e excluir projeto":"Excluir projeto permanentemente"}</button></div></div></div>}
 
+ <ConfirmDialog open={Boolean(reabrir)} title="Reabrir seleção?"
+   description={`O cliente poderá alterar as escolhas em “${reabrir?.titulo || p.nome}”. As fotos e os comentários serão mantidos. A entrega ficará bloqueada até nova finalização. Os prazos não mudam. Se já venceram, prorrogue-os nas configurações do projeto.`}
+   confirmLabel="Reabrir seleção" loading={reabrindo} onConfirm={()=>void confirmarReabertura()} onCancel={()=>setReabrir(null)}/>
  <ConfirmDialog open={Boolean(excluirPasta)} title={excluirPasta?`Excluir “${excluirPasta.titulo}”?`:"Excluir galeria?"} description={excluirPasta?`Esta ação é permanente: ${excluirPasta.qtd} foto${excluirPasta.qtd===1?"":"s"}, seleção, comentários e dados de entrega desta galeria serão excluídos. Se ela estiver sendo usada como origem da capa do Projeto, a capa também será removida.`:""} confirmLabel="Excluir galeria" cancelLabel="Cancelar" danger loading={excluindoPasta} onConfirm={()=>void confirmarExclusaoPasta()} onCancel={()=>{if(!excluindoPasta)setExcluirPasta(null)}}/>
 
  {selecaoModal&&dados.pastas.find(x=>x.id===selecaoModal)?.selecao&&<ModalSelecao uid={p.user_id} galeriaId={selecaoModal} titulo={dados.pastas.find(x=>x.id===selecaoModal)?.titulo||"Galeria"} selecao={dados.pastas.find(x=>x.id===selecaoModal)!.selecao!} onFechar={()=>setSelecaoModal(null)}/>}
