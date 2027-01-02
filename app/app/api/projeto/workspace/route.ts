@@ -274,6 +274,7 @@ export async function GET(req: NextRequest) {
       assinaturaAtiva,
       pixConfigurado, precoPadrao:pixR.data?.preco_centavos??null,
       vendaFotosDisponivel: planoComVendas && pixConfigurado,
+      planoComVendas,
     },
   });
 }

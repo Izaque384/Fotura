@@ -1,7 +1,7 @@
 import { isProof } from "../../../../lib/delivery-state";
 import {selectionBody,RequestBodyTooLargeError} from "../../../../lib/selection-body";
 import { NextRequest, NextResponse } from "next/server";
-import webpush from "web-push";
+import { selectionFinished } from "../../../../lib/client-notifications.server";
 import { createServiceClient } from "../../../../lib/supabase-server";
 import { gallerySession } from "../../../../lib/access-version.server";
 import { consumirRateLimit } from "../../../../lib/rate-limit";
@@ -9,21 +9,6 @@ import { requisicaoMesmoOrigin } from "../../../../lib/request-security";
 import { uuidValido } from "../../../../lib/validation";
 import { dataCalendarioExpirada } from "../../../../lib/date-only";
 import { listarCatalogoGaleriaHibrido } from "../../../../lib/gallery-media-catalog";
-
-let webPushConfigurado = false;
-function configurarWebPush() {
-  if (webPushConfigurado) return true;
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!publicKey || !privateKey) return false;
-  webpush.setVapidDetails(
-    process.env.VAPID_EMAIL || "mailto:contato@fotura.com.br",
-    publicKey,
-    privateKey
-  );
-  webPushConfigurado = true;
-  return true;
-}
 
 type Body = { galeria?: string; fotos?: unknown; finalizada?: unknown; comentarios?: unknown };
 
@@ -59,22 +44,6 @@ async function nomesOriginaisGaleria(
     supabase, userId, galeria, "principal"
   );
   return { nomes: data ? new Set(data.map(foto => foto.nome)) : null, error };
-}
-
-async function notificar(supabase: ReturnType<typeof createServiceClient>, userId: string, titulo: string, qtd: number) {
-  if (!configurarWebPush()) return;
-  const { data: subs } = await supabase.from("push_subscriptions").select("endpoint,p256dh,auth").eq("user_id", userId);
-  if (!subs?.length) return;
-  const payload = JSON.stringify({ titulo: "Seleção finalizada!", corpo: `O cliente finalizou a seleção de ${qtd} foto${qtd === 1 ? "" : "s"} na galeria "${titulo}".`, url: "/dashboard" });
-  for (const sub of subs) {
-    try {
-      await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload);
-    } catch (err: unknown) {
-      if (err && typeof err === "object" && "statusCode" in err && (err as { statusCode: number }).statusCode === 410) {
-        await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
-      }
-    }
-  }
 }
 
 export async function POST(req: NextRequest) {
@@ -161,7 +130,7 @@ export async function POST(req: NextRequest) {
   }
   if (finalizada && !anterior?.finalizada) {
     await Promise.all([
-      notificar(supabase, g.user_id as string, (g.titulo as string) || "Galeria", fotos.length),
+      selectionFinished(supabase, g.user_id, galeria, g.titulo || "Galeria", fotos.length, changes.atualizado_em),
       supabase.from("produto_eventos").insert({
         user_id: g.user_id,
         evento: "selection_finalized",

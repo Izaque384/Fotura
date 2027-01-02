@@ -1,5 +1,6 @@
 "use client";
 import { notify } from "../../../components/PanelKit";
+import { extrasWarning } from "../../../../lib/extras-availability";
 import { formatPricingAmount } from "../../../../lib/pricing-markets";
 
 import ExtrasPlanNotice, { isFreePlan } from "../../../components/ExtrasPlanNotice";
@@ -54,7 +55,7 @@ type Projeto={convite_email?:string|null;convite_enviado_em?:string|null;
  download_ativo:boolean;download_individual:boolean;download_completo:boolean;download_tamanho:"original"|"web";download_pin_configurado:boolean;
  watermark_ativo:boolean;watermark_texto:string|null;watermark_opacidade:number;assistente_ativo:boolean;abertura_config?:unknown;og_capa_autorizada:boolean;ogCapaUrl?:string|null;shareVersion?:string;criado_em:string;atualizado_em:string;publicRef:string;
 };
-type Comercial={envioEmail:boolean;planoCodigo:string;assinaturaAtiva:boolean;pixConfigurado:boolean;precoPadrao?:number|null;vendaFotosDisponivel:boolean};
+type Comercial={planoComVendas?:boolean;envioEmail:boolean;planoCodigo:string;assinaturaAtiva:boolean;pixConfigurado:boolean;precoPadrao?:number|null;vendaFotosDisponivel:boolean};
 type Dados={projeto:Projeto;cliente:Cliente|null;clientes:Cliente[];pastas:Pasta[];vendas:Venda[];eventos:Evento[];presets:Preset[];comercial:Comercial};
 type Aba="resumo"|"atividade"|"vendas";
 type ConfigSecao="projeto"|"abertura"|"selecao"|"vendas"|"avancado";
@@ -425,6 +426,7 @@ export default function ProjetoWorkspacePage(){
  const vendasPagas=dados.vendas.filter(v=>v.status==="pago"),extras=vendasPagas.reduce((s,v)=>s+v.qtd_extras,0);
  const receitasPorMoeda=new Map<string,number>();for(const v of vendasPagas){const moeda=String(v.moeda||"brl").toLowerCase();receitasPorMoeda.set(moeda,(receitasPorMoeda.get(moeda)||0)+v.valor_total_centavos)}
  const volumePago=receitasPorMoeda.size?[...receitasPorMoeda].map(([moeda,centavos])=>dinheiro(centavos,moeda)).join(" · "):dinheiro(0);
+ const avisoExtras=extrasWarning(p.venda_extras_ativa,dados.comercial.planoComVendas ?? dados.comercial.vendaFotosDisponivel,dados.comercial.pixConfigurado,p.preco_foto_extra_centavos,p.limite);
  return <div className="pw-page mf-shift" data-studio="work"><MenuFotografo/><style>{css}</style><main className="pw-shell">
   <header className="pw-head">
     <div className="pw-head-copy">
@@ -451,6 +453,11 @@ export default function ProjetoWorkspacePage(){
       </div>
     </div>
   </header>
+  {avisoExtras && <div className="pw-note commercial-warning" role="status">
+    <strong>Venda de fotos extras indisponível. </strong>{avisoExtras.reason}{" "}
+    {avisoExtras.href ? <a href={avisoExtras.href}>{avisoExtras.action}</a> :
+      <button type="button" onClick={()=>{abrirConfiguracoes();setConfigSecao(avisoExtras.section!)}}>{avisoExtras.action}</button>}
+  </div>}
 
 
   {aba==="resumo"&&<>

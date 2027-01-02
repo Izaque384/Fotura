@@ -1,3 +1,4 @@
+import { bindPixRecipient, pixReported, pixDecided, pixSelectionFinished } from "../../../../lib/client-notifications.server";
 import { isProof } from "../../../../lib/delivery-state";
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase-server";
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
     if(!["informar","cancelar"].includes(acao)||!uuidValido(body.pedido))return conflict();
     const {data,error}=await supabase.rpc("pedido_pix",{gid:galeria,acao,pedido:body.pedido,dono:null,codigo:null,chave_atual:null,preco:null,quantidade:null,escolhas:null});
     if(error||!data)return conflict();
+    if (acao === "informar") await pixReported(supabase,g.user_id,galeria,data,g.titulo || "Galeria");
     return NextResponse.json({pix:await latestPix(supabase,galeria)});
   }
   if(dataCalendarioExpirada(g.prazo))return NextResponse.json({error:"Prazo da seleção encerrado."},{status:403});
@@ -63,14 +65,14 @@ export async function POST(req: NextRequest) {
     ["active","trialing","past_due"].includes(String(assinatura.status)) &&
     ["legacy","essencial","profissional","studio"].includes(String(assinatura.plano_codigo))
   );
-  if (!planoPago) return NextResponse.json({ error: "O fotógrafo precisa de um plano pago para vender fotos extras." }, { status: 409 });
+  if (!planoPago) return NextResponse.json({ error: "As fotos extras estão indisponíveis no momento." }, { status: 409 });
   if (!selecao || selecao.finalizada) return NextResponse.json({ error: "Esta seleção não está disponível para compra." }, { status: 409 });
 
   const fotos = Array.from(new Set((selecao.fotos as string[]) ?? []));
   const extras = Math.max(0, fotos.length - limite);
   if (extras <= 0) return NextResponse.json({ error: "Não há fotos extras nesta seleção." }, { status: 409 });
 
-  if(!perfil?.chave||!studio?.nome_estudio)return NextResponse.json({error:"O fotógrafo precisa configurar o PIX."},{status:409});
+  if(!perfil?.chave||!studio?.nome_estudio)return NextResponse.json({error:"As fotos extras estão indisponíveis no momento."},{status:409});
   if(body.preco!==preco||JSON.stringify(body.fotos)!==JSON.stringify(fotos))return conflict();
   const catalog=await listarCatalogoGaleriaHibrido(supabase,g.user_id,galeria,"principal");
   if(catalog.error||!catalog.data)return NextResponse.json({error:"Não foi possível verificar as fotos."},{status:503});
@@ -79,9 +81,10 @@ export async function POST(req: NextRequest) {
   const pedido=crypto.randomUUID();
   let codigo:string;
   try {codigo=pixPayload(perfil.chave,extras*preco,studio.nome_estudio,pedido)}
-  catch{return NextResponse.json({error:"Confira os dados de recebimento com o fotógrafo."},{status:409})}
+  catch{return NextResponse.json({error:"As fotos extras estão indisponíveis no momento."},{status:409})}
   const {data,error}=await supabase.rpc("pedido_pix",{gid:galeria,acao,pedido,dono:null,codigo,chave_atual:perfil.chave,preco,quantidade:extras,escolhas:fotos});
   if(error||!data)return conflict();
+  await bindPixRecipient(supabase,g,data);
   return NextResponse.json({pix:await latestPix(supabase,galeria)});
 }
 
@@ -96,5 +99,10 @@ export async function PATCH(req:NextRequest){
     return NextResponse.json({error:"Dados inválidos."},{status:400});
   const {data,error}=await db.rpc("pedido_pix",{gid:body.galeria,acao:body.acao,pedido:body.pedido,dono:user.id,codigo:null,chave_atual:null,preco:null,quantidade:null,escolhas:null});
   if(error||!data)return NextResponse.json({error:"Pedido indisponível ou já conferido. Atualize a lista."},{status:409});
-  return NextResponse.json({ok:true});
+  const approved = body.acao === "aprovar";
+  const [clienteAvisado] = await Promise.all([
+    pixDecided(db,user.id,body.galeria,data,approved),
+    approved ? pixSelectionFinished(db,user.id,body.galeria,data) : undefined,
+  ]);
+  return NextResponse.json({ok:true,clienteAvisado});
 }
