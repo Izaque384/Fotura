@@ -1,3 +1,4 @@
+import { publishedWrites } from "../../../../lib/published-downloads";
 import {preservedCover} from "../../../../lib/preserved-cover.server";
 import { reserveInvite } from "../../../../lib/project-invite-limit";
 import { projectInvite } from "../../../../lib/project-invite";
@@ -291,6 +292,8 @@ type PatchBody = {
   downloadAtivo?: boolean;
   downloadIndividual?: boolean;
   downloadCompleto?: boolean;
+  editarIndividual?: boolean;
+  editarZip?: boolean;
   downloadTamanho?: "original" | "web";
   downloadPin?: string | null;
   watermarkAtivo?: boolean;
@@ -517,7 +520,15 @@ export async function PATCH(req: NextRequest) {
     }
   }
   // Os controles de prova e entrega são globais no workspace: manter cada pasta alinhada.
-  const camposPasta = ["prova","limite","prazo","link_ate","download_ativo","download_individual","download_completo","download_tamanho","download_pin_hash","watermark_ativo","watermark_texto","watermark_opacidade","assistente_ativo"];
+  // The project trigger already syncs download defaults to unpublished folders.
+  for (const change of publishedWrites(body)) {
+    let query = supabase.from("galerias").update(change.values)
+      .eq("projeto_id",body.projeto).eq("user_id",user.id).not("entrega_publicada_em","is",null);
+    if (change.other) query = query.eq(change.other,change.enabled!);
+    const result = await query;
+    if (result.error) return json({error:"Não foi possível atualizar os downloads das entregas. Tente novamente."},500);
+  }
+  const camposPasta = ["prova","limite","prazo","link_ate","download_tamanho","download_pin_hash","watermark_ativo","watermark_texto","watermark_opacidade","assistente_ativo"];
   const atualizarPastas = Object.fromEntries(Object.entries(update).filter(([campo])=>camposPasta.includes(campo)));
   if(Object.keys(atualizarPastas).length){
     // O tipo de prova é configurado no projeto, mas uma galeria já entregue

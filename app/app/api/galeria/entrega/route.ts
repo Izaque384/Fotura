@@ -1,3 +1,4 @@
+import { publicationDownloads } from "../../../../lib/published-downloads";
 import {ordenarFotos} from "../../../../lib/gallery-photo-order";
 import {galleryResponse} from "../../../../lib/large-gallery";
 import { projectShareVersion } from "../../../../lib/project-share-version";
@@ -211,7 +212,7 @@ export async function POST(req: NextRequest) {
   const primeiraPublicacao = etapa !== "entrega";
   const { error } = await auth.supabase.from("galerias").update({
     etapa: "entrega",
-    ...(primeiraPublicacao ? {download_ativo:true,download_individual:true,download_completo:true} : {}),
+    ...publicationDownloads(g.entrega_publicada_em, etapa),
     prova: false,
     storage_limpo: false,
     storage_limpo_em: null,
